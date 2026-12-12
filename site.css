@@ -1144,3 +1144,60 @@ header .user{white-space:nowrap;flex:none}body:not(.in-paper) header .page{gap:3
 }
 .bc-reflect button:hover {background:#c6ecdb;}
 .bc-reflect:has(button[aria-expanded=false]) span {font-weight:600;}
+
+/* Exam notation is local, selectable, and printed as vector type. */
+zx-line { color:inherit; min-width:0; overflow-wrap:normal; }
+math.zx-math {
+  display:inline math;
+  font-family:"Cambria Math","STIX Two Math","Latin Modern Math",math;
+  font-size:1.09em;
+  font-weight:400;
+  math-style:compact;
+  math-depth:0;
+  line-height:normal;
+  color:inherit;
+  white-space:nowrap;
+  vertical-align:baseline;
+  letter-spacing:normal;
+  word-spacing:normal;
+  margin-inline:.055em;
+}
+.zx-join {white-space:nowrap;display:inline-block;}
+math.zx-math mfrac { padding-inline:.03em; }
+math.zx-math mfrac > mrow { font-size:.87em; }
+math.zx-math mi { font-style:normal; }
+math.zx-math mo { margin:0; padding:0; }
+.zx-preview {position:fixed;z-index:150;line-height:1;border:1px solid #acd8c4;background:#eff9f3;color:#075e51;
+ padding:4px 8px;font-size:16px;border-radius:6px;pointer-events:none;max-width:90vw;overflow-wrap:anywhere;}
+.zx-preview.zx-in {background:#eff9f3;}
+#basicPane .bs-options button span {flex-shrink:0;}
+#basicPane .bs-options button zx-line {text-align:left;}
+#basicPane .bc-equation .zx-math, .equation .zx-math,.sc-math .zx-math,.ml-eq .zx-math {font-size:1.18em;}
+#basicPane .bc-equation,.equation,.ml-eq {line-height:1.36;}
+.bc-equation {padding-block:.14em .3em;}
+:is(.bc-equation,.sc-math,.equation,.dc-ask,.sc-card h2,.ml-eq) math.zx-math {math-style:normal;}
+#basicPane .bs-options button:has(mfrac) {padding-block:3px;}
+@media(max-height:800px) {
+ #basicPane .bs-options button:has(mfrac) {padding-block:1px;}
+ #basicPane .bs-options button:has(mfrac) math {font-size:1.01em;}
+ .bc-equation {padding-block:.04em .42em;}
+}
+@media(max-height:666px), (max-width:1130px) {
+ #basicPane .bs-question math.zx-math, .bs-feedback math.zx-math, #dcWorkspace .dc-choices math.zx-math {font-size:1em;}
+ #basicPane .bs-options button:has(mfrac) {padding-block:0;}
+ #basicPane .bs-feedback:has(mfrac){padding-block:3px;line-height:1.35;}
+ #basicPane .bc-equation math.zx-math, #dcWorkspace .dc-ask math.zx-math, .ml-eq math.zx-math {math-style:compact;font-size:1.06em;}
+ #liveLab .ml-eq {line-height:1.18;}
+}
+@media(max-height:619px) {
+ #basicPane .bc-art {flex-basis:114px;}
+ #basicPane .bc-film {gap:4px;}
+ #paperdesk .bc-film:has(mfrac) .bc-subtitle {line-height:1.36;}
+ #paperdesk .bc-tail {margin-top:3px;padding-top:1px;}
+ #dcWorkspace .dc-answer .dc-clue {line-height:1.34;}
+ #dcWorkspace .dc-choices label:has(mfrac) {padding-block:1px;}
+ #liveLab .ml-root {gap:4px;padding-block:5px;}
+ #paperdesk .dc-lesson .caption {line-height:1.34;}
+}
+.bc-art .zx-svg text {font-family:"Cambria Math",Cambria,"Times New Roman","Microsoft YaHei",serif;}
+@media print { .zx-preview{display:none!important} math.zx-math {break-inside:avoid;} }

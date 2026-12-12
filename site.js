@@ -757,7 +757,7 @@ function readOtherStudyTab(){
 window.addEventListener('storage',e=>{
  if(e.key!==null&&e.key!==key)return;
  if(document.querySelector('dialog[open]'))return;
- if(['#report','#learn','#plan'].includes(location.hash)&&!document.querySelector('main input:focus,main textarea:focus,main select:focus'))render()
+ if(['#report','#report/english','#report/school','#learn','#plan'].includes(location.hash)&&!document.querySelector('main input:focus,main textarea:focus,main select:focus'))render()
 });
 
 const day=(d=new Date())=>[d.getFullYear(),('0'+(d.getMonth()+1)).slice(-2),('0'+d.getDate()).slice(-2)].join('-'),addDays=(date,n)=>{let d=new Date(date+'T12:00:00');d.setDate(d.getDate()+n);return day(d)},diff=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/86400000),md=x=>x?Number(x.slice(5,7))+'月'+Number(x.slice(-2))+'日':'';
@@ -768,9 +768,16 @@ const oral={1:'把等号遮住后，左右两边各是什么？放回去又是�
 const phases=['同类练习','换个情境','隔周复测'],reasonChoices=['待确认','没来得及','没读懂题意','不会列式','计算卡住','其他原因'];
 const blocked=i=>i===26&&!state.reasons[26], group=i=>[8,10].includes(i)?'复习':[1,4,6,14,17,23,24].includes(i)?'第 2 章':i===27?'拓展':'第 1 章';
 function scope(i){return ({6:'情境列式',8:'前置复习',10:'前置复习',12:'用乘法交换和结合配对',15:'非负性与代入',17:'规律应用',18:'先画数轴，范围写法看进度',21:'综合运算，先分项',23:'一次式综合',24:'面积与列式',25:'涨跌必练，手续费自选',26:'数轴应用',27:'新定义，自选'}[i]||'基础巩固')}
-const listFor=i=>state.attempts.filter(a=>a.id===i), related=i=>state.extra.filter(e=>e.subject==='数学'&&['hit','miss'].includes(e.links?.[i])).sort((x,y)=>y.date.localeCompare(x.date)||y.stamp-x.stamp);
+const listFor=i=>state.attempts.filter(a=>a.id===i);
+// An edit to one question must not renew every other result in the same entry.
+const schoolLinkTime=(row,i)=>row.linkTimes?.[i]??row.stamp;
+function related(i){
+ const today=day();
+ return state.extra.filter(e=>e.subject==='数学'&&e.date<=today&&['hit','miss'].includes(e.links?.[i]))
+  .sort((x,y)=>y.date.localeCompare(x.date)||schoolLinkTime(y,i)-schoolLinkTime(x,i))
+}
 function status(i){
- const list=listFor(i),last=list.at(-1),paper=related(i)[0],again=paper?.links[i]==='miss'&&(!last||paper.date>last.date||paper.date===last.date&&paper.stamp>last.time);
+ const list=listFor(i),last=list.at(-1),paper=related(i)[0],again=paper?.links[i]==='miss'&&(!last||paper.date>last.date||paper.date===last.date&&schoolLinkTime(paper,i)>last.time);
  const now=day();let phase=0,due=now,done=false,txt='先听讲解';
  if(again)txt='新记录又错了';
  else if(last){
@@ -1588,7 +1595,7 @@ function home(){
  <h2>${esc(title)}</h2><p>${esc(explain)}</p>
  <div class="row wrap">${mixed?go('mix','开始三题练习','primary'):a?studyButton(a):go('report','看学习记录','primary')}${go('gaps','查缺补漏','flat')}${go(a&&!mixed?'paper/'+i:'paper','回看原题 '+ico('arrow'),'flat')}</div></div>
  <div class="board cover">${!a||mixed||!a.initial?mystery(i):i===17||i===18?graphFrame('cover',1,i-17):board(i,stepOrder(i,0),1)}</div></section>
- <section class="sheet pad nextpanel"><div class="spread"><h2>接下来</h2>${ico('book')}</div><p class="small">${pending.length?'共有 '+pending.length+' 步待跟进，先完成一处':nToday?'今天已做专项练习 '+nToday+' 类':'每天约 15 分钟，选一道就好'}</p>${queue.map(row).join('')||'<p class="note">可以休息了。</p>'}</section></div>
+ <section class="sheet pad nextpanel"><div class="spread"><h2>接下来</h2>${ico('book')}</div><p class="small">${pending.length?'共有 '+pending.length+' 步待跟进，先完成一处':nToday?'今天已做专项练习 '+nToday+' 类':'每天约 15 分钟，选一道就好'}</p>${queue.map(row).join('')||(englishDesk.needs().length?englishDesk.entry():'<p class="note">做完这一步，可以休息了。</p>')}</section></div>
  <div class="homegrid"><section class="sheet pad"><div class="spread"><h2>12 月数学月考</h2><a href="#overview">逐题分析 ${ico('arrow')}</a></div>
  <p class="sub">共 27 题，按圈记回看 13 题。先练前两章，拓展题自选。</p>
  <div class="tileline">${nums.map(n=>`<a class="${marked.includes(n)?'circled':''} ${redoDone(n)?'worked':''}" href="#paper/${n}" aria-label="第${n}题${marked.includes(n)?'有圈':''}">${n}</a>`).join('')}</div>
@@ -1596,6 +1603,7 @@ function home(){
  <section class="sheet pad"><div class="spread"><h2>${today>until?'学期回顾':'第 '+(w+1)+' 阶段 · '+weeksText[w][0]}</h2><a href="#plan">安排 ${ico('arrow')}</a></div><p class="sub">${weeksText[w][1]}</p>
  <div class="meter">${core.map(n=>'<i class="'+(status(n).done?'proved':listFor(n).length?'done':'')+'"></i>').join('')}</div>
  <div class="spread"><small>专项已练 ${monthly} / 12 类${blocked(26)?'，第 26 题空白待核':''}</small><a href="#mix">三题小测</a></div></section></div>`;
+ if(!a)finishMathHome(soon);
 }
 function mystery(i){return `<svg class="stage" viewBox="0 0 480 235" aria-hidden="true"><g transform="translate(120,16) rotate(-6 110 100)"><rect x="14" y="8" width="215" height="190" rx="12" fill="#cfdfd3"/><rect width="215" height="190" rx="12" fill="white" stroke="#91b7ac" stroke-width="2"/>${[60,92,124,156].map((y,k)=>seg(30,y,k===2?113:180,y,'#accdc0',5)).join('')}${T(61,40,'No. '+i,green,20)}<circle cx="185" cy="136" r="48" fill="#fff3d9" stroke="#cb7634" stroke-width="3"/>${T(186,156,'?',amber,58)}</g></svg>`}
 function reasonsFor(i){
@@ -2035,7 +2043,7 @@ function archive(f, id) {
       const score = r.score !== '' && r.score != null ? `<strong class="ar-score">${esc(r.score)}${r.total?' / '+esc(r.total):' 分'}</strong>` : '';
       const files = (r.attachments || []).map((m,i)=>buttons('preview',ico('file')+esc(m.name),'ar-file',`data-record="${tid}" data-n="${i}"`)).join('');
       return `<article class="sheet record">
-        <div class="spread"><div class="row wrap">${tag(esc(r.subject))}<span class="sub">${esc(r.kind)}　${esc(r.date)}</span></div>${score}</div>
+        <div class="spread"><div class="row wrap">${tag(esc(r.subject))}<span class="sub">${esc(r.kind)}　${esc(r.date)}${r.date>day()?" · 日期在未来，请核对":""}</span></div>${score}</div>
         <h3>${esc(r.title)}</h3>${r.note?`<p class="ar-note">${esc(r.note)}</p>`:''}
         ${links?`<div class="row wrap ar-tags">${links}</div>`:''}
         ${files?`<div class="row wrap ar-tags">${files}</div>`:''}
@@ -2063,7 +2071,7 @@ function archive(f, id) {
         <p class="small">JSON 包含练习进度、答题记录和所有科目的档案。照片和 PDF 请另存原件。</p>
         <hr class="cut">
         <h3>新试卷里还有同类题吗？</h3><p>记录数学学习时，按 12 月卷的题型勾选结果。再次做错的题型会影响复习顺序。</p>
-        ${go('report','查看家长报告 '+ico('next'),'flat')}
+        ${go('report/school','查看各科成绩 '+ico('next'),'flat')} ${go('report','查看家长报告 '+ico('next'),'flat')}
       </aside></div>`;
     list();
     if (archive.flash) {
@@ -2092,7 +2100,7 @@ function archive(f, id) {
             <label>科目<select name="subject" data-log="subject">${options(subjects,r.subject)}</select></label>
             <label>类型<select name="kind">${options(kinds,r.kind)}</select></label>
             <label class="ar-full">标题<input required name="title" placeholder="例如，12 月数学周练" value="${esc(r.title)}"></label>
-            <label class="ar-full">日期<input type="date" required name="date" value="${esc(r.date)}"></label>
+            <label class="ar-full">日期（不晚于今天）<input type="date" required name="date" min="1000-01-01" max="${day()}" value="${esc(r.date)}"></label>
             <label>得分（选填）<input name="score" inputmode="decimal" type="number" step="any" min="0" value="${esc(r.score)}"></label>
             <label>满分（选填）<input name="total" inputmode="decimal" type="number" step="any" min="0" placeholder="例如，100" value="${esc(r.total)}"></label>
             <label class="ar-full">备注（选填）<textarea rows="3" name="note" placeholder="试卷题号、当时的想法、下次想试的方法…">${esc(r.note)}</textarea></label>
@@ -2181,6 +2189,9 @@ function archive(f, id) {
     const data = new FormData(form);
     const text = k=>String(data.get(k)||'').trim();
     if (!text('title')) return notice('请填写记录标题。',true);
+    const recordDate=text('date');
+    if (!recordDate || recordDate>day() || day(new Date(recordDate+'T12:00:00'))!==recordDate)
+      return notice('请填写今天或更早的实际日期。',true);
     if (text('total') && (+text('total')<=0 || +text('score')>+text('total'))) return notice('满分应大于 0，且不能低于得分。',true);
     const links = {};
     if (text('subject')==='数学') for (const i of topics) {
@@ -2208,9 +2219,15 @@ function archive(f, id) {
     }
     let uid = old?.id || String(stamp);
     while (!old && state.extra.some(r=>r.id===uid)) uid = String(Number(uid)+1);
-    const sameLinks = old && old.date===text('date') && JSON.stringify(old.links)===JSON.stringify(links);
+    const sameDay=old && old.subject===text('subject') && old.date===recordDate;
+    const sameLinks=sameDay && JSON.stringify(old.links)===JSON.stringify(links);
+    const linkTimes={};
+    for (const [i,v] of Object.entries(links)) {
+      linkTimes[i]=sameDay && old.links?.[i]===v ? schoolLinkTime(old,i) : stamp;
+    }
     const record = {id:uid,title:text('title'),subject:text('subject'),date:text('date'),kind:text('kind'),
       score:text('score'),total:text('total'),note:text('note'),links,stamp:sameLinks?old.stamp:stamp,
+      ...(Object.keys(linkTimes).length?{linkTimes}:{}),
       attachments:[...kept,...uploads.map(({blob,...meta})=>meta)]};
     state.extra = [record,...state.extra.filter(r=>r.id!==uid)];
     const persisted = save();
@@ -2298,6 +2315,10 @@ function archive(f, id) {
         check(r.subject==='数学' && topics.includes(+k) && String(+k)===k && ['hit','miss'].includes(v));
         links[k]=v;
       }
+      if (r.linkTimes!==undefined) {
+        check(obj(r.linkTimes));
+        for (const [i,t] of Object.entries(r.linkTimes)) check(Object.hasOwn(links,i)&&nat(t));
+      }
       const attachments = (r.attachments||[]).map(m=>{
         check(obj(m) && typeof m.key==='string' && /^[a-f0-9]{32}$/.test(m.key) && !fileIds.has(m.key));
         check(typeof m.name==='string' && nat(m.size) && media.includes(m.type));
@@ -2308,7 +2329,7 @@ function archive(f, id) {
         check(['string','number'].includes(typeof v) && Number.isFinite(+v) && +v>=0);
       }
       return {id:r.id,title:r.title,date:r.date,subject:r.subject,kind:r.kind,stamp:r.stamp,note:r.note||'',
-        score:String(r.score??''),total:String(r.total??''),links,attachments};
+        score:String(r.score??''),total:String(r.total??''),links,attachments,...(r.linkTimes?{linkTimes:r.linkTimes}:{})};
     });
     return parsed;
   }
@@ -6198,9 +6219,115 @@ function paperLine(papers){
 }
 function recommendation(path){
  const a=path.todo[0],soon=path.soon;
+ const en=englishDesk.needs()[0];
+ if(!a&&en){
+  const q=englishDesk.forKey(en.key);
+  return `<div><h2>接下来 · 英语 Unit ${q.n} · ${englishDesk.names[q.mode]}</h2><p>目前没有到期的数学专项。${en.wrong?'先订正':'英语复习'} · ${esc(q.title)}</p></div>${go(englishDesk.retryRoute(en.key),'开始英语复习')}`
+ }
  return a?`<div><h2>${a.initial?'一起看':'先看'}数学第 ${a.i} 题 · ${esc(a.title)}</h2><p>${esc(a.source)}　${esc(a.ask)}</p></div>${studyButton(a,a.cta,'')}`:
- `<div><h2>今天的专项练习已完成</h2><p>${soon?'下次在 '+md(soon.due)+' 复习第 '+soon.i+' 题。':'可以回看重做记录，看看还有哪一步需要讲给家长听。'}</p></div>${go('overview','回看月考')}`
+ `<div><h2>今天的数学专项练习已完成</h2><p>${soon?'下次在 '+md(soon.due)+' 复习第 '+soon.i+' 题。':'可以回看重做记录，看看还有哪一步需要讲给家长听。'}</p></div>${go('overview','回看月考')}`
 }
+// Parent views separate school results from practice on this device.
+function reportHeader(section){
+ const active=section==='english'||section==='school'?section:'';
+ const tabs=[['','学习概览'],['english','英语复习'],['school','各科成绩']];
+ return lead('家长报告',active==='school'?'按科目回看考试。点记录可核对备注和日期。':active?'看孩子第一次怎样作答，过几天还能不能独立完成。':'先看孩子卡在哪一步，再听孩子把理由讲出来。',
+   `<div class="fr-actions"><div role="group" aria-label="报告栏目">${tabs.map(([k,t])=>`<a href="#report${k?'/'+k:''}" ${active===k?'aria-current="page"':''}>${t}</a>`).join('')}</div>${go('log/new',ico('plus')+'记录新表现')}</div>`)
+}
+function schoolView(){
+ const records=state.extra.slice().sort((a,b)=>b.date.localeCompare(a.date)||b.stamp-a.stamp);
+ const subjects=[...new Set(records.map(r=>r.subject))];
+ const filters=(list,h)=>list.map(x=>`<option value="${esc(x)}" ${x===h?'selected':''}>${esc(x)}</option>`).join('');
+ const preferred=records.find(r=>r.kind==='考试'&&r.date<=day())?.subject||subjects[0];
+ app.innerHTML=reportHeader('school')+`<div class="sheet fr-panel">
+  <div class="spread"><h2>校内考试</h2>${subjects.length?`<label>科目　<select id="frSubject">${filters(subjects,preferred)}</select></label>`:''}</div>
+  <div id="frScores" aria-live="polite"></div></div>
+  <div class="sheet fr-panel"><div class="spread"><h2>同科目学习记录</h2>${go('log','全部档案 '+ico('next'),'flat')}</div><div id="frNotes"></div></div>`;
+ function show(){
+  const subject=$('frSubject')?.value,items=records.filter(r=>r.subject===subject),exams=items.filter(r=>r.kind==='考试'&&r.date<=day());
+  const scored=r=>r.score!==''&&r.score!=null&&+r.total>0&&+r.score>=0&&+r.score<=+r.total;
+  const graded=exams.filter(scored),other=items.filter(r=>!scored(r)||r.kind!=='考试'||r.date>day());
+  const title=r=>`<a href="#log/edit/${esc(r.id)}" title="核对这条记录">${esc(r.title)}</a>`;
+  const bars=graded.map(r=>{
+   const percent=+r.score/+r.total*100;
+   return `<div class="fr-score"><time>${esc(r.date)}</time><div>${title(r)}${r.note?`<small>${esc(r.note)}</small>`:''}</div><span class="fr-ratio">${esc(r.score)} / ${esc(r.total)}</span><meter min="0" max="100" value="${percent}" aria-label="得分率 ${+percent.toFixed(1)}%"></meter><strong>${+percent.toFixed(1)}%</strong></div>`
+  });
+  $('frScores').innerHTML=bars.length?`<p class="small">${esc(subject)} · 共 ${bars.length} 次有得分和满分的考试，最新一次在最上面。得分率为得分占满分的百分比，试卷难度可能不同。</p>${bars.slice(0,6).join('')}${bars.length>6?`<details><summary>更早的 ${bars.length-6} 次考试</summary>${bars.slice(6).join('')}</details>`:''}`:
+   `<p>${subject?'这门科目暂无得分和满分完整的考试。':'从第一份学校试卷开始。'}在学习档案里选「考试」，填入得分和满分，就可以按日期查看。原卷只有圈记时不估分。</p>${go('log/new','记一次考试','primary')}`;
+  const notes=other.map(r=>`<div class="fr-note"><time>${esc(r.date)}</time><span>${esc(r.kind)}${r.date>day()?' · 待到期':''}</span><div>${title(r)}${r.note?`<small>${esc(r.note)}</small>`:''}</div>${r.score!=null&&r.score!==''?`<b>${esc(r.score)} 分</b>`:''}</div>`);
+  $('frNotes').innerHTML=notes.length?notes.slice(0,6).join('')+(notes.length>6?`<details><summary>还有 ${notes.length-6} 条记录</summary>${notes.slice(6).join('')}</details>`:''):'<p class="small">这里会保留作业、日常观察和未填完整分数的考试。</p>'
+ }
+ if($('frSubject'))$('frSubject').onchange=show;
+ show()
+}
+function englishProgressView(){
+ const desk=englishDesk,db=state.english||{},now=day(),from=addDays(now,-6);
+ const days=Array.from({length:7},(_,i)=>({date:addDays(from,i),items:0,own:0}));
+ const groups=new Map();
+ for(const k of desk.all){
+  const logs=db.log?.[k]||[],mode=k.split('-')[1];
+  const seen=new Set();
+  for(const a of logs){
+   if(a.date<from||a.date>now||seen.has(a.date))continue;
+   const slot=days.find(d=>d.date===a.date);if(!slot)continue;
+   seen.add(a.date);slot.items++;
+   if(a.ok&&!a.help)slot.own++;
+   if(!groups.has(mode))groups.set(mode,{mode,items:0,own:0,keys:[]});
+   const g=groups.get(mode);g.items++;
+   if(a.ok&&!a.help)g.own++;else g.keys.push(k)
+  }
+ }
+ const weak=[...groups.values()].filter(g=>g.keys.length).sort((a,b)=>b.keys.length-a.keys.length);
+ const urgent=desk.needs(),pick=urgent.find(s=>s.wrong)||urgent[0];
+ const coaching={
+  read:'先让孩子指出短文中支持答案的那一句，再请孩子换自己的话说一遍。',
+  word:'先听写，再对照例句。把最容易漏掉的字母圈出来，合上后再写一次。',
+  phrase:'把搭配作为一整块说出来，再换一个时间或地点造句。',
+  order:'让孩子先找出谁做了什么，再把时间和地点放回句子。',
+  fill:'先读完整句，圈出主语和表示时间的词，说说为什么这样填。',
+  cloze:'前后各读一句。看看上下文给了哪些线索，填好后把整段再读一遍。'
+ };
+ const total=days.reduce((a,d)=>a+d.items,0),own=days.reduce((a,d)=>a+d.own,0);
+ const tip=pick?desk.forKey(pick.key):null,most=weak[0];
+ const caption=tip?'Unit '+tip.n+' · '+desk.names[tip.mode]+' · '+tip.title:'';
+ const action=tip?go(desk.retryRoute(pick.key),pick.wrong?'先订正这一项':'做一次到期复习','primary'):desk.entry();
+ const bar=Math.max(1,...days.map(d=>d.items));
+ const sheets=Object.entries(db.sheets||{}).flatMap(([code,r])=>Object.entries(r.grades).map(([date,marks])=>({date,marks,code}))).sort((a,b)=>b.date.localeCompare(a.date));
+ app.innerHTML=reportHeader('english')+`<section class="sheet fr-week">
+ <div><h2>近 7 天 · 当天首次作答</h2><p class="small">每项每天只看第一次。共 ${total} 次，独立答对 ${own} 次。</p>
+ <div class="fr-days">${days.map(d=>`<div><b>${d.items?d.own+' / '+d.items:'—'}</b><div class="fr-track"><span style="height:${d.items/bar*100}%"><i style="height:${d.items?d.own/d.items*100:0}%"></i></span></div><small>${d.date===now?'今天':md(d.date)}</small></div>`).join('')}</div>
+ <p class="fr-key"><span>独立答对</span><span>提示后答对或做错</span>　— 未练</p></div>
+ <div><h2>${pick?'这次陪孩子练什么':'下一次陪练'}</h2>
+ ${most?`<p>近 7 天的「${desk.names[most.mode]}」需要多练。${most.items} 次首答中，有 ${most.keys.length} 次用过提示或做错。</p>`:''}
+ <p><b>${caption?esc(caption):total?'今天没有待订正或到期的练习。':'先听一段学过的课文主题短文。'}</b></p>
+ <p>${coaching[tip?.mode||most?.mode||'read']}</p>${action}</div></section>
+ <section class="sheet fr-panel"><div class="spread"><h2>英语纸卷 · 最近批改</h2>${go('english/1/sheets','全部英语纸卷 '+ico('next'),'flat')}</div>
+ ${sheets.slice(0,3).map(({code,date,marks})=>`<a href="#english/${code[0]}/sheet-${code}/${date}" class="fr-result"><time>${date}</time><b>Unit ${code[0]} · ${code}</b><span>${desk.gradeTotals(marks)}</span>${ico('next')}</a>`).join('')||'<p class="small">按卷号录入批改后，可在这里查看需要再练的纸卷题目。线上练习单独统计。</p>'}</section>${desk.family()}`
+}
+function parentView(section){
+ if(section==='english'){englishProgressView();return}
+ if(section==='school'){schoolView();return}
+ report();familyView();
+ app.querySelector('.lead').outerHTML=reportHeader('')
+}
+
+
+function finishMathHome(soon){
+ const due=englishDesk.needs(),item=due[0],q=item&&englishDesk.forKey(item.key);
+ const next=soon?md(soon.due)+'，复习第 '+soon.i+' 题':'今天没有到期的数学专项';
+ const feature=app.querySelector('.feature');
+ feature.innerHTML=`<div class="featurecopy"><div class="cap">${item?'接下来 · 六上英语':'数学专项 · 今日已完成'}</div>
+  <h2>${q?'Unit '+q.n+' · '+englishDesk.names[q.mode]:'今天的数学专项练完了'}</h2>
+  <p>${q?(item.wrong?'先订正':'间隔复习')+' · '+esc(q.title)+'。先试一遍，再看提示。':'给家长讲一道刚做过的题，试试用自己的话说清理由。'}</p>
+  <div class="row wrap">${q?go(englishDesk.retryRoute(item.key),'开始英语复习','primary'):go('report','回看学习记录','primary')}${go('plan','看数学安排','flat')}</div></div>
+  <div class="fr-finish"><b>数学专项</b><strong>${core.filter(i=>status(i).done).length} / ${core.length}</strong><p>隔周独立通过的题型</p><p>${next}</p></div>`;
+ app.querySelector('.nextpanel').innerHTML=`<h2>英语复习</h2><p class="small">${due.length?'先订正 '+due.filter(s=>s.wrong).length+' 项，到期再练 '+due.filter(s=>!s.wrong).length+' 项':'没有到期项目，可以跟读一篇短文。'}</p>${due.slice(0,3).map(s=>{
+  const detail=englishDesk.forKey(s.key);
+  return `<a class="qrow" href="#${englishDesk.retryRoute(s.key)}"><span class="qno">U${detail.n}</span><span><b>${esc(detail.title)}</b><small>${englishDesk.names[detail.mode]} · ${s.label}</small></span>${ico('next')}</a>`
+ }).join('')||englishDesk.entry()}`
+}
+
+
 function familyView(){
  const path=studyPath(),{pending,todo,papers}=path;
  const show=app.querySelector('.call');show.innerHTML=recommendation(path);
@@ -6216,7 +6343,7 @@ function familyView(){
  const extra=pending.slice(4);
  const digest=`<section class="study-summary sheet"><div><h2>${pending.length?'待跟进的 '+pending.length+' 步':'下一次陪练'}</h2>
  <p class="small">${pending.length?'先改错，再试一题。订正后保留首答记录。':'先让孩子讲出第一步，再一起找原因。下面按复习安排推荐。'}</p>
- ${rows||(todo.length?'<p>今天先做上面这一步。</p>':'<p>今天没有到期的任务，可以收笔了。</p>')}
+ ${rows||(todo.length?'<p>今天先做上面这一步。</p>':'<p>目前没有到期的数学专项。</p>')}
  ${extra.length?`<details><summary>再看 ${extra.length} 步</summary>${extra.map(a=>`<div class="study-row"><a href="#paper/${a.i}">第 ${a.i} 题</a><div><b>${esc(a.title)}</b><small>${esc(a.source)}</small></div>${studyButton(a,a.cta,'flat')}</div>`).join('')}</details>`:''}</div>
  <div><h2>线上练习进度</h2><p class="small">各项单独记录，订正答对也计入前三项。</p>${steps.map(([url,title,n,total,label])=>`<a href="#${url}" class="study-meter"><b>${title}</b><small>${label}</small><strong>${n} <span>/ ${total}</span></strong>${ico('next')}</a>`).join('')}</div></section>
  <section class="study-papers sheet">${paperLine(papers)}${practiceExam.reportLine()}<div class="xp-report">${practiceExam.paperPlanLink()}<span>按纸卷实际作答日安排复测，与线上练习分开记录。</span></div></section>`;
@@ -6331,8 +6458,8 @@ function render(){
    const index=app.querySelector('.bs-index');index.open=true;
    app.querySelector('.bs-report').scrollIntoView({block:'start'})
   }
- }else if(r==='plan')planning();else if(r==='log')archive(f,id);else if(r==='scope')scopeView();else if(r==='report'){report();familyView()}else if(r==='lesson'){lesson(pageNo);app.insertAdjacentHTML('beforeend',scStart(pageNo))}else if(r==='review')savedPractice(pageNo,id);else if(r==='train')showTraining(pageNo);else if(r==='fee')showTraining(25,true);else if(r==='mix')mixed();else home();
- if(r!=='log'){const family=app.querySelector('.en-family');if(family){const slot=document.createComment('language');family.replaceWith(slot);sheetMath.typeset(app);slot.replaceWith(family)}else sheetMath.typeset(app)}
+ }else if(r==='plan')planning();else if(r==='log')archive(f,id);else if(r==='scope')scopeView();else if(r==='report'){parentView(f)}else if(r==='lesson'){lesson(pageNo);app.insertAdjacentHTML('beforeend',scStart(pageNo))}else if(r==='review')savedPractice(pageNo,id);else if(r==='train')showTraining(pageNo);else if(r==='fee')showTraining(25,true);else if(r==='mix')mixed();else home();
+ if(r!=='log'&&!(r==='report'&&['school','english'].includes(f))){const family=app.querySelector('.en-family');if(family){const slot=document.createComment('language');family.replaceWith(slot);sheetMath.typeset(app);slot.replaceWith(family)}else sheetMath.typeset(app)}
  document.title='知新 · '+(app.querySelector('h1')?.textContent||'上海预初学习站')
 }
 app.addEventListener('change',e=>{let n=Number(e.target.dataset.reason);if([26,27].includes(n)){state.reasons[n]=Number(e.target.value);save();$('reco'+n).textContent=reasonTip(n)}});

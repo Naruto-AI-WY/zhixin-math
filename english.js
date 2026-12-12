@@ -661,7 +661,7 @@ const englishDesk=(()=>{
   <p role="status" id="enError"></p>
   ${mode==='sheets'?shelf(n):mode==='sheet'?markSheet(sheet,backDate):mode==='review'?records(n):mode==='guide'?guide(n):
    `<div class="en-desk ${read?'en-read':''}">${mode==='write'?writing(n,u):`${read?reading(u):''}<section class="en-exercise" id="enExercise"></section>${read?'':'<aside id="enTasks">'+practiceList(n,mode,j)+'</aside>'}`}</div>`}
-  <div class="en-tail"><span>原创配套练习　·　英文合成朗读</span>${go('log','学习档案','flat')}${go('report','家长报告','flat')}</div>
+  <div class="en-tail"><span>原创配套练习　·　英文合成朗读</span>${go('log','学习档案','flat')}${go('report/english','家长报告','flat')}</div>
   </div></div>`;
   updateHeader(n);
   if(q)exercise(q,review,sheetTask);
@@ -696,5 +696,5 @@ const englishDesk=(()=>{
   if(code&&decodeSheet(code)&&!db().sheets?.[code])keepSheet(code)
  });
  window.addEventListener('pagehide',stopAudio);
- return {page,stop:()=>{stopAudio();document.querySelector('dialog.en-print')?.close()},family,entry,validate,summary,needs,forKey,all,answerOK}
+ return {names,retryRoute,gradeTotals,page,stop:()=>{stopAudio();document.querySelector('dialog.en-print')?.close()},family,entry,validate,summary,needs,forKey,all,answerOK}
 })();

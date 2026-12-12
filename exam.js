@@ -442,7 +442,7 @@ const practiceExam=(()=>{
  }
  function validParts(p){
   const good=(v,draft)=>Array.isArray(v)&&v.length===18&&Array.from(v).every(k=>draft&&k===null||typeof k==='string'&&Object.hasOwn(meanings,k));
-  if(p.partDraft!==undefined&&(!isGuided(p)||!p.partDraft||!good(p.partDraft.marks,true)||!realDate(p.partDraft.taken)))return false;
+  if(p.partDraft!==undefined&&(!isGuided(p)||!p.partDraft||!good(p.partDraft.marks,true)||!storedPaperDate(p.partDraft.taken)))return false;
   if(p.partMarks===undefined)return true;
   if(!isGuided(p)||!good(p.partMarks,false)||!p.taken)return false;
   const g=partGrade(p,p.partMarks);
@@ -467,8 +467,8 @@ const practiceExam=(()=>{
   return next
  }
  function compareParts(p,papers=history()){
-  if(!p.partMarks)return null;
-  const other=papers.find(v=>v.code!==p.code&&v.partMarks);
+  if(!p.partMarks||!usablePaperGrade(p))return null;
+  const other=papers.find(v=>v.code!==p.code&&v.partMarks&&usablePaperGrade(v));
   if(!other)return null;
   const [before,after]=[p,other].sort((a,b)=>taken(a).localeCompare(taken(b))||a.graded-b.graded||a.code.localeCompare(b.code));
   const improved=[],still=[],newly=[];
@@ -509,7 +509,7 @@ const practiceExam=(()=>{
   }).join('');
   return `<div class="ex-bar xr-bar xd-bar"><h2 id="ex-heading">${ico('book')}逐小问批改</h2>
    ${btn('shelf',ico('prev')+'我的试卷')}<span>${letter} 卷　·　${p.code}</span>
-   <label class="xd-date">作答日期 <input data-parts-date type="date" max="${day()}" value="${d.taken}" required></label>
+   <label class="xd-date">作答日期 <input data-parts-date type="date" min="1000-01-01" max="${day()}" value="${d.taken}" required></label>
    ${btn('close',ico('close'),'ex-x','aria-label="关闭批改"')}</div>
    <div class="xd-grid">
     <aside class="xd-left">
@@ -737,17 +737,49 @@ const practiceExam=(()=>{
  const reviewItems=p=>[...(p?.missed||[]),...(p?.helped||[])].sort((a,b)=>a-b);
  const taken=p=>p.taken||day(new Date(p.graded));
  const realDate=s=>typeof s==='string'&&/^\d{4}-\d\d-\d\d$/.test(s)&&day(new Date(s+'T12:00:00'))===s;
+ // Older date inputs accepted 0001–0999. Preserve the exact date and all marks
+ // for repair. Only admit actual calendar days, never guessed dates or text.
+ const storedPaperDate=s=>{
+  if(realDate(s))return true;
+  if(typeof s!=='string'||!/^0\d{3}-\d\d-\d\d$/.test(s)||s.startsWith('0000-'))return false;
+  const t=new Date(s+'T12:00:00Z');
+  return Number.isFinite(t.getTime())&&t.toISOString().slice(0,10)===s
+ };
+ const usablePaperGrade=(p,today=day())=>p.missed!==null&&realDate(taken(p))&&taken(p)<=today;
+ const paperDateToCheck=p=>!!p&&(p.missed!==null&&!usablePaperGrade(p)||
+  !!p.partDraft&&(!realDate(p.partDraft.taken)||p.partDraft.taken>day()));
  function validGrade(p){
-  if(p.taken!==undefined&&(!realDate(p.taken)||p.missed===null))return false;
+  if(p.taken!==undefined&&(!storedPaperDate(p.taken)||p.missed===null))return false;
   const h=p.helped;
   return h===undefined||p.missed!==null&&Array.isArray(h)&&new Set(h).size===h.length&&
    h.every(j=>Number.isInteger(j)&&j>=0&&j<p.rows.length&&!p.missed.includes(j))
  }
  function paperResult(p){
+  if(paperDateToCheck(p))return '日期待核对';
   if(p.partDraft)return '暂存 '+(18-partSummary(p.partDraft.marks).left)+' / 18';
   if(!p.missed)return '待批改';
   if(p.rows.length<6)return '独立 '+(p.rows.length-reviewItems(p).length)+' / '+p.rows.length;
   return points(p)+' 分'
+ }
+ // Keep every explicitly marked step. Compatible steps share a question.
+ // Other contexts stay due until a fresh independent question checks each one.
+ function stepGroups(i,steps){
+  const groups=[];
+  for(const k of new Set(steps)){
+   const group=groups.find(g=>[0,1,2].some(m=>covers([i,m],[...g,k])));
+   if(group)group.push(k);else groups.push([k])
+  }
+  return groups
+ }
+ function pointToNext(w){
+  w.steps=w.waiting[0]||[];w.focus=w.steps[0];
+  const outstanding=w.waiting.flat();
+  const candidates=w.sources.filter(r=>r.keys.length?r.keys.some(k=>outstanding.includes(k)):w.waiting.length===w.groups.length);
+  w.sources=candidates;
+  const open=r=>['miss','new'].includes(r.status);
+  const matches=r=>r.keys.some(k=>w.steps.includes(k));
+  const r=candidates.find(r=>open(r)&&matches(r))||candidates.find(open)||candidates.find(matches)||candidates[0];
+  if(r)Object.assign(w,{j:r.j,code:r.code,review:r.status})
  }
  function revisionPlan(papers=history(),today=day()){
   const work=new Map();
@@ -756,7 +788,7 @@ const practiceExam=(()=>{
    return work.get(i)
   };
   [...shortA,...shortB].forEach(get);
-  const ordered=papers.filter(p=>p.missed!==null&&taken(p)<=today)
+  const ordered=papers.filter(p=>usablePaperGrade(p,today))
    .sort((a,b)=>taken(a).localeCompare(taken(b))||a.graded-b.graded);
   for(const p of ordered){
    const date=taken(p);
@@ -765,24 +797,32 @@ const practiceExam=(()=>{
     const w=get(i),indices=p.rows.flatMap(([id],j)=>id===i?[j]:[]);
     const miss=indices.filter(j=>p.missed.includes(j)),help=indices.filter(j=>p.helped?.includes(j));
     const attempts=indices.map(j=>keyOf(question(...p.rows[j])));
-    const novel=attempts.some((k,l)=>!w.seen.has(k)&&covers(p.rows[indices[l]],w.steps));
+    const novel=indices.filter((j,l)=>!w.seen.has(attempts[l]));
     attempts.forEach(k=>w.seen.add(k));
     if(miss.length||help.length){
      const focus=miss.concat(help);
-     const pending=k=>['miss','new'].includes(reviewStatus(p,k));
-     const j=focus.find(k=>p.focus?.[k]&&pending(k))??focus.find(k=>p.focus?.[k])??focus.find(pending)??focus[0];
-     const steps=stepsAt(p,j);
-     if(!steps.length&&w.steps&&covers(p.rows[j],w.steps))steps.push(...w.steps);
-     const next={stage:0,focus:steps[0],steps,kind:miss.length?'wrong':'help',due:addDays(date,1),last:date,code:p.code,j,review:reviewStatus(p,j)};
-     // A second paper on the same day must not mask a wrong answer.
-     if(!(w.last===date&&w.kind==='wrong'&&!miss.length))Object.assign(w,next);
+     const current=focus.map(j=>({code:p.code,j,status:reviewStatus(p,j),keys:stepsAt(p,j),date}));
+     const prior=w.stage===3?[]:(w.groups||[]).flat();
+     const groups=stepGroups(i,prior.concat(current.flatMap(a=>a.keys)));
+     const keepMiss=w.last===date&&w.kind==='wrong';
+     const previous=w.stage===0?(w.sources||[]).filter(a=>keepMiss||a.keys.some(k=>!current.some(c=>c.keys.includes(k)))):[];
+     const sources=keepMiss&&!miss.length?previous.concat(current):current.concat(previous);
+     const kind=miss.length||keepMiss?'wrong':'help';
+     Object.assign(w,{stage:0,groups,waiting:groups,sources,kind,due:addDays(date,1),last:date});
+     pointToNext(w);
      continue
     }
     if(!p.helped){
      if(w.kind==='new')Object.assign(w,{kind:'legacy',last:date,code:p.code});
      continue
     }
-    if(w.stage===3||w.due>date||w.last===date||!novel)continue;
+    if(w.stage===3||w.due>date||w.last===date||!novel.length)continue;
+    if(w.waiting?.length){
+     w.waiting=w.waiting.filter(keys=>!novel.some(j=>covers(p.rows[j],keys)));
+     if(w.waiting.length){pointToNext(w);continue}
+     w.waiting=w.groups;w.steps=w.groups[0]||[];w.focus=w.steps[0]
+    }
+    w.sources=[];
     const stage=w.stage+1;
     Object.assign(w,{stage,kind:'independent',last:date,due:stage===3?'':addDays(date,stage===1?2:7),code:p.code,j:null})
    }
@@ -790,11 +830,15 @@ const practiceExam=(()=>{
   const items=Array.from(work.values());
   for(const w of items){
    w.group=w.stage===3?'passed':!w.due?'initial':w.due>today?'later':'ready';
-   w.explain=w.group==='later'&&w.stage===0&&['miss','new'].includes(w.review);
+   w.explain=w.group==='later'&&w.sources?.length>0&&w.stage===0&&['miss','new'].includes(w.review);
    w.label=w.kind==='new'?'还没有纸卷记录':w.kind==='legacy'?'旧卷未记录是否提示':
     w.kind==='wrong'||w.kind==='help'?(w.kind==='wrong'?'做错':'提示后对')+(['fixed','first'].includes(w.review)?' · 已自测':' · 可听讲解'):
     w.stage===1?'独立做对 · 隔两天测':w.stage===2?'换题通过 · 隔周测':'隔周复测通过';
    if(w.focus)w.label=w.steps.map(k=>focusSteps[k][0]).join('、')+' · '+(w.stage===0?(w.kind==='wrong'?'做错':'提示后对'):w.stage===3?'已通过':'独立对 '+w.stage+' 次')
+   if(w.groups?.length>1&&w.stage<3){
+    const completed=w.groups.length-w.waiting.length;
+    w.label='本轮已测 '+completed+' / '+w.groups.length+' 组 · 接着测'+w.steps.map(k=>focusSteps[k][0]).join('、')
+   }
   }
   const groups=['ready','explain','initial','later','passed'];
   const priority=w=>groups.indexOf(w.explain?'explain':w.group);
@@ -838,7 +882,7 @@ const practiceExam=(()=>{
   const head={explain:'先订正，明天再测',ready:'今天可复测',initial:'待首次独立验证',later:'接下来',passed:'已通过隔周复测'};
   function line(w,j){
    const active=chosen.includes(w.i),disabled=n>=6&&!active;
-   const link=w.kind==='wrong'||w.kind==='help';
+   const link=w.sources?.length>0&&(w.kind==='wrong'||w.kind==='help');
    const stamp=w.group==='ready'?(w.due===plan.today?'今天':'已到期'):w.group==='later'?md(w.due):w.last?md(w.last):'';
    const prev=plan.items[j-1];
    return (w.group!==prev?.group||w.explain!==prev?.explain?`<h3>${head[w.explain?'explain':w.group]}</h3>`:'')+`<div class="xp-row"><label title="${w.last?md(w.last)+' · 卷号 '+w.code:'月考第 '+w.i+' 题'}">
@@ -909,7 +953,8 @@ const practiceExam=(()=>{
  const history=()=>Array.isArray(state.papers)?state.papers.filter(p=>valid(p)):[];
  const points=(p,missed=p.missed)=>p.partMarks?partSummary(p.partMarks).score:p.rows.length<6?null:100-missed.reduce((t,k)=>t+scores[p.rows.length][k],0);
  function profile(){
-  const saved=history().filter(x=>x.missed!==null).sort((a,b)=>taken(a).localeCompare(taken(b))||a.graded-b.graded);
+  const saved=history().filter(x=>usablePaperGrade(x)).sort((a,b)=>taken(a).localeCompare(taken(b))||a.graded-b.graded);
+  const plan=revisionPlan(saved);
   return choices.map(i=>{
    let errors=0,unresolved=0,help=0,passed=0;
    function series(list){
@@ -941,10 +986,21 @@ const practiceExam=(()=>{
      fixed=rechecked&&statuses.includes('fixed')
     }
    }
-   const paperMiss=tests.at(-1)===false,corrected=tests.at(-1)===true;
+    // A second correct paper on the same day or one that skipped the
+    // marked step must not override the evidence used by the retest plan.
+    const record=plan.items.find(w=>w.i===i);
+    const pending=record?.kind==='wrong'||record?.kind==='help';
+    if(pending){
+     assisted=record.kind==='help';
+     rechecked=['first','fixed'].includes(record.review);
+     fixed=rechecked&&record.review==='fixed'
+    }
+    const paperMiss=pending?record.kind==='wrong':tests.at(-1)===false;
+    const corrected=!pending&&tests.at(-1)===true;
    const retest=fixed||!!old&&!corrected;
-   const priority=paperMiss&&!rechecked?500:assisted?420:unresolved?400:retest?300:help&&!corrected?200:errors?120:spread.includes(i)?(passed||corrected?35:90):0;
-   const reason=paperMiss&&!rechecked?'纸卷有错':assisted?'纸卷用过提示':unresolved?('待订正 · 错 '+errors+' 次'):rechecked&&!fixed?'换题首答正确':retest?'订正后复测':help&&!corrected?'用过提示':corrected?'纸卷已对':errors?'曾错 '+errors+' 次':passed?'已有练习':i===26?'空白待核':spread.includes(i)?'月考圈题':i===27?'仅自选':'可加练';
+   const partial=record?.waiting?.length<record?.groups?.length;
+   const priority=partial?490:paperMiss&&!rechecked?500:assisted?420:unresolved?400:retest?300:help&&!corrected?200:errors?120:spread.includes(i)?(passed||corrected?35:90):0;
+   const reason=partial?'另一步待复测':paperMiss&&!rechecked?'纸卷有错':assisted?'纸卷用过提示':unresolved?('待订正 · 错 '+errors+' 次'):rechecked&&!fixed?'换题首答正确':retest?'订正后复测':help&&!corrected?'用过提示':corrected?'纸卷已对':errors?'曾错 '+errors+' 次':passed?'已有练习':i===26?'空白待核':spread.includes(i)?'月考圈题':i===27?'仅自选':'可加练';
    return {i,weight:priority+Math.min(70,errors*6),reason,hot:priority>=200,errors}
   }).sort((a,b)=>b.weight-a.weight||spread.indexOf(a.i)-spread.indexOf(b.i)||a.i-b.i)
  }
@@ -984,7 +1040,7 @@ const practiceExam=(()=>{
   return {rows,code:code(rows),date:day(),missed:null}
  }
  function reportLine(){
-  const done=history().filter(p=>p.missed!==null).sort((a,b)=>taken(b).localeCompare(taken(a))||b.graded-a.graded);
+  const done=history().filter(p=>usablePaperGrade(p)).sort((a,b)=>taken(b).localeCompare(taken(a))||b.graded-a.graded);
   if(!done.length)return '';
   const last=done[0],topics=[...new Set(reviewItems(last).map(j=>last.rows[j][0]))];
   const unit=taskUnit(last);
@@ -1246,7 +1302,8 @@ const practiceExam=(()=>{
    at=0;keys=false;notice=''
   }
   function remember(p=doc){
-   const saved=history(),ix=saved.findIndex(v=>v.code===p.code);
+   if(!valid(p))return false;
+   const saved=Array.isArray(state.papers)?state.papers.slice():[],ix=saved.findIndex(v=>v?.code===p.code&&valid(v));
    if(ix<0)saved.push(p);else saved[ix]=p;
    state.papers=saved;
    return save()
@@ -1281,6 +1338,7 @@ const practiceExam=(()=>{
    const t=initial.indexOf(null);
    draft={marks:initial,j:t<0?0:Math.floor(t/3),taken:field?.value||date,
     note:doc.partDraft?'已恢复上次暂存的批改。':'自动暂存到本机，保存后计入复测。'};
+   if(!realDate(draft.taken)||draft.taken>day())draft.note='原批改已保留，请核对作答日期再保存。';
    if(field&&(draft.taken!==date||initial.some((k,n)=>k!==original[n])))keepDraft(field);
    if(field&&initial.filter(Boolean).length<marks.size+helped.size)draft.note+=' 没选步骤的题请逐问核对。';
    view='parts';draw()
@@ -1342,6 +1400,7 @@ const practiceExam=(()=>{
   }
   function partButton(p){
    if(!p||!isGuided(p))return '';
+   if(paperDateToCheck(p)&&(p.partDraft||p.partMarks))return btn('parts','核对作答日期','ex-main');
    if(p.partDraft)return btn('parts','继续批改 · '+(18-partSummary(p.partDraft.marks).left)+' / 18','ex-main');
    return p.partMarks?btn('partReport',compareParts(p)?'查看两卷对照':'查看小问记录','ex-main'):btn('parts','逐小问批改','ex-main')
   }
@@ -1406,13 +1465,13 @@ const practiceExam=(()=>{
    return `<div class="ex-panel"><div class="ex-label">已存试卷<span>${all.length} 套</span></div><p class="ex-note">用页眉上的卷号找到原卷。打印和保存的试卷都在当前浏览器，批改后可按错题再出一套。</p>
    <div class="ex-list">${all.map(p=>btn('load'+p.code,`<span><b>${isGuided(p)?guidedLetter(p)+" 卷":"卷号"}　${p.code}</b><small>${p.missed?taken(p):p.date}　·　${p.rows.length} 题</small></span><span>${paperResult(p)} ${ico('next')}</span>`,'ex-history '+(p.code===doc?.code?'ex-cur':''))).join('')||'<p class="ex-note">还没有保存的试卷。</p>'}</div>
    <div class="xr-samples"><span>按卷号打开固定样卷</span>${btn('short','6 题 A · 1PD9PZT','ex-link')+btn('second','6 题 B · 0T448CA','ex-link')+btn('guided','分步 C · '+code(guidedRows),'ex-link')+btn('transfer','复测 D · '+code(transferRows),'ex-link')+btn('sample','12 题 · 1SING59','ex-link')}</div>
-   ${partButton(doc)}${reviewItems(doc).length?btn('review',ico('play')+'错题订正 · '+reviewTasks(doc).length+taskUnit(doc),doc.partMarks?'':'ex-main'):''}${!doc?btn('make','去出卷','ex-main'):doc.partMarks||doc.partDraft?'':btn('mark',isGuided(doc)?'按整题快速批改':'录入或修改错题',reviewItems(doc).length||isGuided(doc)?'':'ex-main')}</div>`
+   ${partButton(doc)}${reviewItems(doc).length?btn('review',ico('play')+'错题订正 · '+reviewTasks(doc).length+taskUnit(doc),doc.partMarks?'':'ex-main'):''}${!doc?btn('make','去出卷','ex-main'):doc.partMarks||doc.partDraft?'':btn('mark',paperDateToCheck(doc)?'核对作答日期':isGuided(doc)?'按整题快速批改':'录入或修改错题',reviewItems(doc).length||isGuided(doc)?'':'ex-main')}</div>`
   }
   function grade(){
    const n=reviewItems(doc).length;
    return `<div class="ex-panel xp-grade"><div class="ex-label">批改纸卷 ${isGuided(doc)?btn('parts','切换为逐小问批改 '+ico('next'),'ex-link'):'<span>卷号 '+doc.code+'</span>'}</div>
-    <label class="xp-date">作答日期<input type="date" data-taken required max="${day()}" value="${dateField}"></label>
-    <p class="ex-note">${doc.missed&&!doc.helped?'旧卷未记录提示情况，请补选。':'只标做错和提示后做对的题，可选卡住的步骤。'}其余按独立做对记录。${doc.rows.length>=6?'提示后对不扣分，错题扣整题分。':'小练习按题数记录。'}</p>
+    <label class="xp-date">作答日期<input type="date" data-taken required min="1000-01-01" max="${day()}" value="${dateField}"></label>
+    <p class="ex-note">${paperDateToCheck(doc)?'原批改已保留，请核对作答日期。':doc.missed&&!doc.helped?'旧卷未记录提示情况，请补选。':'只标做错和提示后做对的题，可选卡住的步骤。'}其余按独立做对记录。${doc.rows.length>=6?'提示后对不扣分，错题扣整题分。':'小练习按题数记录。'}</p>
     <div class="ex-list">${doc.rows.map(([id],j)=>`<div class="ex-row xp-mark"><b>${j+1}</b><span>${isGuided(doc)?question(...doc.rows[j]).title:labels[id]}${scores[doc.rows.length]?`<small> ${scores[doc.rows.length][j]} 分</small>`:''}</span>
      <label><input type="checkbox" data-miss="${j}" aria-label="第 ${j+1} 题做错" ${marks.has(j)?'checked':''}>做错</label>
      <label><input type="checkbox" data-helped="${j}" aria-label="第 ${j+1} 题提示后对" ${helped.has(j)?'checked':''}>提示后对</label></div>
@@ -1612,5 +1671,5 @@ const practiceExam=(()=>{
  }
  const launch=()=>`<button class="btn ex-launch" data-ex-open type="button">${ico('print')}易错题出卷</button>`;
  document.addEventListener('click',e=>{const b=e.target.closest('[data-review-code]'),part=e.target.closest('[data-part-code]');if(part)open('result',part.dataset.partCode);else if(b)open('',b.dataset.reviewCode,b.hasAttribute('data-review-task')?Number(b.dataset.reviewTask):null);else if(e.target.closest('[data-papers-open]'))open('shelf',e.target.closest('[data-papers-open]').dataset.papersOpen);else if(e.target.closest('[data-plan-open]'))open('plan');else if(e.target.closest('[data-ex-open]'))open()});
- return {open,launch,reportLine,revisionPlan,makeRevision,paperPlanLink,valid,history,profile,question,create,paperHTML,recommend,points,probe,verdict,reviewStatus,filmsFor,focusOptions,focusProbe,focusFilms,focusSteps,reviewTasks,taskStatus,taskKey,taskHelp,partNo,taskLabel,paperResult,partSummary,compareParts,finishParts}
+ return {open,launch,reportLine,revisionPlan,makeRevision,paperPlanLink,valid,history,paperDateToCheck,profile,question,create,paperHTML,recommend,points,probe,verdict,reviewStatus,filmsFor,focusOptions,focusProbe,focusFilms,focusSteps,reviewTasks,taskStatus,taskKey,taskHelp,partNo,taskLabel,paperResult,partSummary,compareParts,finishParts}
 })();

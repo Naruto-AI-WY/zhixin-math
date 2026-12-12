@@ -6185,13 +6185,15 @@ function studyPath(){
  };
  for(const w of plan.items){
   if(!['wrong','help'].includes(w.kind))continue;
-  const p=papers.find(q=>q.code===w.code);if(!p)continue;
+  for(const source of w.sources||[{code:w.code,j:w.j,date:w.last}]){
+   const p=papers.find(q=>q.code===source.code);if(!p)continue;
   for(const t of practiceExam.reviewTasks(p)){
    const j=practiceExam.partNo(p,t);
-   if(p.rows[j][0]!==w.i||!['new','miss'].includes(practiceExam.taskStatus(p,t)))continue;
+   if(j!==source.j||p.rows[j][0]!==w.i||!['new','miss'].includes(practiceExam.taskStatus(p,t)))continue;
    const step=practiceExam.focusSteps[practiceExam.taskKey(p,t)],help=practiceExam.taskHelp(p,t);
-   put(w.i,w.last,'纸卷第 '+practiceExam.taskLabel(p,t)+' 题 · '+(help?'提示后答对':'待订正'),
+   put(w.i,source.date,'纸卷第 '+practiceExam.taskLabel(p,t)+' 题 · '+(help?'提示后答对':'待订正'),
      step?.[0]||nameOf(w.i),step?.[2]||oral[w.i],'换题自测','',{code:p.code,task:t,help})
+   }
   }
  }
  for(const i of nums){
@@ -6250,6 +6252,8 @@ function studyButton(a,label=a.cta,style='primary'){
 }
 const paperShelf=(code='',label='我的试卷')=>`<button type="button" class="btn shelf-link" data-papers-open="${code}">${ico('book')}${label}</button>`;
 function paperLine(papers){
+ const toCheck=papers.find(practiceExam.paperDateToCheck);
+ if(toCheck)return `<div class="paper-line"><div><h3>家庭练习卷</h3><p class="small">卷号 ${toCheck.code} · 作答日期待核对，原批改已保留。</p></div><div class="row wrap">${practiceExam.launch()}${paperShelf(toCheck.code,'核对日期')}</div></div>`;
  const draft=papers.slice().reverse().find(p=>p.partDraft),toDo=papers.filter(p=>p.missed===null).length;
  return `<div class="paper-line"><div><h3>家庭练习卷</h3><p class="small">${draft?'卷号 '+draft.code+' · '+practiceExam.paperResult(draft):papers.length?'已保存 '+papers.length+' 套，'+(toDo?toDo+' 套待批改':'均已批改'):'按月考圈题或近期错题出卷，学生卷和答案可分开打印。'}</p></div><div class="row wrap">${practiceExam.launch()}${paperShelf(draft?.code,draft?'继续批改':'我的试卷')}</div></div>`
 }

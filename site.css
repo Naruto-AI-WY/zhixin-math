@@ -540,3 +540,129 @@ header nav{gap:clamp(5px,1.35vw,24px)}
 
 header .user{white-space:nowrap;flex:none}body:not(.in-paper) header .page{gap:30px}body:not(.in-paper) header nav{gap:16px}body:not(.in-paper) header .user span{display:none}
 @media(max-width:1200px){body:not(.in-paper) header nav{gap:6px}body:not(.in-paper) header .page{gap:18px}header .user{font-size:13px}}
+
+/* Desktop layout. Keep screen sizing separate from the A4 print styles. */
+@media screen and (min-width: 1000px) {
+  body {
+    --site-gutter: clamp(16px, 1.55vw, 48px);
+    --panel-gap: clamp(14px, 1.25vw, 32px);
+    min-height: 100vh;
+    min-height: 100dvh;
+    display: flex;
+    flex-direction: column;
+  }
+  body .page, body.in-paper .page {
+    max-width: none;
+    min-width: 0;
+    width: 100%;
+    padding-inline: var(--site-gutter);
+  }
+  body main.page { flex: 1 0 auto; min-height: 0; padding-top: clamp(19px, 2.5vh, 34px); }
+  body.in-paper main.page { padding-top: 0; }
+  body footer.page { margin-top: 24px; }
+  body :is(.gt-page, .gt-lesson, .sc-page, .dc-focused .dc-layout) { max-width: none; }
+  body:not(.in-paper) header .page, body.in-paper header .page { gap: clamp(20px, 4.4vw, 92px); }
+  body:not(.in-paper) header nav, body.in-paper header nav { gap: clamp(10px, 2vw, 54px); }
+  header .user { white-space: nowrap; }
+  .movie-head { margin: 0 0 15px; }
+  .movie-layout { gap: var(--panel-gap); grid-template-columns: minmax(0,1fr) minmax(305px, 29%); }
+  .movie-layout video { max-height: max(380px, calc(100dvh - 230px)); object-fit: contain; background: #fffdf6; }
+  .movie-layout video:not([poster]) { background: #102725; }
+  .movie-layout aside a { padding: clamp(16px, 1.35vw, 32px); gap: clamp(12px, 1.1vw, 28px); }
+  .movie-layout aside small { font-size: clamp(13px, .9vw, 19px); }
+  .movie-layout aside b { font-size: clamp(16px, 1.08vw, 26px); }
+  .movie-layout aside a>span { font-size: clamp(19px, 1.6vw, 37px); }
+  .desk { grid-template-columns: minmax(0,1fr) minmax(272px, 26%); gap: var(--panel-gap); }
+  .cols { grid-template-columns: minmax(0,1fr) minmax(300px, 28%); gap: var(--panel-gap); }
+  .featurecopy h2 { font-size: clamp(32px, 2.55vw, 68px); }
+  .featurecopy { padding: clamp(26px, 3vw, 74px) 0 clamp(26px, 3vw, 74px) clamp(24px, 2.5vw, 65px); }
+  .dc-problem .rp-sheet p,.sc-shared h2 { max-width: none; }
+  .sc-page:not(.sc-cinema) .sc-frame { max-height: max(287px, min(54dvh, calc(100dvh - 421px))); }
+  .sc-page:not(.sc-cinema) .hp-main .sc-frame { max-height: max(285px, min(53dvh, calc(100dvh - 446px))); }
+  .sc-page:not(.sc-cinema) .sc-media { overflow: hidden; }
+  .sc-split { gap: var(--panel-gap); }
+}
+@media screen and (1000px <= width <= 1210px) {
+  body:not(.in-paper) header .page, body.in-paper header .page { gap: 18px; }
+  body:not(.in-paper) header nav, body.in-paper header nav { gap: 8px; }
+  .in-paper header .user span { display: none; }
+}
+@media screen and (min-width: 1450px) {
+  body { --text: clamp(16px, 1vw, 26px); --note: clamp(14px, .87vw, 23px); font-size: var(--text); }
+  header nav a,.btn,.dc-maintabs button,.dc-side-tabs button { font-size: clamp(16px,.98vw,24px); }
+  header .user, .sc-tab, .sc-top .sc-return, .sc-pick select, .dc-filters button, .dc-title span, .dc-legend, .dc-nav-h span, .dc-numbers a, .dc-peers p, .dc-watch p, .dc-notes p, .hp-slider label,.hp-slider output, .homegrid .sub, .sub, .featurecopy p, .movie-chapters button, .sc-cap, .sc-control-row .btn, .sc-eyebrow { font-size: var(--note); }
+  body:not(.in-paper) header .user span { display: inline; }
+  .dc-layout { grid-template-columns: 17% minmax(0,1fr) 29%; gap: var(--panel-gap); }
+  .dc-problem .rp-sheet { font-size: clamp(19px, 1.2vw, 32px); }
+  .dc-problem .rp-sticks { width: min(95%, 32vw); }
+  .dc-choices label { font-size: var(--text); min-height: clamp(57px, 6.1vh, 92px); }
+  .dc-title h1, h1, .sc-title h1 { font-size: clamp(28px, 1.72vw, 46px); }
+  .dc-tit h2, .dc-nav-h b, h2, .movie-title h2 { font-size: clamp(20px,1.28vw,34px); }
+  .hp-steps button, .sc-choice, .sc-ask p, .hp-method p, .hp-main .sc-text, .hp-check fieldset label { font-size: var(--text); }
+  .sc-ask h2,.sc-card h2,.sc-shared h2,.sc-text { font-size: clamp(20px,1.28vw,32px); }
+  .sc-ask { padding: clamp(24px,1.8vw,46px); }
+  .sc-choice, .hp-steps button { min-height: clamp(50px,5.8vh,86px); }
+  .homegrid .sheet,.sheet.pad { padding: clamp(26px, 1.8vw, 48px); }
+}
+@media screen and (min-width: 1850px) {
+  header .page,.in-paper header .page,header nav a,.in-paper nav a { height: clamp(78px,4.3vw,110px); }
+  .dc-nav { padding: 1.35vw 1.2vw; }
+  .dc-numbers { gap: clamp(7px,.43vw,13px); }
+  .dc-tit,.dc-tabs { min-height: clamp(58px,3.6vw,92px); }
+  .dc-center { --pad:clamp(32px,2vw,64px); }
+  .sc-page { padding-top: 1.5vw; }
+  .sc-ask .sc-options,.hp-steps { gap: 14px; }
+  .sc-text { min-height: 4.8vw; }
+  .featurecopy p { max-width: none; }
+}
+
+
+@media screen and (min-width: 1650px) {
+  .dc-ask, .dc-answer h3, .dc-watch h3, .dc-peers h3, .dc-notes h3, .dc-cover strong,
+  #archivePage .record h3, .gt-body h2, .gt-example p, .gt-evidence h3,
+  .gt-options label:has(span:nth-child(3)), .dc-choices label:has(span:nth-child(3)) { font-size: var(--text); }
+  .dc-group h3,.dc-progress,.dc-slot button,.dc-tit .tag,.dc-maintabs .dc-photo-link,
+  .dc-actions .btn,.dc-playcap,.dc-peers a,.dc-branch,.dc-now,.dc-cover-head,
+  .dc-buttons .flat,.dc-choices b,.gt-steps a,.gt-steps b,.gt-line,.gt-crumb,
+  .gt-heading .btn,.gt-example span,.gt-sound .spread>span,.gt-evidence>a,
+  .sc-mini small,.sc-mini b,.hp-entry,.sc-below summary,.sc-links .btn,
+  #archivePage .small,#archivePage .ar-filter select,.movie-layout .btn {font-size: var(--note);}
+  .dc-key, .dc-progress small, .gt-aside-end, .sc-pick select, .sc-below .sc-row { font-size:clamp(13px, .79vw, 21px); }
+  .gt-page { --pad: clamp(30px,2vw,60px); }
+  .gt-body h2 { margin-block: 1.15vw; }
+  .gt-lesson-grid, .gt-options { gap: var(--panel-gap); }
+  .gt-options label { padding: .9vw 1.1vw; }
+  .gt-aside .dc-card,.gt-example { padding: 1.15vw; }
+  .gt-heading h1 { font-size:clamp(29px,1.68vw,45px); }
+  .movie-layout aside { gap: var(--panel-gap); }
+}
+@media screen and (min-width: 1000px) and (max-height: 850px) {
+  .sc-page:not(.sc-cinema) .sc-frame { max-height: max(245px, calc(100dvh - 402px)); }
+  .sc-page:not(.sc-cinema) .hp-main .sc-frame { max-height: max(235px, calc(100dvh - 430px)); }
+  .movie-head h1 { font-size: 25px; }
+  .movie-head p { margin: 0; }
+  .movie-head { margin: 0; }
+  .movie-layout { margin-top: 12px; }
+  .movie-layout video { max-height: max(360px, calc(100dvh - 191px)); }
+}
+
+
+/* Leave room for the controls on short and ultrawide displays. */
+@media screen and (min-width: 1800px) {
+  .movie-layout video { max-height: max(350px, calc(100dvh - 155px - min(5vw, 175px))); }
+  .sc-page:not(.sc-cinema) .sc-frame,
+  .sc-page:not(.sc-cinema) .hp-main .sc-frame {
+    max-height: max(220px, min(53dvh, calc(100dvh - 465px - clamp(40px, 18vw - 288px, 235px))));
+  }
+}
+@media screen and (min-width: 1600px) and (max-height: 950px) {
+  body header .page, body.in-paper header .page, body header nav a { min-height: 60px; height: 60px; }
+  .sc-page { padding-top: 13px; }
+  .sc-top { margin-bottom: 10px; }
+  .sc-strip { margin-bottom: 12px; }
+  .sc-page .sc-text { min-height: 60px; font-size: 18px; }
+  .movie-head { margin: 0; }
+  .movie-head h1 { font-size: 26px; }
+  .movie-head p { margin: 0; }
+  .movie-layout video { max-height: max(325px, calc(100dvh - 193px)); }
+}

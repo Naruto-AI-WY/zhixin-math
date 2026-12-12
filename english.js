@@ -15,6 +15,7 @@ const englishDesk=(()=>{
   if(o==null)return;
   check(obj(o)&&(!o.last||validKeys.has(o.last)||/^[1-6]-write-0$/.test(o.last)));
   check(o.speed==null||[.75,.9,1,1.1].includes(o.speed));
+  validSheets(o.sheets,check,obj,date);
   check(o.log==null||obj(o.log));
   for(const [key,list] of Object.entries(o.log||{})){
    check(validKeys.has(key)&&Array.isArray(list));
@@ -188,7 +189,7 @@ const englishDesk=(()=>{
   const due=needs(),started=all.filter(k=>hist(k).length),first=started.filter(k=>hist(k)[0].ok&&!hist(k)[0].help);
   const writing=units.map((u,j)=>[u,db().writing?.[j+1],j+1]).filter(r=>r[1]?.trim());
   const intro=started.length?'共练 '+started.length+' 项，首答独立答对 '+first.length+' 项，隔周独立通过 '+started.filter(k=>summary(k).stage===3).length+' 项。':'从课文主题出发，听懂一句话，再把里面的词和句型用到新场景。';
-  return `<section class="en-family sheet"><div class="spread"><div><h2>六上英语</h2><p class="small">${intro}</p></div><div class="row">${entry()}${go('english/1/review','复习记录 '+ico('next'),'flat')}</div></div>
+  return `<section class="en-family sheet"><div class="spread"><div><h2>六上英语</h2><p class="small">${intro}</p></div><div class="row">${sheetsLink(1)}${entry()}${go('english/1/review','复习记录 '+ico('next'),'flat')}</div></div>
    ${started.length?`<div class="en-stats">${Object.keys(count).map(mode=>{const rows=started.filter(k=>k.includes('-'+mode+'-')),own=rows.filter(k=>hist(k)[0].ok&&!hist(k)[0].help).length;return `<div><b>${names[mode]}</b><span>${rows.length?'首答独立 '+own+' / '+rows.length:'未开始'}</span></div>`}).join('')}</div>`:''}
     ${due.slice(0,3).map(s=>{const q=forKey(s.key);return `<a class="en-frow" href="#${retryRoute(s.key)}">Unit ${q.n} · ${names[q.mode]}　${esc(q.title)}<span>${s.label} ${ico('next')}</span></a>`}).join('')}
     ${started.length?`<details><summary>家长核对首答（请在练习后查看）</summary>${started.map(k=>{
@@ -292,13 +293,30 @@ const englishDesk=(()=>{
     <p>${esc(cn)}</p><small>先跟读，再合上卡片试一试。这次会记作辅助练习。</small>
     <div>${button('hidecard','合上，自己写 '+ico('arrow'),'btn primary')}</div></section>`
  }
- function exercise(q,review=false){
+ function sheetContext(q){
+  const [code,date,idx]=location.hash.split('/').slice(3);
+  if(!q||!decodeSheet(code)||!/^\d{4}-\d{2}-\d{2}$/.test(date)||!/^([0-9]|10|11)$/.test(idx))return null;
+  const marks=db().sheets?.[code]?.grades?.[date];
+  if(!marks||marks[+idx]==='o')return null;
+  const questions=answerRows(code),n=Number(code[0]),here=questions[+idx];
+  if(q.n!==n||q.mode!==here.mode||q.j!==here.j)return null;
+  const back=sheetURL(code)+'/'+date;
+  const next=questions.findIndex((it,k)=>k>+idx&&marks[k]!=='o'),item=questions[next];
+  return {back,next:item?hash(n,item.mode,item.j)+'/'+code+'/'+date+'/'+next:back,
+   action:item?'练第 '+(next+1)+' 题':'回到本卷',number:+idx+1}
+ }
+ function exercise(q,review=false,sheetTask=null){
   const {mode,n,j,u,key}=q,last=summary(key);
   let hint=!!db().help?.[key],steps=[],solved=null,finished=false,attempt=last.wrong&&!last.ready?last.last:null;
   const word=mode==='word',phrase=mode==='phrase',sentence=mode==='order',read=mode==='read';
   const opts=q.opts||[],wrap=$('enExercise');
   const isOldClue=mode==='cloze'&&[3,4,5].includes(n)&&attempt?.variant===1&&attempt?.revision!==2;
   if(isOldClue)attempt=null;
+  function answerFocus(){
+   const el=wrap.querySelector('button[data-en=next],input[type=text],.en-bits button:not(:disabled),input[type=radio]:checked')||
+    wrap.querySelector('input[type=radio],button[type=submit]:not(:disabled)');
+   el?.focus({preventScroll:true})
+  }
   function highlightSource(on){
    if(!read)return;
    const lines=q.why.split('句')[0].match(/\d+/g)||[];
@@ -313,13 +331,13 @@ const englishDesk=(()=>{
    const help=mode==='cloze'?'只填横线处的第 '+(j+1)+' 空。提示词（'+q.word+'）':sentence?'点词块排成句子，首字母和句末标点会自动调整。':read?'从短文中找到依据。':word?'先听发音，再写出这个单词。':phrase?'用本课的搭配表示“'+q.prompt+'”。':'选词填空，再说说你的理由。';
    const optionText=opts.map((s,k)=>`<label class="${attempt&&attempt.value===s?'en-retry':''}"><input type="radio" name="v" value="${esc(s)}" required><i>${'ABC'[k]}</i>${en(s)}</label>`).join('');
    const notice=attempt?`<div class="en-feedback en-bad" role="status"><b>刚才写的是 ${en(attempt.value)}</b><p>${esc(correction(q,attempt))}</p></div>`:'';
-   const before=`<div class="en-taskhead"><strong>${names[mode]}　${j+1} / ${count[mode]}</strong><small>${current.last?current.label:read?'先读后答':'自己试一试'}</small></div>
+   const before=`<div class="en-taskhead"><strong>${names[mode]}　${sheetTask?'纸卷第 '+sheetTask.number+' 题':(j+1)+' / '+count[mode]}</strong><small>${current.last?current.label:read?'先读后答':'自己试一试'}</small></div>
    <p class="en-instruct">${help} ${peek}</p><h2 class="en-problem">${question}</h2>`;
    const tiles=sentence?`<div id="enBuilt" aria-live="polite" class="en-built"></div><div class="en-bits">${tileOrder(q).map(([k,t])=>button('piece-'+k,en(t),'en-piece')).join('')}</div>`:'';
    const hintText=word||phrase?`<div class="en-hint">${en(q.answer.split(' ').map(x=>x[0]+'·'.repeat(x.length-1)).join('　'))}${phrase?speakBtn(q.answer,'听搭配'):''}</div>`:sentence?`<div class="en-hint">试着从 ${en(q.raw[0].split('/')[0])} 开始。</div>`:
     `<div class="en-hint">${esc(q.tip)}</div>`;
    const answer=`<form id="enTry" autocomplete="off">${opts.length?`<div class="en-choices">${optionText}</div>`:sentence?tiles:`<input lang="en" class="en-input" name="v" type="text" maxlength="90" required spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="${word?'拼写单词':mode==='cloze'?'短文填空':'补全词组'}" placeholder="${word?'输入听到的单词':mode==='cloze'?'在这里填一个词':'填入完整词组'}" value="${attempt?'':input}">`}
-   <div id="enHint">${hint&&(!attempt||word||phrase||sentence)?hintText:''}</div>${notice}
+   <div id="enHint" role="status">${hint&&(!attempt||word||phrase||sentence)?hintText:''}</div>${notice}
    <div class="en-foot"><button type="submit" class="btn primary">${attempt?'再核对一次':'核对答案'} ${ico('arrow')}</button>
     ${hint||attempt&&(mode==='fill'||mode==='cloze')?'':button('hint',ico('hint')+(read?'找线索':'提示'),'btn flat')}${attempt||hint?button('show','看解析','btn flat'):''}${sentence?button('clear','重排','btn flat'):''}</div></form>`;
    const alternate=sentence&&solved?.ok&&solved.value!==q.answer;
@@ -331,7 +349,7 @@ const englishDesk=(()=>{
     <p>${esc(q.why)}</p>${reason?`<p class="en-example">${en(reason)}${source[reason]?speakBtn(reason):''}</p>`:''}
     ${['fill','order','cloze'].includes(mode)?`<details class="en-reason"><summary>再想想怎样判断</summary><p>${esc(q.tip||q.u.why)}</p></details>`:''}
     ${solved?.ok&&current.due?`<small>下次复习　${md(current.due)}</small>`:''}</div>
-    <div class="en-foot">${button('next',(!solved?.ok?'合上重做':review?'继续复习':j+1<count[mode]?'下一题':kinds[Object.keys(kinds)[Object.keys(kinds).indexOf(mode)+1]])+ico('arrow'),'btn primary')}${solved?.ok?button('again','再做一次','btn flat'):''}</div>`;
+    <div class="en-foot">${button('next',(!solved?.ok?'合上重做':sheetTask?sheetTask.action:review?'继续复习':j+1<count[mode]?'下一题':kinds[Object.keys(kinds)[Object.keys(kinds).indexOf(mode)+1]])+ico('arrow'),'btn primary')}${solved?.ok?button('again','再做一次','btn flat'):''}</div>`;
    wrap.classList.toggle('en-context',mode==='cloze');wrap.innerHTML=before+(show?success:answer);
    function rebuild(){
     if(!sentence||show)return;
@@ -342,7 +360,8 @@ const englishDesk=(()=>{
     (edit().drafts??={})[key]=steps.join('-');save()
    }
    function move(){
-    if(!solved?.ok){finished=false;attempt=null;steps=[];if(db().drafts)delete db().drafts[key];view();return}
+    if(!solved?.ok){finished=false;attempt=null;steps=[];if(db().drafts)delete db().drafts[key];view();answerFocus();return}
+    if(sheetTask){location.hash=sheetTask.next;return}
     if(review){const k=needs()[0]?.key;location.hash=k?'english/'+k.split('-')[0]+'/retry-'+k.split('-').slice(1).join('-'):'english/'+n+'/review';return}
     if(j+1<count[mode])location.hash=hash(n,mode,j+1);
     else location.hash=hash(n,Object.keys(kinds)[Object.keys(kinds).indexOf(mode)+1])
@@ -352,16 +371,18 @@ const englishDesk=(()=>{
     const b=e.target.closest('[data-en]');if(!b)return;
     const [op,i]=b.dataset.en.split('-');
     if(op==='readcard'){
-     stopAudio();markHelp();wrap.innerHTML=before+vocabCard(q);wrap.querySelector('.en-lookup')?.remove();const b=wrap.querySelector('[data-en="sound"]');speak(q.answer,b);return
+     stopAudio();markHelp();wrap.innerHTML=before+vocabCard(q);wrap.querySelector('.en-lookup')?.remove();const b=wrap.querySelector('[data-en="sound"]');speak(q.answer,b);wrap.querySelector('[data-en=hidecard]')?.focus({preventScroll:true});return
     }
     if(op==='hidecard'){stopAudio();view();wrap.querySelector('input')?.focus();return}
-    if(op==='piece'){steps.push(+i);rebuild();return}
-    if(op==='remove'){steps.splice(+i,1);rebuild();return}
-    if(op==='clear'){steps=[];rebuild();return}
-    if(op==='hint'){markHelp();highlightSource(true);if(!read||!attempt)$('enHint').innerHTML=hintText;b.remove();return}
-    if(op==='show'){markHelp();finished=true;view();return}
+    if(op==='piece'){steps.push(+i);rebuild();if(e.detail===0)answerFocus();return}
+    if(op==='remove'){steps.splice(+i,1);rebuild();if(e.detail===0)answerFocus();return}
+    if(op==='clear'){steps=[];rebuild();if(e.detail===0)answerFocus();return}
+    if(op==='hint'){markHelp();highlightSource(true);if(!read||!attempt)$('enHint').innerHTML=hintText;
+     if(wrap.querySelector('[data-en=show]'))b.remove();else b.outerHTML=button('show','看解析','btn flat');
+     answerFocus();return}
+    if(op==='show'){markHelp();finished=true;view();answerFocus();return}
     if(op==='next'){move();return}
-    if(op==='again'){solved=null;finished=false;attempt=null;steps=[];view()}
+    if(op==='again'){solved=null;finished=false;attempt=null;steps=[];view();answerFocus()}
    };
    if(show)return;
    const form=$('enTry'),field=form.querySelector('input[type=text]');
@@ -391,8 +412,7 @@ const englishDesk=(()=>{
     save();steps=[];view();
     const box=$('enTasks');if(box)box.innerHTML=practiceList(n,mode,j);
     updateHeader(n);document.querySelector('.en-tabs').outerHTML=tabs(n,mode);
-    const focus=wrap.querySelector('button[data-en=next],input[type=text],.en-bits button:not(:disabled),input[type=radio]');
-    if(focus)focus.focus({preventScroll:true});
+    answerFocus();
     wrap.querySelector('.en-foot')?.scrollIntoView({block:'nearest'})
    }
   }
@@ -414,7 +434,7 @@ const englishDesk=(()=>{
     const q=forKey(s.key),first=hist(s.key)[0],to=review?retryRoute(s.key):routeFor(s.key);
     return `<div class="en-record"><span>Unit ${q.n} · ${names[q.mode]}</span><div><b>${esc(q.title)}</b><small>${md(first.date)} 首答　${first.ok?(first.help?'借助提示':'独立答对'):'答错'}　·　共 ${hist(s.key).length} 次</small></div><span>${s.label}${!review&&s.due?' · '+md(s.due):''}</span>${go(to,review?'练这一项':'再练','flat')}</div>`
   };
-  return `<section class="en-records"><div class="spread"><h2>六个单元的复习记录</h2>${go(hash(n),'回到单元','flat')}</div>
+  return `<section class="en-records"><div class="spread"><h2>六个单元的复习记录</h2>${sheetsLink(n)}${go(hash(n),'回到单元','flat')}</div>
    <p>答错的先订正，借助提示后答对的隔天再做。独立答对后隔 2 天、再隔 7 天换题复习。同一天多答几次，进度仍按一次算。</p>
    <h3>今天先练　${due.length} 项</h3>${due.map(s=>row(s,true)).join('')||`<div class="en-empty">今天没有待订正或到期的练习。${go(hash(n,'word'),'去听写单词 '+ico('next'),'flat')}</div>`}
    ${done.length?`<h3>已答对　${done.length} 项</h3>${done.map(s=>row(s,false)).join('')}`:''}</section>`
@@ -423,11 +443,145 @@ const englishDesk=(()=>{
   return `<section class="en-records"><div class="spread"><h2>从听懂一句话，到自己用出来</h2>${go(hash(n),'回到单元','flat')}</div>
   <p>对应沪教版五四学制六年级上册 6 个正式单元。先读课本 C 部分，再用本站原创短文和配套题练习。以下是精选词句，学校课本和教师要求仍是复习依据。</p>
   <div class="en-guide-table">${units.map((u,j)=>`<a href="#${hash(j+1)}"><b lang="en">Unit ${j+1}　${u.name}</b><span lang="en">${u.ref}</span><span>${u.rule}</span>${ico('next')}</a>`).join('')}</div>
-  <h3>一次练 15 分钟</h3><p>先听 2 分钟，复述谁在哪里做了什么。用 5 分钟听写和补搭配，再用 5 分钟排句子、填空。最后 3 分钟，换一个人或时间，写两句自己的话。明天从复习记录开始。</p>
+  <h3>一次练 15 分钟</h3><p>先听 2 分钟，复述谁在哪里做了什么。用 5 分钟听写和补搭配，再用 5 分钟排句子、填空。最后 3 分钟，换一个人或时间，写两句自己的话。明天从复习记录开始。</p><h3>纸卷怎么用</h3><p>点击右上角「打印练习」，打印时会在本机保存卷号。在「复习记录」的「英语纸卷」中也可输入已有卷号，查看同卷答案、分题批改、练习同类题。纸笔与线上分别统计。</p>
   <div class="en-source">${[['教育部英语课程标准','https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220420582349487953.pdf'],['上海市秋季教学用书','https://edu.sh.gov.cn/xxgk2_zdgz_jcjy_04/20260810/339e915d906842caaf98736d562df96a.html'],['上外教材编写团队介绍','https://screle.shisu.edu.cn/ea/de/c16360a191198/page.htm'],['单元目录','https://www.jyeoo.com/resource/tb/3/101780']].map(([t,h])=>`<a href="${h}" target="_blank" rel="noopener noreferrer">${t} ${ico('next')}</a>`).join('')}</div></section>`
  }
 
- function printView(n){
+ // A paper code records the exact printed word, phrase, ordering and grammar variants.
+ // The reading passage is fixed per unit. Paper marks never count as online answers.
+ const paperGroups=[['word',3],['phrase',2],['order',2],['fill',3]];
+ function decodeSheet(code){
+  if(typeof code!=='string'||!/^[1-6]-[0-9A-J]{10}$/.test(code))return null;
+  let offset=2;
+  const groups=[];
+  for(const [mode,size] of paperGroups){
+   const group=[],seen=new Set();
+   for(let i=0;i<size;i++){
+    const bit=parseInt(code[offset++],32),j=Math.floor(bit/2);
+    if(j>=count[mode]||seen.has(j)||(mode==='phrase'&&!(bit%2)))return null;
+    seen.add(j);group.push([mode,j,bit%2])
+   }
+   groups.push(group)
+  }
+  return groups
+ }
+ function validSheets(rows,check,obj,date){
+  if(rows==null)return;
+  check(obj(rows));
+  for(const [code,row] of Object.entries(rows)){
+   check(decodeSheet(code)&&obj(row)&&date(row.saved)&&obj(row.grades));
+   for(const [when,marks] of Object.entries(row.grades))check(date(when)&&typeof marks==='string'&&/^[ohm]{12}$/.test(marks));
+   const d=row.draft;
+   if(d!=null)check(obj(d)&&date(d.date)&&typeof d.marks==='string'&&/^[ohm-]{12}$/.test(d.marks))
+  }
+ }
+ const sheetURL=code=>'english/'+code[0]+'/sheet-'+code;
+ function sheetsLink(n){
+  const amount=Object.keys(db().sheets||{}).length;
+  return go('english/'+n+'/sheets','英语纸卷'+(amount?' · '+amount:''),'flat')
+ }
+ function keepSheet(code){
+  const rows=edit().sheets??={};
+  if(!rows[code])rows[code]={saved:day(),grades:{}};
+  return save()
+ }
+ function gradeTotals(marks){
+  const num=k=>marks.split(k).length-1;
+  return '独立对 '+num('o')+'　提示后对 '+num('h')+'　做错 '+num('m')+(num('-')?'　待批 '+num('-'):'')
+ }
+ function shelf(n){
+  const sheets=Object.entries(db().sheets||{}).reverse().sort(([,a],[,b])=>b.saved.localeCompare(a.saved));
+  return `<section class="en-records en-shelf"><div class="spread"><h2>六上英语纸卷</h2>${go('english/'+n+'/review','回到英语复习','flat')}</div>
+  <p>打印时自动保存卷号。拿到孩子的卷子，按左上角卷号找回同一份题和解析。</p>
+  <form id="enFindSheet"><label for="enPaperNo">卷号</label><input id="enPaperNo" required maxlength="16" autocomplete="off" placeholder="例如 1-4681302024"><button class="btn primary" type="submit">打开批改</button>${button('print','出 Unit '+n+' 练习卷','btn')}</form>
+  <p id="enSheetError" role="status"></p>
+  ${sheets.map(([code,row])=>{
+   const dates=Object.keys(row.grades).sort(),recent=dates.at(-1);
+   return `<div class="en-paper-list"><div><b>Unit ${code[0]} · ${units[code[0]-1].cn}</b><small>${code}</small></div><div>${row.draft?'批改已暂存':recent?gradeTotals(row.grades[recent]):'尚未批改'}<small>${recent?'最近作答 '+recent+'　共 '+dates.length+' 天':'保存于 '+row.saved}</small></div>
+    ${button('reopen','试卷与答案','btn flat','data-code="'+code+'"')}${go(sheetURL(code),row.draft?'继续批改':recent?'查看与练习':'开始批改','btn')}</div>`
+  }).join('')||'<div class="en-empty">还没有保存的卷子。可从上方出卷，也可输入已有卷号。</div>'}</section>`
+ }
+ function answerRows(code){
+  const n=+code[0],reading=paperReading(n).map((q,j)=>({...q,j}));
+  return [...reading,...decodeSheet(code).flat().map(([mode,j,v])=>detail(n,mode,j,v))]
+ }
+ function markSheet(code,selected){
+  const n=+code[0],row=db().sheets?.[code]||{grades:{}},days=Object.keys(row.grades).sort().reverse();
+  const date=selected||row.draft?.date||days[0]||day();
+  let marks=row.draft?.date===date?row.draft.marks:row.grades[date]||'-'.repeat(12);
+  const tasks=answerRows(code);
+  const label=q=>q.mode==='read'?'阅读理解':names[q.mode];
+  const current=row.grades[date];
+  const pending=marks.includes('-');
+  const done=current===marks&&!row.draft;
+  return `<section class="en-records en-mark" data-sheet="${code}">
+   <div class="spread"><h2>家长批改　${code}</h2><div class="row">${button('reopen','查看原卷和解析','btn flat','data-code="'+code+'"')}${sheetsLink(n)}</div></div>
+   <div class="en-mtoolbar"><label>作答日期 <input type="date" id="enGradeDate" min="1000-01-01" max="${day()}" value="${date}"></label>
+   <span>${gradeTotals(marks)}</span>${pending?button('rest','其余独立对','btn'):''}${done?button('changeGrade','修改这天','btn')+(date!==day()&&!row.grades[day()]?button('gradeToday','批改今天','btn primary'):''):button('commit',current?'更新本日批改':'保存批改','btn primary',pending?'disabled':'')}</div>
+   <p class="en-note" role="status">${!localOK?'未写入本机，离开前请备份。':done?(/^o{12}$/.test(marks)?'12 题均独立答对。换一个时间或地点，再说一遍写下的句子。':'已保存。点击题号旁的「练同类题」继续巩固，线上成绩单独记录。'):row.draft?'已暂存。点保存后才计入本日记录。':'逐题标记，或先标做错和提示后对的题，再点「其余独立对」。'} 写作另请家长核对。</p>
+   <div class="en-mgrid">${tasks.map((q,i)=>{
+    const key=(q.opts?'ABC'[q.opts.indexOf(q.answer)]+'. ':'')+q.answer;
+    return `<div class="en-mitem" role="group" aria-label="第 ${i+1} 题"><b>${i+1}</b><div><small>${label(q)}${done&&marks[i]!=='o'?`<span class="en-relearn"><a href="#${hash(n,q.mode,q.j)}/${code}/${date}/${i}" aria-label="第 ${i+1} 题，练同类题">练同类题 ›</a></span>`:''}</small>${en(key)}</div>
+    <div>${[['o','独立对'],['h','提示'],['m','做错']].map(([v,t])=>button('score',t,'en-mkey',`data-mark="${v}" data-index="${i}" aria-label="第 ${i+1} 题${v==='h'?'提示后对':t}" aria-pressed="${marks[i]===v}" ${done?'disabled':''}`)).join('')}</div></div>`
+   }).join('')}</div>
+   ${row.draft?button('undoGrade','放弃暂存','btn flat'):''}
+   ${days.length?`<details><summary>历次纸卷记录（${days.length}）</summary>${days.map(d=>`<p>${d}　${gradeTotals(row.grades[d])}</p>`).join('')}</details>`:''}
+   </section>`
+ }
+ function sheetsAction(root,n){
+  const form=$('enFindSheet');
+  if(form)form.onsubmit=e=>{
+   e.preventDefault();
+   const code=$('enPaperNo').value.normalize('NFKC').toUpperCase().replace(/[−–—]/g,'-').replace(/\s/g,'').replace(/^([1-6])([0-9A-J]{10})$/,'$1-$2');
+   if(!decodeSheet(code)){$('enSheetError').textContent='卷号无法识别。请核对横线前的单元号和后面的 10 位字符。';return}
+   location.hash=sheetURL(code)
+  };
+  const panel=root.querySelector('.en-mark');
+  if(!panel)return;
+  const code=panel.dataset.sheet,dateField=$('enGradeDate'),when=dateField.value;
+  function replace(date,focus){
+   const y=window.scrollY;
+   panel.outerHTML=markSheet(code,date);sheetsAction(root,n);
+   (root.querySelector(focus)||root.querySelector('.en-mtoolbar button:not(:disabled)')||$('enGradeDate')).focus({preventScroll:true});window.scrollTo(0,y)
+  }
+  dateField.onchange=()=>{
+   const d=dateField.value,stored=db().sheets?.[code];
+   if(!d||d>day()||!dateField.validity.valid||day(new Date(d+'T12:00:00'))!==d){dateField.value=when;panel.querySelector('.en-note').textContent='请选择今天或更早的作答日期。';return}
+   if(stored?.draft&&d!==when){
+    if(stored.grades[when]||stored.grades[d]){dateField.value=when;panel.querySelector('.en-note').textContent='修改已有记录时不能转移到另一天。请先保存或放弃暂存。';return}
+    stored.draft.date=d;save()
+   }
+   replace(d,'#enGradeDate')
+  };
+  panel.onclick=e=>{
+   const b=e.target.closest('[data-en]'),op=b?.dataset.en;
+   if(op==='gradeToday'){replace(day(),'#enGradeDate');return}
+   if(!['score','rest','commit','undoGrade','changeGrade'].includes(op))return;
+   const row=((edit().sheets??={})[code]??={saved:day(),grades:{}});
+   let marks=row.draft?.marks||row.grades[when]||'-'.repeat(12);
+   if(op==='changeGrade'){
+    row.draft={date:when,marks}
+   }else if(op==='undoGrade'){
+    if(!confirm('放弃这次暂存的批改？此前保存的成绩会保留。'))return;
+    delete row.draft
+   }else if(op==='commit'){
+    if(marks.includes('-'))return;
+    row.grades[when]=marks;delete row.draft
+   }else{
+    if(op==='rest')marks=marks.replaceAll('-','o');
+    else{
+     const k=+b.dataset.index,t=b.dataset.mark;
+     marks=marks.slice(0,k)+(marks[k]===t?'-':t)+marks.slice(k+1)
+    }
+    if(marks===row.grades[when])delete row.draft;
+    else row.draft={date:when,marks}
+   }
+   save();replace(when,op==='score'?'[data-index="'+b.dataset.index+'"][data-mark="'+b.dataset.mark+'"]':'[data-en="commit"]:not(:disabled)')
+  }
+ }
+
+
+ function printView(n,original=''){
   const u=units[n-1],dialog=document.createElement('dialog');dialog.className='en-print';dialog.setAttribute('aria-label','英语打印预览');
   const picker=(mode,len)=>keys(n).filter(k=>k.includes('-'+mode+'-')).sort((a,b)=>{
    const rank=k=>{const s=summary(k);return s.wrong?0:s.ready?1:!s.last?2:s.stage+3};
@@ -442,7 +596,13 @@ const englishDesk=(()=>{
   parts[2][1]=parts[2][1].sort((a,b)=>Number(context.includes(a.answer.toLowerCase()))-Number(context.includes(b.answer.toLowerCase()))).slice(0,2);
   const used=printedPrompts();
   parts[1][1]=picker('word',10).sort((a,b)=>Number(used.includes(a.answer.toLowerCase()))-Number(used.includes(b.answer.toLowerCase()))).slice(0,3);
+  if(original){
+   const decoded=decodeSheet(original);
+   if(!decoded||+original[0]!==n)return;
+   decoded.forEach((list,k)=>parts[k+1][1]=list.map(([mode,j,v])=>detail(n,mode,j,v)))
+  }
   const code=n+'-'+parts.flatMap((p,i)=>i?p[1].map(q=>(q.j*2+q.variant).toString(32)):[]).join('').toUpperCase();
+  dialog.dataset.code=code;
   let answers=false;
   const html=()=>{
    let no=0;
@@ -458,37 +618,59 @@ const englishDesk=(()=>{
     <h2>${u.name}　${answers?'参考答案与讲解':'单元巩固练习'}</h2>${form}
     <section><h3>六、${n===4||n===5?'写两个问句，再口头回答。':'用自己的话写两句。'}</h3><p>${esc(u.activity)}</p>${answers?`<p>示例　${esc(u.model)}</p><p>连词成句和表达题允许其他合理写法。请核对句意、主谓搭配、大小写及标点。</p>`:'<span class="en-rule"></span><span class="en-rule"></span>'}</section></article>`
   };
-  const draw=()=>dialog.innerHTML=`<div class="en-printbar">${button('toggle',answers?'看学生卷':'看答案解析','btn')}${button('printNow',ico('print')+(answers?'打印答案':'打印学生卷'),'btn primary')}${button('close','关闭','btn flat')}</div>${html()}`;
-  dialog.onclick=e=>{const k=e.target.closest('button')?.dataset.en;if(k==='toggle'){answers=!answers;draw();dialog.scrollTop=0}else if(k==='printNow')window.print();else if(k==='close')dialog.close()};
-  dialog.onclose=()=>dialog.remove();draw();document.body.append(dialog);dialog.showModal()
+  const draw=()=>{
+   const saved=db().sheets?.[code]&&localOK;
+   dialog.innerHTML=`<div class="en-printbar">${button('shelf','英语纸卷','btn flat')}${button('keep',saved?'已保存':'保存本卷','btn',saved?'disabled':'')}${button('grade','批改','btn')}${button('toggle',answers?'看学生卷':'看答案解析','btn')}${button('printNow',ico('print')+(answers?'打印答案':'打印学生卷'),'btn primary')}${button('close','关闭','btn flat')}</div>${html()}`
+  };
+  dialog.onclick=e=>{
+   const k=e.target.closest('button')?.dataset.en;
+   if(k==='toggle'){answers=!answers;draw();dialog.scrollTop=0}
+   if(k==='keep'||k==='printNow'||k==='grade'){
+    const ok=keepSheet(code);draw();
+    if(!ok)dialog.querySelector('.en-printbar button:nth-child(2)').textContent='未保存';
+    if(k==='printNow')window.print()
+   }
+   if(k==='shelf'||k==='grade'){
+    const target=k==='shelf'?'english/'+n+'/sheets':sheetURL(code);
+    dialog.close();if(location.hash==='#'+target)render();else location.hash=target
+   }
+   if(k==='close')dialog.close()
+  };
+  dialog.onclose=()=>{
+   dialog.remove();
+   if(location.hash.endsWith('/sheets')&&document.querySelector('#enFindSheet')&&db().sheets?.[code]&&!app.querySelector('[data-code="'+code+'"]'))render()
+  };draw();document.body.append(dialog);dialog.showModal()
  }
  function page(f,part){
   if(!f)[,f,part]=resume().split('/');
   const n=Number(f)>=1&&Number(f)<=6&&Number.isInteger(+f)?+f:1,u=units[n-1];
   const value=part||'read-0',review=value.startsWith('retry-');
   const [requested,num]=value.replace(/^retry-/,'').split('-');
-  const mode=Object.hasOwn(kinds,requested)||['review','guide'].includes(requested)?requested:'read';
+  const sheet=part?.startsWith('sheet-')?part.slice(6):'';
+  const mode=sheet&&decodeSheet(sheet)&&+sheet[0]===n?'sheet':requested==='sheet'?'sheets':Object.hasOwn(kinds,requested)||['review','guide','sheets'].includes(requested)?requested:'read';
   const j=Number.isInteger(+num)&&+num>=0&&+num<count[mode]?+num:0;
   const read=mode==='read',scored=Object.hasOwn(count,mode),q=scored?forKey(id(n,mode,j)):null;
+  const sheetTask=sheetContext(q),selectedDate=location.hash.split('/')[3];
+  const backDate=mode==='sheet'&&/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)&&!db().sheets?.[sheet]?.draft&&db().sheets?.[sheet]?.grades?.[selectedDate]?selectedDate:'';
   logSpeed=db().speed||1;
   if(scored||mode==='write'){edit().last=id(n,mode,j);save()}
   app.innerHTML=`<div class="en-page">${menu(n)}<div class="en-main">
   <div class="en-head"><div><h1 lang="en">Unit ${n}　${u.name}</h1><p>${u.cn}　·　配合课本 <span lang="en">${u.ref}</span>　·　${u.rule}</p></div>
-  <div class="en-actions">${speed()}${go('english/'+n+'/review',ico('time')+'<span id="enReviewCount">复习记录</span>','flat')}${button('print',ico('print')+'打印练习','btn')}</div></div>
+  <div class="en-actions">${speed()}${sheetTask?go(sheetTask.back,'回到本卷','flat'):go('english/'+n+'/review',ico('time')+'<span id="enReviewCount">复习记录</span>','flat')}${button('print',ico('print')+'打印练习','btn')}</div></div>
   ${tabs(n,mode)}
   <p role="status" id="enError"></p>
-  ${mode==='review'?records(n):mode==='guide'?guide(n):
+  ${mode==='sheets'?shelf(n):mode==='sheet'?markSheet(sheet,backDate):mode==='review'?records(n):mode==='guide'?guide(n):
    `<div class="en-desk ${read?'en-read':''}">${mode==='write'?writing(n,u):`${read?reading(u):''}<section class="en-exercise" id="enExercise"></section>${read?'':'<aside id="enTasks">'+practiceList(n,mode,j)+'</aside>'}`}</div>`}
   <div class="en-tail"><span>原创配套练习　·　英文合成朗读</span>${go('log','学习档案','flat')}${go('report','家长报告','flat')}</div>
   </div></div>`;
   updateHeader(n);
-  if(q)exercise(q,review);
+  if(q)exercise(q,review,sheetTask);
   if($('enWrite'))$('enWrite').oninput=e=>{
    (edit().writing??={})[n]=e.target.value;
    $('enSaved').textContent=save()?'已保存到本机':'暂时无法保存，请复制文字后再离开。'
   };
   $('enSpeed').onchange=e=>{edit().speed=logSpeed=Number(e.target.value);if(sound)sound.playbackRate=logSpeed;save()};
-  const root=app.querySelector('.en-page');
+  const root=app.querySelector('.en-page');sheetsAction(root,n);
   function sentence(i,chain){
    const btn=root.querySelector('[data-en="line-'+i+'"]');
    if(!btn){stopAudio();return}
@@ -506,8 +688,13 @@ const englishDesk=(()=>{
     root.querySelectorAll('.en-lines small').forEach(k=>k.hidden=!show);
     if(show&&$('enTry')){(edit().help??={})[q.key]=true;save()}
    }else if(op==='print'){stopAudio();printView(n)}
+   else if(op==='reopen'){stopAudio();printView(+b.dataset.code[0],b.dataset.code)}
   }
  }
+ window.addEventListener('beforeprint',()=>{
+  const code=document.querySelector('.en-print[open]')?.dataset.code;
+  if(code&&decodeSheet(code)&&!db().sheets?.[code])keepSheet(code)
+ });
  window.addEventListener('pagehide',stopAudio);
  return {page,stop:()=>{stopAudio();document.querySelector('dialog.en-print')?.close()},family,entry,validate,summary,needs,forKey,all,answerOK}
 })();

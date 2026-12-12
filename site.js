@@ -718,7 +718,7 @@ function reconcileStudy(oldText,newText){
    if(eq(a,c)||eq(b,c))continue;
    if(eq(a,b)){if(c===undefined)delete result[k];else result[k]=c;continue}
    if(level==='english'&&['last','speed'].includes(k))continue;
-   if((level==='root'&&k==='english'||level==='english'&&['log','drafts','writing','help'].includes(k))&&b&&c)
+   if((level==='root'&&k==='english'||level==='english'&&['log','drafts','writing','help','sheets'].includes(k))&&b&&c)
     result[k]=combine(a||{},b,c,k);
    else conflict()
   }
@@ -2367,10 +2367,36 @@ function archive(f, id) {
   });
 }
 
+const originalMathLabels={
+ 1:['三','x 乘以括号里的 x 加一','m 加 n，等于 n 加 m','二分之一乘以 y'],
+ 2:['三又六分之一','负七的绝对值的相反数','负零点一','负七分之二十二的相反数','负一百','零','零点二一三，二一三循环','三点一四','四个','五个','六个','七个'],
+ 3:['方框里的数乘以负二，等于一','二分之一','二','负二','负二分之一'],
+ 4:['十八乘以 b','一又四分之一和 x 写在一起','负号后面的分式，分母是 a 的平方，分子是 b','m 和二 n 之间的符号待核对'],
+ 5:['四十二','四十九','七的六次方','七的七次方'],
+ 6:['m','m 加二的和除以六，单位为组','m 减二的差除以六，单位为组','m 除以六的商加二，单位为组','m 除以六的商减二，单位为组'],
+ 8:['等于二乘二乘三','等于二乘三乘三'],
+ 9:['负二','一又三分之二'],
+ 12:['负三分之一加二分之一，等于几','负一的平方的相反数，等于几','零点一二五的八次方，乘以负八的八次方，等于几'],
+ 13:['a 加 b 的和的平方，再加上 c 和 d 的积，等于几'],
+ 15:['x 减一的差的绝对值，加上 y 加三的和的绝对值，等于零','y 减 x，再减去二分之一'],
+ 16:['左边是负四又三分之二。中间填比较符号。右边是负四又四分之三的绝对值的相反数'],
+ 18:['线段 M N 的长度','点 Q 到点 A 的距离，加上点 Q 到点 B 的距离，等于五'],
+ 19:['负三点一九，加上二又二十一分之十九，加上负六点八一，再减去负二又二十一分之二'],
+ 20:['二十四除以负三分之一，减去三的平方与负二的立方的乘积'],
+ 21:['负十二分之十一加四分之三的和，乘以四的平方的相反数。再加上二又三分之一除以负三又二分之一的商'],
+ 22:['负四十八，乘以括号里的数。括号里是六分之五减一，加上十二分之七，再减去八分之一'],
+ 23:['小括号里，三 a 减二 b，减 c。减去中括号里的式子，六 b 减四 c，减去二乘以 a 加 b 的和。中括号外，再减去 a','a 等于负二分之一','b 等于负一','c 等于二'],
+ 24:['x 等于二'],
+ 27:['二除以二再除以二','四个负三从左到右依次相除','二的圈三次方','负三的圈四次方','a 的圈 n 次方','二的圈次方，上标待核对，等于几','负三的圈次方，上标待核对，等于几','三的圈四次方等于四的圈次方，右边上标待核对','十二的平方，除以负三分之一的圈次方，乘以负二分之一的圈次方，减去负三分之一的圈次方，再加三的立方。三个圈内的上标均待核对']
+};
 function originalPrint(i,readable=false){
   const cue=(j,value)=>readable?`<span data-rd="${j}">${value}</span>`:value;
   const optionStart=({1:1,3:2,4:1,6:3})[i];
-  const m=x=>`<span class="rp-math">${x}</span>`;
+  let mathIndex=0;
+  const m=x=>{
+    const label=originalMathLabels[i]?.[mathIndex++];
+    return `<span class="rp-math"${label?' role="math" aria-label="'+esc(label)+'"':''}>${x}</span>`
+  };
   const v=x=>`<i class="rp-var">${x}</i>`;
   const f=(a,b)=>`<span class="rp-frac"><span class="rp-top">${a}</span><span class="rp-bot">${b}</span></span>`;
   const pow=(x,n)=>`${x}<sup class="rp-pow">${n}</sup>`;
@@ -2608,8 +2634,8 @@ function linearMatch(value,expected) {
   const variables = 'nxabc';
   function parse(input) {
     const source = drillNormalize(input).replace(/[×·⋅]/g,'*').replace(/÷/g,'/');
-    if (!source || /[^0-9nxabc()\[\]+*\/\s-]/.test(source)) return null;
-    const tokens = source.match(/\d+|\S/g);
+    if (!source || /[^0-9.nxabc()\[\]+*\/\s-]/.test(source)) return null;
+    const tokens = source.match(/\d+(?:\.\d+)?|\.\d+|\S/g);
     let at = 0;
     const reject = () => { throw new SyntaxError('Unsupported expression'); };
     const variable = t => t !== undefined && t.length === 1 && variables.includes(t);
@@ -2626,9 +2652,11 @@ function linearMatch(value,expected) {
         coeff[1+variables.indexOf(t)] = 1n;
         return {coeff,den:1n,hasVar:true};
       }
-      if (!t || !/^\d+$/.test(t)) reject();
-      coeff[0] = BigInt(t);
-      return {coeff,den:1n,hasVar:false};
+      // An entered decimal is a rational literal, not a floating-point approximation.
+      if (!t || !/^(?:\d+(?:\.\d+)?|\.\d+)$/.test(t)) reject();
+      const [whole,tail='']=t.split('.');
+      coeff[0] = BigInt(whole+tail);
+      return {coeff,den:10n**BigInt(tail.length),hasVar:false};
     }
     function times(x,y) {
       if (x.hasVar && y.hasVar) reject();
@@ -3835,7 +3863,7 @@ function drawNav(){
  <div class="dc-filters">${[['all','全部 27'],['marked','圈题 13']].map(([v,l])=>dcBtn('filter-'+v,l,d.filter===v?'sel':'','aria-pressed="'+(d.filter===v)+'"')).join('')}</div>
  ${paperGroups.map(([txt,a,b])=>`<div class="dc-group"><h3>${txt}</h3><div class="dc-numbers">${shown.filter(i=>i>=a&&i<=b).map(i=>`<a href="#paper/${i}" title="第 ${i} 题 · ${nameOf(i)} · ${dotLabel(i)} · ${redoStatus(i)}" class="${marked.includes(i)?'circ':''} ${redoDone(i)?'done':''} ${redoStatus(i)==='再试一次'?'retry':''}" ${i===pageNo?'aria-current="true"':''} aria-label="第 ${i} 题，${dotLabel(i)}，${redoStatus(i)}">${i}</a>`).join('')}</div></div>`).join('')}
  <div class="dc-key"><span>圈题</span><span>已做对</span><span>待重试</span></div>
- <div class="dc-progress"><div><span>重点题已做对</span><b>${n} / 12</b></div><progress max="12" value="${n}"></progress><small>第 27 题自选，不计入进度</small></div>`
+ <div class="dc-progress"><div><span>重点题已做对</span><b>${n} / 12</b></div><progress aria-label="重点题已做对" max="12" value="${n}"></progress><small>第 27 题自选，不计入进度</small></div>`
 }
 function deskLink(dir){
  let a=deskVisible(),j=a.indexOf(pageNo);
@@ -3900,8 +3928,9 @@ function drawAnswer(){
  const originalAnswer=({14:'50+a',17:'4+3(n-1)',23:'4a-6b+3c',24:'18+3x'})[i];
  const canWrite=!!originalAnswer&&!!q.choices,writing=canWrite&&part.write;
  const full=qs.length===1&&i<7&&i!==4;
+ const choiceLabels=full?originalMathLabels[i].slice(-4):i===16?q.choices.map(c=>({'<':'小于','>':'大于','=':'等于'})[c]):null;
  const switcher=qs.length>1?`<div class="dc-slot">${qs.map((p,j)=>dcBtn('part-'+j,(gotPart(i,j)?ico('check'):'')+esc(i===27?['列式 · 自选','连除 · 自选'][j]:i===26?['1 · 标位置','2 · 方位','3 · 路程','3 · 用油'][j]:p.label.replace(' · 圈记',''))+(p.optional&&!p.label.includes('自选')?' · 自选':''),j===subPart?'sel':'','aria-pressed="'+(subPart===j)+'"')).join('')}</div>`:'';
- const control=writing?`<input type="text" maxlength="60" required name="response" aria-label="自己列式" autocomplete="off" value="${esc(part.draft)}" placeholder="输入算式，乘号可用 ×、* 或省略"><div class="dc-formtip">可用括号、乘号和除以非零数的写法，字母用 ${i===23?'a、b、c':i===14?'a':i===17?'n':'x'} 表示未知量。</div>`:q.choices?`<div class="dc-choices ${full?'dc-short':''}">${q.choices.map((c,j)=>`<label class="${last&&!ok&&c===last.value?'mistaken':''}"><input type="radio" name="response" value="${esc(c)}" ${part.draft===c?'checked':''} required><b>${'ABCD'[j]}</b>${full?'':'<span>'+esc(c)+'</span>'}</label>`).join('')}</div>`:
+ const control=writing?`<input type="text" maxlength="60" required name="response" aria-label="自己列式" autocomplete="off" value="${esc(part.draft)}" placeholder="输入算式，乘号可用 ×、* 或省略"><div class="dc-formtip">可用括号、乘号和除以非零数的写法，字母用 ${i===23?'a、b、c':i===14?'a':i===17?'n':'x'} 表示未知量。</div>`:q.choices?`<div class="dc-choices ${full?'dc-short':''}">${q.choices.map((c,j)=>`<label class="${last&&!ok&&c===last.value?'mistaken':''}"><input type="radio" name="response" value="${esc(c)}" ${choiceLabels?'aria-label="'+esc('ABCD'[j]+'，'+choiceLabels[j])+'" ':''}${part.draft===c?'checked':''} required><b>${'ABCD'[j]}</b>${full?'':'<span>'+esc(c)+'</span>'}</label>`).join('')}</div>`:
  `<input type="text" autocomplete="off" name="response" maxlength="32" value="${esc(part.draft)}" placeholder="${q.answer.includes('/')?'分数用 / 输入，整数后可加空格':'在这里填写答案'}" aria-label="填写第 ${i} 题答案" required>`;
  const next=deskLink(1);
  const focusDone=redoDone(i);
@@ -3911,7 +3940,7 @@ function drawAnswer(){
  let label=ok?part.tries.length>1?(first.ok?'重做正确':'订正正确'):first.help?'看过提示后做对了':'首次重做正确':last?'先想想这一步':'我的作答';
  sheetMath.set($('dcAnswer'),`<div class="spread"><h3>${label}</h3>${switcher}</div>
  ${full?'':`<p class="dc-ask"${i>=25?` data-rd="${[6,5,4][i-25]}"`:''}>${esc(writing?({14:'写出这个两位数的代数式。',17:'如果摆 n 格，一共需要多少根小棒？请用含 n 的式子表示。',23:'先去括号，合并同类项，写出化简的结果。',24:'用含 x 的代数式表示阴影部分的面积。'})[i]:q.q)}</p>`}
- ${ok?`<div class="dc-good"><div>${ico('check')} <b>${esc(writing?sheetMath.normalize(last.value).replace(/\*/g,'×'):q.answer)}</b>${first.ok?'':'<small>首答　'+esc(sheetMath.answer(first.value))+'</small>'}</div><p>${esc(q.why)}</p></div><div class="dc-buttons">${nextStep}${dcBtn('retry','再做一次','btn flat')}${continueOwn}</div>`:
+ ${ok?`<div class="dc-good"><div>${ico('check')} <b>${esc(writing?sheetMath.expression(last.value):q.answer)}</b>${first.ok?'':'<small>首答　'+esc(sheetMath.answer(first.value))+'</small>'}</div><p>${esc(q.why)}</p></div><div class="dc-buttons">${nextStep}${dcBtn('retry','再做一次','btn flat')}${continueOwn}</div>`:
  `<form id="dcForm">${control}
  <div id="dcClue" aria-live="polite">${last||part.hint?`<div class="dc-clue">${last?'<b>上次填了 '+esc(sheetMath.answer(last.value))+'。</b> ':''}${esc(deskHint(i,last,q))}</div>`:''}</div>
  <div class="dc-buttons"><button class="btn primary" type="submit">${last?'再核对一次':'核对答案'}${ico('arrow')}</button>${dcBtn('hint',ico('hint')+(part.hint?'再给个提示':'给我提示'),'btn flat')}
@@ -4102,7 +4131,10 @@ app.addEventListener('click',e=>{
   toggleDeskExtra(false);$('play')?.focus({preventScroll:true})
  }
  if(e.target.closest('.dc-practice summary')&&playing)stop(false);
- const hit=e.target.closest('[data-dc]');if(hit&&onDesk())tapDesk(hit.dataset.dc);
+ const hit=e.target.closest('[data-dc]');if(hit&&onDesk()){
+  tapDesk(hit.dataset.dc);
+  if(hit.dataset.dc==='play'&&e.detail===0)$('play')?.focus({preventScroll:true})
+ }
  if(onDesk()&&e.target.closest('.dc-lesson [data-act^=think]'))pauseForHelp()
 });
 app.addEventListener('change',e=>{
@@ -4702,11 +4734,13 @@ function stopGapVoice(){
 window.addEventListener('pagehide',stopGapVoice);
 function gapVoiceSet(i,j,done){
  const root=$('gtListen'),button=$('gtListenButton'),parts=gapCue[i],el=$('gtMainCue'),bar=$('gtDuration');
+ let voiceRequest=0;
  const mark=()=>{if(!done&&root.isConnected){const p=ensureGap(i,j);p.voice=true;save();$('gtHelped').hidden=false}};
  const active=on=>{button.innerHTML=ico(on?'pause':'play')+(on?'暂停短讲':gapNarrator?.ended?'再听一遍':gapNarrator?.currentTime?'继续听':'听个例子');button.setAttribute('aria-pressed',String(on))};
  root.querySelector('details').ontoggle=e=>{if(e.target.open)mark()};
  button.onclick=async()=>{
-  if(gapNarrator&&!gapNarrator.paused){gapNarrator.pause();return}
+  const request=++voiceRequest;
+  if(gapNarrator&&!gapNarrator.paused){gapNarrator.pause();active(false);return}
   const a=gapNarrator??=new Audio(voices['g'+i]);
   a.playbackRate=deskSpeed;
   a.ontimeupdate=()=>{
@@ -4717,9 +4751,13 @@ function gapVoiceSet(i,j,done){
     el.dataset.cue=''+n;sheetMath.put(el,parts[n],true);if(!matchMedia('(prefers-reduced-motion: reduce)').matches)el.animate([{opacity:.35,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{duration:240})
    }
   };
-  a.onpause=()=>active(false);a.onended=()=>active(false);
-  a.onplay=()=>{mark();active(true)};
-  try{await a.play()}catch{if(gapNarrator===a){active(false);el.textContent='点开下方讲稿，看看例子。'}}
+  a.onpause=()=>{if(a.paused)active(false)};a.onended=()=>active(false);
+  a.onplay=()=>{if(gapNarrator===a&&!a.paused)active(true)};
+  a.onplaying=()=>{if(gapNarrator===a&&!a.paused)mark()};
+  try{await a.play()}catch(error){
+   if(error.name==='AbortError'||request!==voiceRequest||gapNarrator!==a)return;
+   active(false);delete el.dataset.cue;el.textContent='声音未能播放，请重试或展开讲稿。'
+  }
  };
  root.querySelector('select').onchange=e=>{deskSpeed=+e.target.value;if(gapNarrator)gapNarrator.playbackRate=deskSpeed}
 }
@@ -4750,7 +4788,7 @@ function gapPractice(i,j){
  ${summary}</section></div>
  <aside class="gt-aside">
  <section id="gtListen" class="dc-card"><div class="gt-sound"><div class="spread"><span>${ico('soundwave')} 换个例子听</span><small>温柔女声</small></div>
- <div id="gtMainCue">${g.key}</div><progress id="gtDuration" max="1" value="0"></progress><div class="spread"><button type="button" class="btn" id="gtListenButton">${ico('play')}听个例子</button>${ratePick()}</div></div>
+ <div id="gtMainCue">${g.key}</div><progress id="gtDuration" aria-label="短讲播放进度" max="1" value="0"></progress><div class="spread"><button type="button" class="btn" id="gtListenButton">${ico('play')}听个例子</button>${ratePick()}</div></div>
  ${scStart(i)}<details><summary>查看讲稿</summary><p>${esc(gapLines['g'+i])}</p></details>${done?'':'<small>提交前听短讲或看讲稿，会记录为使用辅助。</small>'}</section>
  <section class="dc-card gt-evidence"><h3>${ico('scan')} 读题提醒</h3><p>${esc(guide[i].seen)}</p>
  ${i>=26?reasonsFor(i):''}<a href="#paper/${i}">打开原题和动画 ${ico('next')}</a>
@@ -5848,7 +5886,7 @@ function stopScene(){if(scStopper)scStopper();scStopper=null}
 window.addEventListener('pagehide',stopScene);
 function scLesson(i,k){
  const c=storyGuide[i],q=scData(i),id=(k?'t':'g')+i,[duration,cues]=scClips[id],stage=k?'原题点拨':'生活动画',jump=!k&&handTopics[i]?3:k+1,next=go(scTo(i,jump),scNames[jump]+' '+ico('arrow'),'primary'),last=q.pick.at(-1),clock=x=>'0:'+String(Math.floor(x+1e-6)).padStart(2,'0');
- let unveiled=false,audio=null,raf=0,gone=false,atGate=false,passed=!!last,rate=deskSpeed,ratio=0,lastTime=-1,subtitle=-1,quiet=false;
+ let playRequest=0,playFailed=false,unveiled=false,audio=null,raf=0,gone=false,atGate=false,passed=!!last,rate=deskSpeed,ratio=0,lastTime=-1,subtitle=-1,quiet=false;
  
  $('scBody').innerHTML=`<div class="sc-split">
  <section class="sc-screen" id="scScreen">
@@ -5890,7 +5928,9 @@ function scLesson(i,k){
    subtitle=j;sheetMath.put(caption,cues[j][1],true);
    for(let [idx,b] of page.querySelectorAll('.sc-row').entries())b.classList.toggle('speaking',idx===j)
   }
-  seek.value=Math.round(1000*ratio);seek.style.setProperty('--now',100*ratio+'%');$('scTime').textContent=clock(time)+' / '+clock(duration)
+  seek.value=Math.round(1000*ratio);seek.style.setProperty('--now',100*ratio+'%');$('scTime').textContent=clock(time)+' / '+clock(duration);
+  const spokenTime=Math.floor(time)+' 秒，共 '+Math.floor(duration)+' 秒';
+  if(seek.getAttribute('aria-valuetext')!==spokenTime)seek.setAttribute('aria-valuetext',spokenTime)
  }
  function sync(){
   if(gone)return;
@@ -5898,7 +5938,7 @@ function scLesson(i,k){
   control.innerHTML=ico(running?'pause':'play')+(running?'暂停':audio?.ended?'再看一遍':atGate?'继续验证':ratio>.002?'继续播放':'播放动画');
   control.setAttribute('aria-pressed',String(!!running));
  }
- function pause(){if(audio)audio.pause();cancelAnimationFrame(raf);sync()}
+ function pause(){playRequest++;if(audio)audio.pause();cancelAnimationFrame(raf);sync()}
  function tick(){
   if(gone||!audio||audio.paused)return;
   const f=audio.currentTime/(audio.duration||duration);
@@ -5929,7 +5969,15 @@ function scLesson(i,k){
   if(from!=null||a.ended){let f=from??0;a.currentTime=(a.duration||duration)*f;paint(f,true);passed=!!scData(i).pick.length||f>=c.stop||quiet}
   if(atGate){passed=true;atGate=false}
   side.classList.remove('sc-gate');a.playbackRate=rate;
-  a.play().then(()=>{if(!gone){sync();right()}}).catch(()=>{if(!gone){caption.textContent='未能播放声音。可以拖动进度条看图，并展开下方讲稿。';sync()}})
+  const request=++playRequest;
+  a.play().then(()=>{
+   if(gone||a.paused||request!==playRequest)return;
+   if(playFailed){playFailed=false;paint(ratio,true)}
+   sync();right()
+  },error=>{
+   if(gone||request!==playRequest||error.name==='AbortError')return;
+   playFailed=true;caption.textContent='未能播放声音。可以拖动进度条看图，并展开下方讲稿。';sync()
+  })
  }
  function toggle(){if(audio&&!audio.paused)pause();else play()}
  function handle(a){
@@ -6307,5 +6355,30 @@ app.addEventListener('click',e=>{
  }
  else if(a==='left'||a==='right')move(pt+(a==='left'?-1:1))
 });
-window.addEventListener('hashchange',()=>{render();app.focus({preventScroll:true})});window.addEventListener('pagehide',()=>stop());
+// A focused Next button can still be activated with a pointer. Inspect the
+// activation itself instead of inferring it from the focus ring.
+let studyKeyActivation=null;
+window.addEventListener('click',e=>{
+ studyKeyActivation=e.detail===0?e.target.closest?.('a[href^="#"],#enExercise [data-en="next"]'):null
+},true);
+window.addEventListener('hashchange',()=>{
+ const trigger=document.activeElement;
+ const keyboard=trigger&&trigger===studyKeyActivation;
+ studyKeyActivation=null;
+ const task=()=>app.querySelector('.en-tabs a[aria-current]')?.getAttribute('href')?.match(/^#english\/(\d+\/[a-z]+)-\d+$/)?.[1];
+ const previous=keyboard&&trigger.matches('#enExercise [data-en="next"]')?task():null;
+ render();
+ // A lesson, dialog or form may have placed focus during render.
+ const target=document.activeElement;
+ if(document.querySelector('dialog[open]')||(target&&target!==trigger&&target!==document.body&&target!==document.documentElement))return;
+ const sameTask=previous&&previous===task();
+ const next=sameTask?app.querySelector('#enTry input:not(:disabled),#enTry .en-bits button:not(:disabled),#enTry button[type=submit]:not(:disabled)'):null;
+ if(next){next.focus({preventScroll:true});return}
+ // Enter on a paper link skips the 27-entry navigator. Number and arrow shortcuts still apply.
+ if(keyboard&&trigger.tagName==='A'&&location.hash.startsWith('#paper/')){
+  const heading=app.querySelector('#dcCenter .dc-tit h2');
+  if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});return}
+ }
+ app.focus({preventScroll:true})
+});window.addEventListener('pagehide',()=>stop());
 render();

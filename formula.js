@@ -11,12 +11,27 @@ const sheetMath=(()=>{
   .replace(/([0-9]) *又 *(?=\d+\/\d)/g,'$1又')
   .replace(/[－﹣-]/g,'−').replace(/＋/g,'+').replace(/＝/g,'=').replace(/＞/g,'>').replace(/＜/g,'<')
   .replace(/(?<=[0-9a-z)])\^(\d+)/g,(_,n)=>[...n].map(v=>power[v]).join(''));
+ // Display typed algebra independently of numeric mixed numbers.
+ // Do not compact arbitrary prose, dates, or a whole number followed by a numeric fraction.
+ function expression(value){
+  const original=String(value);
+  const source=normalize(original.replace(/[！-～]/g,c=>String.fromCharCode(c.charCodeAt(0)-65248))).replace(/[*·⋅]/g,'×');
+  if(!/[abcxyn]/.test(source)||/[^\d.abcxyn()\[\]×÷+−/\s]/.test(source)||/\d\s+\d/.test(source))return original;
+  const compact=source.replace(/\s+/g,'').replace(/(^|[^\d.])\.(?=\d)/g,(_,lead)=>lead+'0.');
+  // For chained division and nested fractions, keep the original order and parentheses explicit.
+  // Mask complete fractions first, so a/2 + b/3 still has two independent fraction bars.
+  if(!compact.includes('/'))return compact;
+  const groups=compact.replace(standaloneFraction,'F');
+  if(groups.includes('/')||groups.includes('÷F'))return compact.replaceAll('/','÷');
+  return compact.replace(/([\d)abcxyn\]])(?=(?:\([^()]+\)|[abcxyn])\/)/g,'$1×')
+ }
  const number=String.raw`\d+(?:\.\d+)?`, variable='[abcdkmnpxyz]', symbol=String.raw`[⁰¹²³⁴⁵⁶⁷⁸⁹]+`;
  const simple=`(?:${number}|${variable}(?:${symbol})?)`;
  // Parentheses around a compound numerator group its terms. Parentheses outside a
  // fraction are kept, in particular the ones distinguishing −4² from (−4)².
  const compound=`(?:\\([−+\\d.abcdkmnpxyz ×÷]{1,45}\\)|${simple})`;
  const fraction=`(?:(\\d+)(?:又| +))?(${compound})/(${compound})`;
+ const standaloneFraction=new RegExp(compound+'/'+compound,'g');
  const atom=new RegExp(`${fraction}|${number}|${variable}|${symbol}|[+−×÷=()<>≤≥≠≈±|\\[\\]□]`,'gy');
  const isVar=c=>/^[abcdkmnpxyz]$/.test(c);
  const sup=c=>power.includes(c[0]);
@@ -38,9 +53,10 @@ const sheetMath=(()=>{
     if(isVar(v)&&(/[A-Z]/i.test(s[i-1]||'')&&i===start||/[A-Z]/.test(s[atom.lastIndex]||'')))break;
     if(isNum(v)&&tokens.length&&(tokens.at(-1).type==='num'||tokens.at(-1).type==='frac'))break;
     const type=b?'frac':isNum(v)?'num':sup(v)?'power':isVar(v)?'var':v==='|'?(bar?'close':'open'):isClose(v)?'close':isOpen(v)?'open':v==='□'?'box':canSign&&/[+−±]/.test(v)?'sign':'op';
-    tokens.push({type,v,whole,n:a?clean(a):'',d:b?clean(b):''});
+    const comparison=type==='box'&&['num','frac','var','close','power'].includes(tokens.at(-1)?.type);
+    tokens.push({type,v,whole,n:a?clean(a):'',d:b?clean(b):'',comparison});
     if(v==='|')bar=!bar;
-    canSign=['open','op','sign'].includes(type);
+    canSign=comparison||['open','op','sign'].includes(type);
     i=atom.lastIndex;
     while(s[i]===' ')i++;
    }
@@ -81,7 +97,11 @@ const sheetMath=(()=>{
   return result
  }
  function say(t){
-  if(t.type==='frac')return (t.whole?t.whole+'又':'')+t.d+'分之'+t.n;
+  if(t.type==='box')return t.comparison?'，比较符号，':'空格';
+  if(t.type==='frac'){
+   const part=s=>isVar(s)?s:read(s).map(p=>p.tokens?'左括号'+spoken(p.tokens)+'右括号':p.text).join('');
+   return (t.whole?t.whole+'又':'')+part(t.d)+'分之'+part(t.n)
+  }
   if(t.type==='power')return '的'+(t.v==='²'?'平方':t.v==='³'?'立方':powerNumber(t.v)+'次方');
   if(t.type==='sign')return t.v==='−'?'负':t.v==='+'?'正':'正负';
   return ({'−':'减','+':'加','×':'乘','÷':'除以','=':'等于','<':'小于','>':'大于','≤':'小于或等于','≥':'大于或等于','≠':'不等于','≈':'约等于','(':'左括号',')':'右括号','[':'左中括号',']':'右中括号','|':t.type==='open'?'绝对值开始':'绝对值结束'})[t.v]||t.v
@@ -133,7 +153,7 @@ const sheetMath=(()=>{
    (neg?'−':'')+(w?zhNumber(w)+'又':'')+zhNumber(n)+'/'+zhNumber(d))
  }
  function html(value,caption=false){
-  const source=String(value);
+  const source=expression(value);
   const input=normalize(caption?notation(source):source).replace(/\((\d+\/\d+)\)(?=[abcdmnxy])/g,'$1');
   const parts=read(input);
   return parts.map((p,i)=>{
@@ -176,7 +196,7 @@ const sheetMath=(()=>{
  function layout(source,z,weight){
   const key=source+'|'+z+'|'+weight;
   if(cache.has(key))return cache.get(key);
-  const parts=read(normalize(source));
+  const parts=read(normalize(expression(source)));
   let offset=0,art='';
   const measure=(s,size,font=family,italic=false)=>{
    ctx.font=(italic?'italic ':'')+weight+' '+size+'px '+font;
@@ -235,7 +255,13 @@ const sheetMath=(()=>{
  function inputNumber(raw){
   const invalid=(error='请填写数字或分数，省略单位和计算过程。')=>({error});
   if(typeof raw!=='string'||!raw.length||raw.length>160)return invalid();
-  const text=keyboard(raw).trim().replace(/[−﹣－]/g,'-').replace(/[﹢＋]/g,'+').replace(/．/g,'.');
+  let text=keyboard(raw).trim().replace(/[−﹣－]/g,'-').replace(/[﹢＋]/g,'+').replace(/．/g,'.').replace(/（/g,'(').replace(/）/g,')');
+  const outer=/^([+-]?)\s*\(([^()]+)\)$/.exec(text);
+  if(outer){
+   const inside=outer[2].trim();
+   if(!inside||outer[1]&&/^[+-]/.test(inside))return invalid('只写一个正负号，分母写成正数。');
+   text=outer[1]+inside
+  }
   const sign=text[0]==='-'?-1n:1n;
   const prefix=sign<0?'−':text[0]==='+'?'+':'';
   const unsigned=text.replace(/^[+-]\s*/,'');
@@ -256,14 +282,14 @@ const sheetMath=(()=>{
    return invalid()
   }
   const [unit,tail='']=unsigned.split('.');
-  return {top:sign*BigInt(unit+tail),bottom:10n**BigInt(tail.length),display:prefix+unsigned,lowest:!/[1-9]/.test(tail)}
+  return {top:sign*BigInt(unit+tail),bottom:10n**BigInt(tail.length),display:prefix+(unsigned.startsWith('.')?'0':'')+unsigned,lowest:!/[1-9]/.test(tail)}
  }
  function reduceTip(parsed){
   if(parsed.common>1n)return '数值正确。分子、分母还能同时除以 '+parsed.common+'，请再约分。';
   return '数值正确。请写成整数或最简分数，带分数也可以。'
  }
- const answer=v=>inputNumber(v).display??v;
- return {set,put,html,typeset,svg,notation,keyboard,normalize,needs,inputNumber,answer,reduceTip};
+ const answer=v=>inputNumber(v).display??expression(v);
+ return {set,put,html,typeset,svg,notation,keyboard,normalize,needs,inputNumber,expression,answer,reduceTip};
 })();
 
 
@@ -276,8 +302,9 @@ const sheetMath=(()=>{
   if(!el?.isConnected||el!==document.activeElement||!el.matches('input:not([type]),input[type=text]')||
     !el.closest('#dcForm,#basicForm,.gt-body,#hpQuiz,.sc-card,#solve,#amend,.fields')||!el.getClientRects().length)return hide();
   const parsed=sheetMath.inputNumber(el.value);
-  const text=parsed.display??sheetMath.normalize(el.value.trim()).replace(/\*/g,'×');
-  if(text.length>60||parsed.error&&text.includes('/')||!(/^[+−]?(\d+(?:又| +))?\d+\/[1-9]\d*$/.test(text)||
+  const text=parsed.display??sheetMath.normalize(sheetMath.expression(el.value.trim()));
+  const algebra=/[xyabcn]/.test(text)&&/^[xyabcn()\[\]−+\d.×÷/ ]+$/.test(text);
+  if(text.length>60||!algebra&&parsed.error&&text.includes('/')||!algebra&&!(/^[+−]?(\d+(?:又| +))?\d+\/[1-9]\d*$/.test(text)||
    /^[−+]?\d+(?:\.\d+)?$/.test(text)&&text.includes('−')||
    /[xyabcmn]/.test(text)&&/^[xyabcmn()−+\d× ]+$/.test(text)))return hide();
   field=el;

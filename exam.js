@@ -22,7 +22,25 @@ const practiceExam=(()=>{
   for(const i of [a,0,b])art+=`<text x="${x(i)}" y="32" text-anchor="middle">${signed(i)}</text>`;
   return `<svg class="ex-axis" role="img" aria-label="数轴，每格一个单位" viewBox="0 0 370 37" font-size="14" font-family="Cambria,serif">${art}</svg>`
  }
+ // Keep every earlier worksheet seed stable. New gap contexts use mode 1.
+ const gapStart=2000002,gapCount=240,recallStart=3000000;
+ const gapSeed=(i,s)=>i===17&&s>=gapStart&&s<gapStart+3*gapCount&&s%3===1;
+ const recallSeed=s=>s>=recallStart&&s<recallStart+1000000;
+ function gapQuestion(s){
+  const index=(s-gapStart)/3,n=7+Math.floor(index/4)%15,d=2+Math.floor(index/60);
+  const [marks,unit,path]=[
+   ['体育课上，老师从起跑线到终点线沿直线摆了','个标志桶','跑道这一段'],
+   ['走廊一侧，从这头到那头挂了','面彩旗','这条走廊'],
+   ['花园一条直路的一侧，从路头到路尾种了','棵树','这条直路'],
+   ['沿一段笔直的围栏，从头到尾立了','根柱子','这段围栏']
+  ][index%4];
+  const q=`${marks} ${n} ${unit}，两端各有一${unit}。相邻两${unit}相距 ${d} 米。一共有几个间隔？${path}长多少米？`;
+  return {id:17,s,type:1,q,answer:`${n-1} 个间隔，${d*(n-1)} 米`,
+   why:`先画两${unit}，中间只有一个间隔。每添一${unit}，多一个间隔。共 ${n} − 1 = ${n-1} 个间隔，长 ${n-1} × ${d} = ${d*(n-1)}（米）。`}
+ }
  function question(id,s){
+  if(gapSeed(id,s))return gapQuestion(s);
+  if(recallSeed(s))return {...question(id,s-recallStart),s};
   if(s>=1000000)return guidedQuestion(id,s);
   const mode=s%3,round=Math.floor(s/3),k=2+s%8,d=2+round%7,u=2+(round+3*s)%9;
   const item=(type,q,answer,why,extra={})=>({id,s,type,q,answer:String(answer),why,...extra});
@@ -258,7 +276,7 @@ const practiceExam=(()=>{
  function focusSelect(row,j,value){
   const options=focusOptions(row);
   if(!options.length)return '';
-  const guided=row[1]>=1000000?question(...row):null;
+  const guided=row[1]>=1000000&&row[1]<gapStart?question(...row):null;
   return `<label class="xf-select">先卡在哪一步<select data-focus-step="${j}" aria-label="第 ${j+1} 题卡在哪一步">
     <option value="">不确定，先看整题</option>${options.map(k=>{
      const part=guided?partFor(guided,k):-1;
@@ -784,7 +802,7 @@ const practiceExam=(()=>{
  function revisionPlan(papers=history(),today=day()){
   const work=new Map();
   const get=i=>{
-   if(!work.has(i))work.set(i,{i,stage:0,due:'',kind:'new',last:'',seen:new Set(),order:work.size});
+   if(!work.has(i))work.set(i,{i,stage:0,due:'',kind:'new',last:'',lastUse:new Map(),issued:new Set(),order:work.size});
    return work.get(i)
   };
   [...shortA,...shortB].forEach(get);
@@ -797,8 +815,13 @@ const practiceExam=(()=>{
     const w=get(i),indices=p.rows.flatMap(([id],j)=>id===i?[j]:[]);
     const miss=indices.filter(j=>p.missed.includes(j)),help=indices.filter(j=>p.helped?.includes(j));
     const attempts=indices.map(j=>keyOf(question(...p.rows[j])));
-    const novel=indices.filter((j,l)=>!w.seen.has(attempts[l]));
-    attempts.forEach(k=>w.seen.add(k));
+    // A spaced paper is explicitly identified. Regrading a regular paper,
+    // or answering the same question too soon, never promotes it.
+    const novel=indices.filter((j,l)=>{
+     const k=attempts[l],s=p.rows[j][1];
+     return !w.lastUse.has(k)||recallSeed(s)&&!w.issued.has(s)&&w.lastKey!==k&&addDays(w.lastUse.get(k),7)<=date
+    });
+    attempts.forEach((k,l)=>{w.lastUse.set(k,date);w.issued.add(p.rows[indices[l]][1]);w.lastKey=k});
     if(miss.length||help.length){
      const focus=miss.concat(help);
      // Keep a source per sub-question. A later grade for the same step
@@ -849,6 +872,18 @@ const practiceExam=(()=>{
   }
   const items=Array.from(work.values());
   for(const w of items){
+   // Many worksheets can be marked on one day. If only previously seen
+   // items remain, show the first eligible day instead of claiming it is due.
+   // The smallest ordinary retest set has 20 forms. Avoid enumerating
+   // candidates when the recent history cannot fill a set.
+   const cutoff=w.due&&w.lastUse.size>=20&&addDays(w.due,-7);
+   if(cutoff&&Array.from(w.lastUse.values()).filter(d=>d>cutoff).length>=19){
+    const next=revisionRow(w,[],0,today);
+    if(next&&recallSeed(next[1])){
+     const unlock=addDays(w.lastUse.get(keyOf(question(...next))),7);
+     if(unlock>w.due)w.due=unlock
+    }
+   }
    w.group=w.stage===3?'passed':!w.due?'initial':w.due>today?'later':'ready';
    w.explain=w.group==='later'&&w.sources?.length>0&&w.stage===0&&['miss','new'].includes(w.review);
    w.label=w.kind==='new'?'还没有纸卷记录':w.kind==='legacy'?'旧卷未记录是否提示':
@@ -875,29 +910,56 @@ const practiceExam=(()=>{
  }
  // Keep each topic to one question. Prefer a new context and a different
  // numerical instance, even if an earlier paper was only saved for printing.
+ function revisionRow(item,prior,version=0,today=day()){
+  const i=item.i,used=prior.filter(([id])=>id===i).map(r=>question(...r)),last=used.at(-1);
+  if(!used.length&&!item.lastUse.size&&!version&&!item.focus)return [i,starter[i]==null?i:starter[i]+7];
+  const waiting=new Set(used.map(keyOf)),issued=new Set([...item.issued,...used.map(q=>q.s)]);
+  const seed=(starter[i]??i)+7*(1+version+used.length),steps=item.steps||item.focus;
+  const previousKey=last&&keyOf(last),cutoff=addDays(today,-7);
+  let best=-1,chosen,revisit,oldest,oldKey;
+  function consider(s){
+   if(!covers([i,s],steps))return;
+   const q=question(i,s),key=keyOf(q);
+   if(item.lastUse.has(key)){
+    const date=item.lastUse.get(key);
+    if(s>=1000000||key===item.lastKey||issued.has(s+recallStart))return;
+    const bothDue=oldest&&oldest<=cutoff&&date<=cutoff;
+    const change=key!==previousKey&&oldKey===previousKey;
+    if(!oldest||date<oldest&&(!bothDue||key!==previousKey)||bothDue&&change){
+     oldest=date;oldKey=key;revisit=[i,s+recallStart]
+    }
+    return
+   }
+   if(issued.has(s))return;
+   const fresh=!last||(i===16?q.answer!==last.answer:s%3!==last.s%3);
+   const score=4*Number(!waiting.has(key))+2*Number(key!==previousKey)+Number(fresh);
+   if(score>best){chosen=[i,s];best=score}
+  }
+  // Draw a different real-life example for an interval retest. No other
+  // question type or previously printed seed is changed.
+  if(i===17&&['gaps','length'].includes(item.focus)){
+   for(let j=0;j<gapCount&&best<6;j++)consider(gapStart+3*((seed*13+j)%gapCount))
+  }
+  for(let z=0;z<3600;z++){
+   if(best===7||best>=6&&z>=360)break;
+   consider((seed+z)%1000000)
+  }
+  if(!chosen&&i===17)for(let j=0;j<gapCount&&!chosen;j++)consider(gapStart+3*j);
+  return chosen||revisit
+ }
  function makeRevision(plan,pick,version,previous=[]){
   if(!pick.length)return null;
   const prior=history().flatMap(p=>p.rows).concat(previous),rows=[];
   for(const i of pick){
-   const used=prior.filter(([id])=>id===i).map(r=>question(...r)),last=used.at(-1);
    const item=plan.items.find(w=>w.i===i);
-   if(!used.length&&!version&&!item.focus){rows.push([i,starter[i]==null?i:starter[i]+7]);continue}
-   const known=item.seen,waiting=new Set(used.map(keyOf));
-   let best=-1,chosen;
-   for(let z=0;z<360;z++){
-    const s=((starter[i]??i)+7*(1+version+used.length)+z)%1000000,q=question(i,s),key=keyOf(q);
-    if(!covers([i,s],item.steps||item.focus))continue;
-    const fresh=!last||(i===16?q.answer!==last.answer:s%3!==last.s%3);
-    const score=8*Number(!known.has(key))+4*Number(!waiting.has(key))+2*Number(!last||key!==keyOf(last))+Number(fresh);
-    if(score>best){chosen=[i,s];best=score}
-    if(best===15)break
-   }
-   rows.push(chosen)
+   rows.push(revisionRow(item,prior,version,plan.today))
   }
+
   rows.sort((a,b)=>question(...a).type-question(...b).type||spread.indexOf(a[0])-spread.indexOf(b[0])||a[0]-b[0]);
   return {rows,code:code(rows),date:day(),missed:null}
  }
- function schedulePanel(plan,chosen,btn){
+ function schedulePanel(plan,chosen,btn,doc){
+  const spaced=doc?.rows.filter(([,s])=>recallSeed(s)).map(([i])=>i)||[];
   const n=chosen.length,when=plan.later[0]?.due,summary=plan.ready.length?'今天有 '+plan.ready.length+' 个考点到期，先测更早到期的。':plan.explain.length?'先点「订正」听讲解，明天再测。'+(plan.initial.length?'今天可另练未测考点。':''):plan.initial.length?'今天没有到期题，先从待测考点里选。':when?'今天没有到期题，下次在 '+md(when)+'。':'本轮已完成，可自选考点再练。';
   const head={explain:'先订正，明天再测',ready:'今天可复测',initial:'待首次独立验证',later:'接下来',passed:'已通过隔周复测'};
   function line(w,j){
@@ -911,7 +973,7 @@ const practiceExam=(()=>{
   }
   return `<div class="ex-panel xp-panel">
    <div class="ex-label">${md(plan.today)}　纸卷复测 <span>隔周通过 ${plan.passed.length} / ${plan.items.length}</span></div>
-   <p class="ex-note">${summary}每个考点出 1 道新题。</p>
+   <p class="ex-note">${summary}${spaced.length?`月考第 ${spaced.join("、")} 题的练习是间隔回顾。距上次作答满 7 天，独立做对才计入进度。`:"每个考点出 1 道新题。"}</p>
    <div class="ex-label">已选 ${n} / 6 <span>${btn('suggest','按建议选','ex-link')}${btn('none','清空','ex-link')}</span></div>
    <div class="ex-list" aria-label="按月考题号选择复测考点">${plan.items.map(line).join('')}</div>
    <p class="ex-note">做错或用过提示，次日再试。独立做对，隔 2 天换题，再做对隔 7 天测。提前答对或重做原题不提前通过。</p>
@@ -921,6 +983,7 @@ const practiceExam=(()=>{
 
  // The child explains a method before the adult reveals the printed answer.
  function askAfter(q){
+  if(gapSeed(q.id,q.s))return '如果知道总长和每段的长度，怎样倒推有几个点？为什么要加 1？';
   const prompt={
    1:'如果每盒多一支笔，总数会增加几支？为什么？',
    2:'数轴上要把零算进去吗？从哪边开始数？',
@@ -938,7 +1001,7 @@ const practiceExam=(()=>{
    14:'十位的数字增加 1，整个数会增加多少？',
    15:'如果第一段距离大于零，另一段可能把它抵消吗？',
    16:'整数部分一样时，怎样判断哪个负数离零更近？',
-   17:q.s%3===1?'如果只装两盏灯，中间有几段？':'先摆两个，你能指出哪条边只需要数一次吗？',
+   17:q.s%3===1?'画两个点，中间有几段？再添一个点会多几段？':'先摆两个，你能指出哪条边只需要数一次吗？',
    18:q.s%3===1?'车站超过端点的一段为什么要来回走两次？':'把点放在端点，再往外移一格，距离和会怎样变？',
    19:'减去一个负数时，数轴上要往哪个方向移动？',
    20:'你是从哪个运算开始的？说说理由。',
@@ -967,7 +1030,7 @@ const practiceExam=(()=>{
   return (n>>>0).toString(36).toUpperCase().padStart(7,'0')
  }
  function valid(p,recompute=false){
-  return !!p&&Array.isArray(p.rows)&&[1,2,3,4,5,6,12,18].includes(p.rows.length)&&p.rows.every(x=>Array.isArray(x)&&x.length===2&&Number.isInteger(x[0])&&x[0]>=1&&x[0]<=27&&Number.isInteger(x[1])&&x[1]>=0)&&(p.rows.every(x=>x[1]<1000000)||isGuided(p))&&
+  return !!p&&Array.isArray(p.rows)&&[1,2,3,4,5,6,12,18].includes(p.rows.length)&&p.rows.every(x=>Array.isArray(x)&&x.length===2&&Number.isInteger(x[0])&&x[0]>=1&&x[0]<=27&&Number.isInteger(x[1])&&x[1]>=0)&&(p.rows.every(([i,s])=>s<1000000||gapSeed(i,s)||i!==27&&recallSeed(s))||isGuided(p))&&
    typeof p.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&p.code===code(p.rows)&&(p.missed===null||Array.isArray(p.missed)&&new Set(p.missed).size===p.missed.length&&p.missed.every(j=>Number.isInteger(j)&&j>=0&&j<p.rows.length)&&Number.isSafeInteger(p.graded)&&p.graded>0)&&validGrade(p)&&validFocus(p)&&validParts(p)&&checkReview(p,recompute)
  }
  const history=()=>Array.isArray(state.papers)?state.papers.filter(p=>valid(p)):[];
@@ -1448,7 +1511,7 @@ const practiceExam=(()=>{
    }).join('');
    return `<div class="ex-panel">
     <div class="ex-label">薄弱步骤专项练习<span>${doc.rows.length} 题 · 约 ${minutes[doc.rows.length]} 分钟</span></div>
-    <p class="ex-note">按 ${letter} 卷做错或提示后才做对的 ${total} 个小问出题。同一道题的步骤放在一起练，每个考点 1 道新题。</p>
+    <p class="ex-note">按 ${letter} 卷做错或提示后才做对的 ${total} 个小问出题。同一道题的步骤放在一起练，每个考点 1 道题。</p>
     <div class="ex-list" aria-label="练习与原卷对应关系">${links}</div>
     <div class="xd-switch">${btn('partReturn',ico('prev')+'返回批改结果','ex-link')}<span class="ex-note">学生卷不含提示和答案</span></div>
     <div class="ex-ops">${btn('partVary',ico('refresh')+'换一套')+btn('save',ico('book')+'保存本卷','ex-main')}</div></div>`
@@ -1526,7 +1589,7 @@ const practiceExam=(()=>{
    modal.innerHTML=`<div class="ex-bar"><h2 id="ex-heading">${ico('file')}易错题出卷</h2>
     ${segment('make','选题出卷',view==='make')+segment('shelf','我的试卷'+(count?'（'+count+'）':''),view==='grade'||view==='shelf')+segment('schedule','纸卷复测',view==='plan')}
     ${btn('close',ico('close'),'ex-x','aria-label="关闭出卷"')}</div>
-    <div class="ex-columns">${view==='partPractice'?practicePanel():view==='plan'?schedulePanel(plan,chosen,btn):view==='make'?(doc&&isGuided(doc)?guidedMenu():options()):view==='grade'?grade():shelf()}
+    <div class="ex-columns">${view==='partPractice'?practicePanel():view==='plan'?schedulePanel(plan,chosen,btn,doc):view==='make'?(doc&&isGuided(doc)?guidedMenu():options()):view==='grade'?grade():shelf()}
     <section class="ex-preview"><div class="ex-tools">${doc?`<div class="ex-seg">${segment('student','学生卷',!keys)+segment('answers','答案与解析',keys)}</div>
      <span>${doc.rows.length} 题　·　A4 纵向</span>${btn('zoom',ico('wide')+(zoom?'整页':'放大'),'ex-link')}`:''}</div>
     <div class="ex-window">${doc?'<div class="ex-holder"></div>':view==='plan'?'<p>从左侧勾选 1 至 6 个考点，即可预览复测练习。</p>':'<p>请先选择要练习的考点。</p>'}</div>

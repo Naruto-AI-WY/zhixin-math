@@ -23,6 +23,7 @@ const practiceExam=(()=>{
   return `<svg class="ex-axis" role="img" aria-label="数轴，每格一个单位" viewBox="0 0 370 37" font-size="14" font-family="Cambria,serif">${art}</svg>`
  }
  function question(id,s){
+  if(s>=1000000)return guidedQuestion(id,s);
   const mode=s%3,round=Math.floor(s/3),k=2+s%8,d=2+round%7,u=2+(round+3*s)%9;
   const item=(type,q,answer,why,extra={})=>({id,s,type,q,answer:String(answer),why,...extra});
   const fill=(q,ans,why,extra)=>item(1,q,ans,why,extra);
@@ -137,6 +138,231 @@ const practiceExam=(()=>{
   return item(type,q,answer,why,extra)
  }
 
+ // Reserve a separate range for the six guided items. Earlier papers use seeds below one million.
+ const guidedRows=[[17,1000002],[18,1000004],[21,1000002],[24,1000002],[25,1000002],[26,1000002]];
+ const isGuided=p=>p.rows.length===6&&p.rows.every(([i,s],j)=>i===guidedRows[j][0]&&s===guidedRows[j][1]);
+ function guidedQuestion(id,s){
+  const make=(title,stem,parts,ask,check,figure='')=>({
+   id,s,type:3,title,stem,parts,ask,check,figure,
+   q:stem+' '+parts.map((a,j)=>'（'+(j+1)+'）'+a[0]).join('　'),
+   answer:parts.map(a=>a[1]).join('，'),why:check
+  });
+  switch(id){
+   case 17:return make('小棒拼长排','用同样长的小棒摆一排正方形，每边一根。每添一个正方形，只与前一个共用一条边。',
+    [['要摆 10 个正方形，摆好第一个后还要添几次？','10 − 1 = 9（次）','added'],
+     ['摆 10 个正方形一共需要多少根小棒？','第一格用 4 根，之后每次添 3 根。4 + 3 × 9 = 31（根）。','shared'],
+     ['摆 n 个正方形需要多少根？用含 n 的式子表示，n 为正整数。','4 + 3(n − 1) = 3n + 1（根）。','rule']],
+    '只摆 1 个时，你的式子算出几根？','把 n = 1 代回，应该是 4 根。如果写成 4 + 3n，就把第一格多算了一次。',
+    '<svg class="xf-stick" viewBox="0 0 146 61" role="img" aria-label="三个正方形排成一排，共用的边各画一次"><path d="M4 10H124V50H4Z M44 10V50 M84 10V50" stroke="#254943" stroke-width="2.3" fill="none"/><path d="M130 31H145" stroke="#254943" stroke-width="2" stroke-dasharray="2 4"/></svg>');
+   case 18:return make('数轴上的距离','数轴上，点 A 表示 −5，点 B 表示 3。点 P 到 A、B 的距离之和为 8，且 P 表示整数。',
+    [['A、B 两点之间的距离是多少？','3 − (−5) = 8。','span'],
+     ['P 表示的数最小是多少？最大是多少？','最小是 −5，最大是 3。P 在两点之间或端点上时，两段距离刚好拼成 8。','ends'],
+     ['在数轴上标出所有符合条件的点 P，一共有几个？','从 −5 到 3，共 8 个间隔。连起点也要数，8 + 1 = 9（个）。','dots']],
+    '把 P 放在 −6 处，距离和比 8 多几格？','移出左端点 1 格，两段距离各增加 1 格，距离和是 10。端点本身符合条件。',axis(-5,3));
+   case 21:return make('分数与乘方','分步计算 (−7/12 + 1/3) × (−4²) + (2又1/2) ÷ (−5/6)。',
+    [['先计算第一个括号里的和。','−7/12 + 1/3 = −7/12 + 4/12 = −1/4。','common'],
+     ['写出 −4² 的值，再算出前一项的乘积。','−4² = −16，所以 (−1/4) × (−16) = 4。','square'],
+     ['算出后一项的商，再求整个算式的值。','把除法转成乘法，5/2 × (−6/5) = −3。最后 4 + (−3) = 1。','divide']],
+    '如果把 −4² 换成 (−4)²，前一项会变成多少？','括号把负号也放进了底数，(−4)² = 16。前一项会变成 −4。');
+   case 24:return make('从空白求阴影','长方形 ABCD 中，AB = 14，BC = 8。点 E 在 AB 上，EB = 4。点 F 在 BC 上，FC = x。',
+    [['用含 x 的式子表示 BF 的长。','整条 BC 分成 BF 和 FC 两段，所以 BF = 8 − x。','height'],
+     ['用含 x 的式子表示阴影四边形 AEFC 的面积。','三角形 ABC 的面积为 14 × 8 ÷ 2 = 56。减去三角形 EBF 的面积，得 56 − 4 × (8 − x) ÷ 2 = 40 + 2x。','areaRule'],
+     ['当 x = 3 时，阴影面积是多少？','代入得 40 + 2 × 3 = 46。','plug']],
+    '把 F 往上移，阴影会变大还是变小？','FC 变长时，空白小三角形变小，阴影变大。式子中 x 前面的系数应为正。',fig24(14,8,4,3));
+   case 25:return make('回收站的记录','上周五放学时，回收站有 30 千克废纸，周末没有变化。本周一至周五每天的质量变化依次为 +4.5、−3、+2.5、−5、+2 千克。增加记为正。',
+    [['周二的记录 −3 表示什么？','周二比周一减少了 3 千克。','meaning'],
+     ['周四放学时有多少千克废纸？','算到第四次变化。30 + 4.5 − 3 + 2.5 − 5 = 29（千克）。','until'],
+     ['周五放学时有多少千克？比上周五增加或减少多少千克？','29 + 2 = 31（千克）。31 − 30 = 1（千克），比上周五增加 1 千克。','change']],
+    '周五增加了 2 千克，为什么整周只增加 1 千克？','一次变化和全周变化的起点不同。周五比周四多 2 千克，周四比上周五少 1 千克。');
+   case 26:return make('快递员回站','快递员从站点 O 出发，沿一条直路先向东骑 3 千米，再向东骑 5 千米，接着向西骑 12 千米到 A，最后直接回站。以 O 为原点，向东为正，1 千米为一个单位长度。',
+    [['A 对应什么数？在站点的哪一侧？','3 + 5 − 12 = −4，A 在站点以西 4 千米处。','position'],
+     ['从 A 回站还要骑多远？全程一共骑了多少千米？','回站还要骑 4 千米。全程是 3 + 5 + 12 + 4 = 24（千米）。','return'],
+     ['摩托车每千米耗油 0.04 升，全程需要多少升汽油？','24 × 0.04 = 0.96（升）。','fuel']],
+    '回到原点时，位置与里程表的读数各发生了什么变化？','位置回到 0，里程表增加 24 千米。向西走的 12 千米和最后回站的 4 千米都要算。');
+  }
+ }
+ function guidedText(q){
+  const m=t=>sheetMath.html(t);
+  return `<div class="ex-txt xf-given">${q.id===18?'':q.figure}<div class="ex-body">${m(q.stem)}</div>${q.id===18?q.figure:''}
+   <div class="xf-parts">${q.parts.map(([t],i)=>`<div><b>（${i+1}）</b><span>${m(t)}</span></div>`).join('')}</div></div>`
+ }
+ function guidedCell(q,j,weight,key){
+  const m=t=>sheetMath.html(t);
+  const body=key?`<div class="xf-parts">${q.parts.map(([t,a],i)=>`<div><b>（${i+1}）</b><span>${m(a)}</span></div>`).join('')}</div>
+    <div class="xp-ask"><b>问孩子</b>${m(q.ask)}</div><div class="xf-check">${m(q.check)}</div>`:guidedText(q);
+  return `<section class="ex-cell xf-cell${q.id===21?' xf-calc':''} ${key?'ex-solution':''}"><div class="xf-heading"><b>${j+1}.　${q.title}</b>${key?`<span class="ex-from">对应月考第 ${q.id} 题</span>`:''}<span class="ex-pt">${weight} 分</span></div>${body}</section>`
+ }
+
+
+ // Each option describes one observable step on the printed page. A parent may
+ // leave it unset. A retest must actually ask for that step to count.
+ const focusSteps={
+  quantity:['用字母表示数量','1','找一找，哪个量重复了好几次？哪个量只加一次？'],
+  equality:['区分代数式和等式','1','遮住等号和右边的数，剩下的部分还表示数量吗？'],
+  seats:['补齐空位','6','想象把空位全补上。加的是人数还是组数？'],
+  left:['扣除剩下的人','6','站在车外的人，要不要算进已经开走的车里？'],
+  minutes:['小时换成分钟','10','先找一小时有多少分钟，再想一份占几分钟。'],
+  hours:['分钟换成小时','10','把这段时间放在一个钟面上，它占整圈的几分之几？'],
+  reduce:['约成最简分数','21c','不改变分数大小，分子分母还能同时除以几？'],
+  pairs:['把两种因数配对','12c','从两堆因数里各拿一个，先算一对的积。'],
+  parity:['判断积的正负','12c','两个负号可以配一对。最后还会剩一个负号吗？'],
+  zero:['绝对值的和为零','15','如果两段路一共是零米，每一段能比零长吗？'],
+  replace:['代入负数','15b','把每个字母换成相应的数，负数先用括号括起来。'],
+  outer:['绝对值外的负号','16','先求竖线里面的数到零的距离，再看竖线外的符号。'],
+  compare:['比较两个负数','16','分数通分后，哪个数离零近？它在数轴的哪一边？'],
+  added:['数还要添几次','17','第一格已经摆好了，再数从第二格到最后一格的次数。'],
+  shared:['共用边只算一次','17','用手遮住已经摆好的图形，看看新图形还缺几根。'],
+  rule:['写出含 n 的式子','17','第一格单独算。摆 n 格，要再添几次？把 n 换成 1 试试。'],
+  gaps:['数间隔','17','先画两根柱子。两端都有柱子时，中间有几段？'],
+  length:['用间隔数求总长','17','先数有几段，再乘每一段的长度。'],
+  span:['跨过零求距离','18','以零为分界，把左边和右边的格数拼起来。'],
+  ends:['判断端点能不能取','18b','点 P 就站在 A 上时，两段距离分别是多少？'],
+  dots:['数整数点','18b','在起点先画一个点。每向右走一格，增加几个点？'],
+  outside:['辨认多走的来回','18','超过端点的那一段，去时经过几次，回来又经过几次？'],
+  common:['分数通分','12','把每一块都切成同样大，分子和分母要怎样一起变？'],
+  square:['平方与负号','12b','指数 2 写在数字后还是右括号后？用笔圈出底数。'],
+  divide:['除以负分数','21b','哪个数是除数？取倒数时，正负号要不要保留？'],
+  sum:['合并前后两项','21c','先看两项的符号，再把它们换成同样大的分数单位。'],
+  height:['找出小三角形的高','24','沿着 BC 从上往下走。上半段 BF 和下半段 FC 合起来是多少？'],
+  cut:['减去空白三角形','24b','先描出大三角形。右上角少了一块，它的底和高分别是哪两段？'],
+  areaRule:['用 x 表示阴影面积','24b','先把大三角形补完整，再减去空白小三角形。哪个长度会随 x 变化？'],
+  plug:['把数代回面积公式','24b','把式子中的 x 换成给定的数，再按运算顺序算。'],
+  meaning:['判断变化的方向','11','把增加看成存进来，减少看成取出去。符号表示哪个方向？'],
+  until:['只算到指定日期','25','先遮住问题所问日期之后的记录，再从起始数往后算。'],
+  change:['从前一天接着算','25','今天的变化要接在哪一天的结果上？最后和最初比一比。'],
+  position:['判断方向和位置','26','向东为正，每次移动都从上一次停下来的地方出发。'],
+  return:['补上回程算总路程','26c','把去程和回程一段一段画出来。最后一站离起点还差多远？'],
+  fuel:['用全程计算耗油量','26d','每千米消耗这么多升，行驶了几千米，就要把它加几次？']
+ };
+ function focusOptions([i,s]){
+  const m=s%3;
+  switch(i){
+   case 1:return m===1?['quantity']:['equality'];
+   case 6:return m===1?['left']:['seats'];
+   case 10:return m===1?['minutes']:['hours','reduce'];
+   case 12:return ['pairs','parity'];
+   case 15:return ['zero','replace'];
+   case 16:return ['outer','compare'];
+   case 17:return m===1?['gaps','length']:m===0?['added','shared','rule']:['added','shared'];
+   case 18:return m===1?['span','outside']:m===0?['span','ends']:['span','ends','dots'];
+   case 21:return ['common','square','divide','sum'];
+   case 24:return m===1?['height','cut']:['height','cut','areaRule','plug'];
+   case 25:return ['meaning','until','change'];
+   case 26:return m===1?['position','return']:['position','return','fuel'];
+   default:return []
+  }
+ }
+ function partFor(q,key){
+  return q.parts?.findIndex(p=>p[2]===({cut:'areaRule',sum:'divide'}[key]||key))??-1
+ }
+ function focusSelect(row,j,value){
+  const options=focusOptions(row);
+  if(!options.length)return '';
+  const guided=row[1]>=1000000?question(...row):null;
+  return `<label class="xf-select">先卡在哪一步<select data-focus-step="${j}" aria-label="第 ${j+1} 题卡在哪一步">
+    <option value="">不确定，先看整题</option>${options.map(k=>{
+     const part=guided?partFor(guided,k):-1;
+     return `<option value="${k}" ${value===k?'selected':''}>${part<0?'':'（'+(part+1)+'）'}${focusSteps[k][0]}</option>`
+    }).join('')}</select></label>`
+ }
+ function validFocus(p){
+  const f=p.focus;
+  return f===undefined||!!f&&typeof f==='object'&&!Array.isArray(f)&&Object.entries(f).every(([j,v])=>
+   String(+j)===j&&reviewItems(p).includes(+j)&&focusOptions(p.rows[j]).includes(v))
+ }
+ function focusProbe(row,turn,key){
+  if(!key)return probe(row,turn);
+  const [id,s]=row,t=s+turn,k=3+t%6,b=2+t%5,n=4+t%8,h=7+t%4,x=2+t%3,d=2*(2+t%3);
+  const make=(q,ans,why,more={})=>({q,ans:String(ans),why,tip:focusSteps[key][2],...more});
+  function pick(q,right,wrong,why,more={}){
+   const opts=wrong.slice(),at=t%3;opts.splice(at,0,right);
+   return make(q,at,why,{opts,...more})
+  }
+  switch(key){
+   case 'equality':return pick('下列哪一项整体是等式？',`${k}x + ${b} = ${n}`,[`${k}x + ${b}`,`x − ${n}`],'等号把左边和右边的两个量联系起来，说明它们相等。');
+   case 'minutes':{
+    const m=2*k+1;
+    return make(`广播节目共 ${m}/4 小时，合多少分钟？`,15*m,`每份是 60 ÷ 4 = 15 分钟，${m} 份合 ${15*m} 分钟。`)
+   }
+   case 'reduce':return make(`把 ${k*n}/${(k+1)*n} 约成最简分数。`,`${k}/${k+1}`,`分子和分母同时除以 ${n}，得到 ${k}/${k+1}。`,{lowest:true});
+   case 'pairs':return make(`有 ${n} 张写着 0.25 的卡片和 ${n} 张写着 −${4*b} 的卡片。各取一张相乘，每对的积是多少？`,-b,`0.25 是四分之一，−${4*b} ÷ 4 = −${b}。`);
+   case 'parity':return pick(`${n} 个负数和 ${k} 个正数相乘，积是什么数？`,n%2?'负数':'正数',[n%2?'正数':'负数','零'],`有 ${n} 个负因数，${n%2?'两两配对后还剩一个，积为负':'正好两两配对，积为正'}。`);
+   case 'zero':return make(`若 |x + ${k}| + |y − ${n}| = 0，x 等于多少？`,-k,`两个绝对值都不能小于零，所以 x + ${k} = 0，得到 x = −${k}。`);
+   case 'replace':return make(`当 x = −${k}，y = ${n} 时，求 y − x − 1/2 的值。`,`${2*(n+k)-1}/2`,`${n} − (−${k}) − 1/2 = ${n+k} − 1/2 = ${2*(n+k)-1}/2。`);
+   case 'outer':return make(`求 −|−${k}又1/${b}| 的值。`,`−${k*b+1}/${b}`,`竖线里的数到零的距离是 ${k}又1/${b}，再添上外面的负号，得到 −${k}又1/${b}。`);
+   case 'added':return make(`把 ${n} 张小方桌拼成一排。第一张已放好，还需要再拼几次？`,n-1,`每次只拼一张，剩下 ${n} − 1 = ${n-1} 张。`);
+   case 'shared':return make(`用小棒摆一排正方形，每边一根。后添的 ${n} 个正方形各共用一条边，仅这 ${n} 个一共要新添多少根？`,3*n,`已有的边不用再摆。每次添 4 − 1 = 3 根，共添 3 × ${n} = ${3*n} 根。`);
+   case 'rule':{
+    const v=3+t%4;
+    return pick(`沿直线铺 n 块装饰板。第一块用 ${v} 个扣子，以后每块新用 ${v-1} 个。共用多少个？`,`${v} + ${v-1}(n − 1)`,[`${v} + ${v-1}n`,`${v}n`],`第一块已经铺好，再铺 n − 1 块。用 n = 2 验算，正好需要 ${2*v-1} 个。`)
+   }
+   case 'gaps':return make(`走廊一边从头到尾装了 ${n} 盏灯，两端各有一盏。相邻的灯之间共有几段？`,n-1,`第一盏灯处还没有间隔。再放 ${n-1} 盏，就有 ${n-1} 个间隔。`);
+   case 'span':return make(`数轴上两点分别表示 −${k} 和 ${b}。它们相距几个单位长度？`,k+b,`从 −${k} 走到 0，再到 ${b}，共 ${k} + ${b} = ${k+b} 格。`,{figure:axis(-k,b)});
+   case 'ends':return pick(`点 P 到 −${k} 和 ${b} 的距离之和为 ${k+b}。两个端点中，哪些可以作为 P 的位置？`,'两个端点都可以',['两个端点都不可以',`只有 −${k} 可以`],`点落在任一端，一段长为 0，另一段长 ${k+b}，加起来符合条件。`);
+   case 'dots':return make(`从 −${k} 到 ${b}，包含两端，一共有几个整数？`,k+b+1,`左边 ${k} 个负整数，右边 ${b} 个正整数，还有 0，共 ${k+b+1} 个。`,{figure:axis(-k,b)});
+   case 'outside':return make(`家到学校直线距离 ${n} 千米。沿直路走过学校，到书店再折回学校，全程 ${n+2*b} 千米。书店离学校几千米？`,b,`比直达多 ${2*b} 千米，正好是学校到书店的一个来回。单程 ${2*b} ÷ 2 = ${b} 千米。`);
+   case 'common':return make(`先通分再计算 −${k+1}/${2*k} + 1/2。`,`−1/${2*k}`,`把 1/2 写成 ${k}/${2*k}，分子相加是 −${k+1} + ${k} = −1，结果是 −1/${2*k}。`);
+   case 'square':return make(`只算这一步，${t%2?'(−'+k+')²':'−'+k+'²'} 等于多少？`,(t%2?1:-1)*k*k,t%2?`负号在括号里，(−${k}) × (−${k}) = ${k*k}。`:`平方只作用在 ${k} 上，先算 ${k} × ${k}，再添负号，得到 −${k*k}。`);
+   case 'divide':return make(`计算 (${b}又1/2) ÷ (−${2*b+1}/${2*b+2})。`,-b-1,`把带分数化成假分数，再乘以除数的倒数，${2*b+1}/2 × (−${2*b+2}/${2*b+1}) = −${b+1}。`);
+   case 'sum':return make(`两项分别是 ${n} 和 −${2*b+1}/2，求它们的和。`,signed(2*n-2*b-1)+'/2',`把 ${n} 写成 ${2*n}/2，分子相减是 ${2*n} − ${2*b+1} = ${signed(2*n-2*b-1)}。分母仍是 2。`);
+   case 'height':return make(`图中 BC = ${h}，FC = ${x}。以 EB 为底时，三角形 EBF 的高是多少？`,h-x,`与 EB 垂直的边是 BF。整条 BC 减去 FC，得到 ${h} − ${x} = ${h-x}。`,{figure:fig24(14,h,d,x)});
+   case 'areaRule':{
+    const w=16,a=(w-d)*h/2,c=d/2;
+    return pick(`如图，AB = ${w}，BC = ${h}，EB = ${d}，FC = x。哪个式子表示长方形中的阴影面积？`,`${a} + ${c}x`,[`${a} − ${c}x`,`${8*h} − ${c}x`],`从大三角形中减去空白，得到 ${8*h} − ${c}(${h} − x) = ${a} + ${c}x。`,{figure:fig24(w,h,d,x)})
+   }
+   case 'plug':return make(`已知阴影面积 S = ${3*k} + ${b}x。当 x = ${x} 时，S 是多少？`,3*k+b*x,`${3*k} + ${b} × ${x} = ${3*k+b*x}。先算乘法，再加固定部分。`);
+   case 'meaning':return make(`增加记为正。水桶里的水比昨天少 ${k}.5 升，今天的变化量用哪个数表示？`,-k-.5,`水量减少，记作 −${k}.5 升。负号表示减少的方向。`);
+   case 'change':return make(`周四放学时书架上有 ${20+k} 本书，周五借出 ${n} 本，归还 ${b} 本。周五放学时有几本？`,20+k-n+b,`从周四的本数接着算。借出要减，归还要加，${20+k} − ${n} + ${b} = ${20+k-n+b}。`);
+   case 'position':return make(`从 0 出发，向东为正。先向东走 ${k} 米，再向西走 ${k+b} 米。最后停在数轴上的哪个数？`,-b,`向西要减，${k} − ${k+b} = −${b}，停在原点以西 ${b} 米处。`);
+   case 'return':return make(`快递员已经骑了 ${2*k+b} 千米，现在位于车站以西 ${b} 千米处。直接回车站，全程共骑几千米？`,2*(k+b),`车站在东面，回去还要骑 ${b} 千米。总长为 ${2*k+b} + ${b} = ${2*(k+b)} 千米。`);
+   case 'fuel':return make(`摩托车去程 ${k} 千米，原路返回。每千米耗油 0.0${b} 升，来回共用几升？`,2*k*b/100,`先算全程 ${k} × 2 = ${2*k} 千米。用油 ${2*k} × 0.0${b} = ${2*k*b/100} 升。`);
+   default:return probe(row,turn)
+  }
+ }
+
+
+ function focusHint(row,turn,key,value,q){
+  if(!key||['quantity','seats','left','hours','compare','length','cut','until'].includes(key))return probeHint(row,turn,value,q);
+  const t=row[1]+turn,k=3+t%6,b=2+t%5,n=4+t%8,h=7+t%4,x=2+t%3;
+  const equal=a=>exactNumber(value,String(a));
+  if(key==='rule')return q.opts[+value].includes('+')?'第一个已经单独算了。把 n 换成 1，后面还应该再加扣子吗？':'第一块和后来的每一块，用的扣子一样多吗？画两块试一试。';
+  if(key==='ends')return '让点 P 站在左端点，左边的距离是 0，右边那一段有多长？换到右端点，距离和会改变吗？';
+  if(key==='areaRule')return q.opts[+value].startsWith(String(8*h))?'你用的是 FC。沿着图上右边那条竖线找一找，空白三角形的高从 B 到哪里？':'让点 F 往上移。x 变大，空白变小，阴影应该变大还是变小？再检查 x 前的符号。';
+  if(key==='divide'&&equal(b+1))return '算出的大小对了。除数是负数，把分子和分母交换时，负号还在吗？';
+  if(key==='shared'&&equal(4*n))return '每个新正方形都有一条现成的边。用手指遮住它，数一数还要添几根。';
+  if(key==='common'&&equal(1+'/'+(2*k)))return '分母已经相同了。负的那一项和正的那一项，哪个离零更远？结果应该怎样写符号？';
+  if(key==='position'&&equal(b))return '你找到了离原点的距离。再看是向东走得多，还是向西走得多，最后停在零的哪一边？';
+  if(key==='fuel'&&equal(k*b/100))return '你算出了单程用油量。再找一找，回来的油算进去了吗？';
+  if(key==='return'&&equal(2*k+b))return '这是已经走过的路。从现在的位置到车站，还要走多少千米？';
+  if(key==='height'&&equal(x)&&h-x!==x)return '你填的是 FC。三角形在右上角，和底边垂直的那一段从 B 开始。';
+  if(key==='square'&&equal(-q.ans))return '乘出的大小对了。看指数左边紧挨着的是数字还是右括号，这决定了负号要不要乘两次。';
+  if(key==='dots'&&equal(k+b))return '这是格子的数量。第一格的左端还有一个整数点，别漏了。';
+  if(key==='gaps'&&equal(n))return '用两盏灯试试，中间有几段？再加一盏，就多出几段？';
+  if(key==='added'&&equal(n))return '第一张桌子已经放好了。从第二张开始，还要放几张？';
+  if(key==='change'&&equal(b-n))return '你算出了这一天的变化量。把它加到起始本数上，才是现在的本数。';
+  return q.tip
+ }
+ function focusFilms(row,key){
+  const all=filmsFor(row);
+  return key?[...new Set([focusSteps[key][1],...all])]:all
+ }
+ function focusLog(p,j){
+  const tag=p.focus?.[j];
+  return (p.rechecks?.[j]||[]).filter(a=>a.step===tag)
+ }
+ function validLog(row,log,recompute){
+  if(!Array.isArray(log))return false;
+  const next=new Map();
+  for(const a of log){
+   if(!a||a.step!==undefined&&!focusOptions(row).includes(a.step)||a.turn!==(next.get(a.step)??0)||
+    !Number.isSafeInteger(a.at)||a.at<=0||typeof a.ok!=='boolean'||typeof a.value!=='string'||!a.value.length||a.value.length>48)return false;
+   if(recompute&&verdict(focusProbe(row,a.turn,a.step),a.value).ok!==a.ok)return false;
+   next.set(a.step,a.turn+Number(a.ok))
+  }
+  return true
+ }
+
+
  // Keep the original mark separate from a child's attempts on a fresh example.
  // Each probe asks for one checkable step, even when the printed question has several parts.
  function probe([id,s],turn){
@@ -245,7 +471,7 @@ const practiceExam=(()=>{
   }
   return {ok:q.opts?q.ans===value:exactNumber(value,q.ans)}
  }
- function attempts(p,j){return p.rechecks?.[j]||[]}
+ function attempts(p,j){return focusLog(p,j)}
  function reviewStatus(p,j){
   const log=attempts(p,j),last=log.at(-1);
   if(!last)return 'new';
@@ -258,12 +484,7 @@ const practiceExam=(()=>{
   const notes=p.rechecks;
   if(notes===undefined)return true;
   return !!notes&&typeof notes==='object'&&!Array.isArray(notes)&&Object.entries(notes).every(([j,log])=>
-   reviewItems(p).includes(+j)&&String(+j)===j&&Array.isArray(log)&&log.every((a,k)=>{
-    const prev=log[k-1];
-    return !!a&&a.turn===(prev?prev.turn+Number(prev.ok):0)&&Number.isSafeInteger(a.at)&&a.at>0&&
-     typeof a.ok==='boolean'&&typeof a.value==='string'&&a.value.length>0&&a.value.length<=48&&
-     (!recompute||verdict(probe(p.rows[j],a.turn),a.value).ok===a.ok)
-   }))
+   reviewItems(p).includes(+j)&&String(+j)===j&&validLog(p.rows[j],log,recompute))
  }
 
  // Only name a possible error when the response matches a specific calculation.
@@ -348,12 +569,13 @@ const practiceExam=(()=>{
     const w=get(i),indices=p.rows.flatMap(([id],j)=>id===i?[j]:[]);
     const miss=indices.filter(j=>p.missed.includes(j)),help=indices.filter(j=>p.helped?.includes(j));
     const attempts=indices.map(j=>keyOf(question(...p.rows[j])));
-    const novel=attempts.some(k=>!w.seen.has(k));
+    const novel=attempts.some((k,l)=>!w.seen.has(k)&&(!w.focus||focusOptions(p.rows[indices[l]]).includes(w.focus)));
     attempts.forEach(k=>w.seen.add(k));
     if(miss.length||help.length){
      const focus=miss.concat(help);
-     const j=focus.find(k=>['miss','new'].includes(reviewStatus(p,k)))??focus[0];
-     const next={stage:0,kind:miss.length?'wrong':'help',due:addDays(date,1),last:date,code:p.code,j,review:reviewStatus(p,j)};
+     const pending=k=>['miss','new'].includes(reviewStatus(p,k));
+     const j=focus.find(k=>p.focus?.[k]&&pending(k))??focus.find(k=>p.focus?.[k])??focus.find(pending)??focus[0];
+     const next={stage:0,focus:p.focus?.[j]||(focusOptions(p.rows[j]).includes(w.focus)?w.focus:undefined),kind:miss.length?'wrong':'help',due:addDays(date,1),last:date,code:p.code,j,review:reviewStatus(p,j)};
      // A second paper on the same day must not mask a wrong answer.
      if(!(w.last===date&&w.kind==='wrong'&&!miss.length))Object.assign(w,next);
      continue
@@ -373,7 +595,8 @@ const practiceExam=(()=>{
    w.explain=w.group==='later'&&w.stage===0&&['miss','new'].includes(w.review);
    w.label=w.kind==='new'?'还没有纸卷记录':w.kind==='legacy'?'旧卷未记录是否提示':
     w.kind==='wrong'||w.kind==='help'?(w.kind==='wrong'?'做错':'提示后对')+(['fixed','first'].includes(w.review)?' · 已自测':' · 可听讲解'):
-    w.stage===1?'独立做对 · 隔两天测':w.stage===2?'换题通过 · 隔周测':'隔周复测通过'
+    w.stage===1?'独立做对 · 隔两天测':w.stage===2?'换题通过 · 隔周测':'隔周复测通过';
+   if(w.focus)w.label=focusSteps[w.focus][0]+' · '+(w.stage===0?(w.kind==='wrong'?'做错':'提示后对'):w.stage===3?'已通过':'独立对 '+w.stage+' 次')
   }
   const groups=['ready','explain','initial','later','passed'];
   const priority=w=>groups.indexOf(w.explain?'explain':w.group);
@@ -395,11 +618,13 @@ const practiceExam=(()=>{
   const prior=history().flatMap(p=>p.rows).concat(previous),rows=[];
   for(const i of pick){
    const used=prior.filter(([id])=>id===i).map(r=>question(...r)),last=used.at(-1);
-   if(!used.length&&!version){rows.push([i,starter[i]==null?i:starter[i]+7]);continue}
-   const known=plan.items.find(w=>w.i===i).seen,waiting=new Set(used.map(keyOf));
+   const item=plan.items.find(w=>w.i===i);
+   if(!used.length&&!version&&!item.focus){rows.push([i,starter[i]==null?i:starter[i]+7]);continue}
+   const known=item.seen,waiting=new Set(used.map(keyOf));
    let best=-1,chosen;
    for(let z=0;z<360;z++){
     const s=((starter[i]??i)+7*(1+version+used.length)+z)%1000000,q=question(i,s),key=keyOf(q);
+    if(item.focus&&!focusOptions([i,s]).includes(item.focus))continue;
     const fresh=!last||(i===16?q.answer!==last.answer:s%3!==last.s%3);
     const score=8*Number(!known.has(key))+4*Number(!waiting.has(key))+2*Number(!last||key!==keyOf(last))+Number(fresh);
     if(score>best){chosen=[i,s];best=score}
@@ -480,8 +705,8 @@ const practiceExam=(()=>{
   return (n>>>0).toString(36).toUpperCase().padStart(7,'0')
  }
  function valid(p,recompute=false){
-  return !!p&&Array.isArray(p.rows)&&[1,2,3,4,5,6,12,18].includes(p.rows.length)&&p.rows.every(x=>Array.isArray(x)&&x.length===2&&Number.isInteger(x[0])&&x[0]>=1&&x[0]<=27&&Number.isInteger(x[1])&&x[1]>=0&&x[1]<1000000)&&
-   typeof p.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&p.code===code(p.rows)&&(p.missed===null||Array.isArray(p.missed)&&new Set(p.missed).size===p.missed.length&&p.missed.every(j=>Number.isInteger(j)&&j>=0&&j<p.rows.length)&&Number.isSafeInteger(p.graded)&&p.graded>0)&&validGrade(p)&&checkReview(p,recompute)
+  return !!p&&Array.isArray(p.rows)&&[1,2,3,4,5,6,12,18].includes(p.rows.length)&&p.rows.every(x=>Array.isArray(x)&&x.length===2&&Number.isInteger(x[0])&&x[0]>=1&&x[0]<=27&&Number.isInteger(x[1])&&x[1]>=0)&&(p.rows.every(x=>x[1]<1000000)||isGuided(p))&&
+   typeof p.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(p.date)&&p.code===code(p.rows)&&(p.missed===null||Array.isArray(p.missed)&&new Set(p.missed).size===p.missed.length&&p.missed.every(j=>Number.isInteger(j)&&j>=0&&j<p.rows.length)&&Number.isSafeInteger(p.graded)&&p.graded>0)&&validGrade(p)&&validFocus(p)&&checkReview(p,recompute)
  }
  const history=()=>Array.isArray(state.papers)?state.papers.filter(p=>valid(p)):[];
  const points=(p,missed=p.missed)=>p.rows.length<6?null:100-missed.reduce((t,k)=>t+scores[p.rows.length][k],0);
@@ -533,7 +758,7 @@ const practiceExam=(()=>{
  }
  const starter={1:3,6:9,10:6,12:6,15:6,16:3,17:0,18:5,21:8,24:9,25:7,26:5};
  const keyOf=q=>q.q+'|'+(q.choices||[]).slice().sort().join(',');
- function create(ids,count,version,avoid=[]){
+ function create(ids,count,version,avoid=[],targets={}){
   if(!ids.length)return null;
   const recent=new Set(avoid.map(([i,s])=>keyOf(question(i,s))));
   const used=new Set(),items=[],runs={};
@@ -544,6 +769,7 @@ const practiceExam=(()=>{
    let chosen;
    for(let z=0;z<600;z++){
     const q=question(id,(seed+z)%1000000),key=keyOf(q);
+    if(!m&&targets[id]&&!focusOptions([id,q.s]).includes(targets[id]))continue;
     if(used.has(key)||z<240&&recent.has(key))continue;
     chosen=q;used.add(key);break
    }
@@ -559,8 +785,9 @@ const practiceExam=(()=>{
   const done=history().filter(p=>p.missed!==null).sort((a,b)=>taken(b).localeCompare(taken(a))||b.graded-a.graded);
   if(!done.length)return '';
   const last=done[0],topics=[...new Set(reviewItems(last).map(j=>last.rows[j][0]))];
+  const steps=reviewItems(last).filter(j=>last.focus?.[j]).map(j=>'第 '+(j+1)+' 题 · '+focusSteps[last.focus[j]][0]);
   const action=topics.length?`<br>换题首答正确 ${reviewCount(last,'first')} 题，提示后改对 ${reviewCount(last,'fixed')} 题，待继续 ${reviewCount(last,'miss')+reviewCount(last,'new')} 题　<button type="button" class="btn flat" data-review-code="${last.code}">继续订正 ${ico('arrow')}</button>`:'';
-  return `<p class="ex-report">已批改 ${done.length} 套纸卷　·　最近一套 ${last.code}　·　${last.rows.length<6?paperResult(last):"估分 "+points(last)+" / 100"}　·　做错 ${last.missed.length} 题${last.helped?"　提示后对 "+last.helped.length+" 题":"　提示情况未记录"}<br>${topics.length?'需巩固的月考考点　'+topics.map(i=>`<a href="#paper/${i}">第 ${i} 题 · ${labels[i]}</a>`).join('　'):'这套卷全部答对，隔几天可再换一套复测。'}${action}</p>`
+  return `<p class="ex-report">已批改 ${done.length} 套纸卷　·　最近一套 ${last.code}　·　${last.rows.length<6?paperResult(last):"估分 "+points(last)+" / 100"}　·　做错 ${last.missed.length} 题${last.helped?"　提示后对 "+last.helped.length+" 题":"　提示情况未记录"}<br>${topics.length?'需巩固的月考考点　'+topics.map(i=>`<a href="#paper/${i}">第 ${i} 题 · ${labels[i]}</a>`).join('　'):'这套卷全部答对，隔几天可再换一套复测。'}${steps.length?'<br>本卷需练的步骤　'+steps.join('　'):''}${action}</p>`
  }
  function renderQuestion(q,j,weight,key,sectionTitle,note=''){
   const math=t=>sheetMath.html(String(t)),no=j+1;
@@ -571,6 +798,7 @@ const practiceExam=(()=>{
   return `<section class="ex-cell ex-kind${q.type}">${heading}<div class="ex-content">${label}${questionText(q,true)}${meta}</div>${note}</section>`
  }
  function questionText(q,blank){
+  if(q.parts)return guidedText(q);
   const math=t=>sheetMath.html(String(t));
   const opts=q.choices?`<div class="ex-options ${q.choices.some(c=>c.length>15||/[\u4e00-\u9fff]{5}/.test(c))?'ex-long':''}">${q.choices.map((s,l)=>`<div><b>${'ABCD'[l]}.</b> ${math(s)}</div>`).join('')}</div>`:'';
   const space=blank&&q.type===1&&!q.inline?'<div class="ex-blank"></div>':'';
@@ -578,9 +806,10 @@ const practiceExam=(()=>{
  }
  function paperHTML(p,key=false){
   const topics=p.rows.map(row=>question(...row)),types=[...new Set(topics.map(q=>q.type))];
-  const small=topics.length<6,second=p.code==='0T448CA';
-  const prefix=(key?'参考答案与解析':small?'数学复测练习':'数学易错题专项卷')+(second?' · B 卷':'');
+  const guided=isGuided(p),small=topics.length<6,second=p.code==='0T448CA';
+  const prefix=guided?(key?'参考答案与解析 · C 卷':'数学分步练习 · C 卷'):(key?'参考答案与解析':small?'数学复测练习':'数学易错题专项卷')+(second?' · B 卷':'');
   const rows=topics.map((q,j)=>{
+   if(guided)return guidedCell(q,j,scores[6][j],key);
    const title=!key&&topics[j-1]?.type!==q.type?'一二三四'[types.indexOf(q.type)]+'、'+section[q.type]+(q.type===2?'　<span>写出必要的计算过程</span>':''):'';
    const note=second||topics.length<=3?retestNote(q,key,topics.length<=3):'';
    return renderQuestion(q,j,scores[topics.length]?.[j],key,title,note)
@@ -589,10 +818,10 @@ const practiceExam=(()=>{
   const pages=[];
   for(let n=0;n<num;n+=6){
    const first=n===0;
-   pages.push(`<article class="ex-page ${key?'ex-key':''}${small?' xp-mini':''}${second?' xp-second':''}${topics.length<=3?' xp-note':''}">
+   pages.push(`<article class="ex-page ${key?'ex-key':''}${small?' xp-mini':''}${second?' xp-second':''}${topics.length<=3?' xp-note':''}${guided?' xf-sheet':''}">
     <div class="ex-kicker"><b>知新　/　上海预初数学</b><span>六年级第一学期　·　12 月月考复习</span><span>卷号　${p.code}</span></div>
     <div class="ex-title"><strong>${prefix}</strong>${!key&&first&&small?'<div>姓名 <i></i>　日期 <i></i></div>':!key&&first?'<div>姓名 <i></i>　日期 <i></i>　得分 <i></i></div>':`<small>第 ${n+1} 至 ${Math.min(n+6,num)} 题</small>`}</div>
-    <div class="ex-sub">${key?'按题号核对，等值且符合题意的其他写法也可得分。':'全卷 '+num+' 题　　'+(small?'按题记录　　':'满分 100 分　　')+'建议用时 '+minutes[num]+' 分钟　　请独立完成，分数要约到最简。'}</div>
+    <div class="ex-sub">${guided?(key?'按小问核对，听孩子说一说理由。用不同方法得到正确结果也可以。':'6 道题　18 个小问　满分 100 分　建议 25 分钟　请分步写出计算过程。'):key?'按题号核对，等值且符合题意的其他写法也可得分。':'全卷 '+num+' 题　　'+(small?'按题记录　　':'满分 100 分　　')+'建议用时 '+minutes[num]+' 分钟　　请独立完成，分数要约到最简。'}</div>
     <div class="ex-items">${rows.slice(n,n+6).join('')}</div>
     <div class="ex-bottom"><span>${key?'家长用卷　·　建议先让孩子说说自己的思路':'学生用卷　·　请检查符号、括号和单位'}</span><span>第 ${n/6+1} 页　/　共 ${Math.ceil(num/6)} 页</span></div>
    </article>`)
@@ -606,12 +835,12 @@ const practiceExam=(()=>{
   stack.innerHTML=correction?correctionHTML(p):paperHTML(p,key);
   const first=stack.firstElementChild,template=first.cloneNode(true);
   const cells=[...stack.querySelectorAll('.ex-cell')],list=first.querySelector('.ex-items');
-  const cap=list.clientHeight-18;
+  const cap=list.clientHeight-18,guided=isGuided(p);
   stack.classList.add('ex-measuring');
   const measure=()=>cells.map(c=>Math.ceil(c.getBoundingClientRect().height)+1);
   let heights=measure();
   const total=arr=>arr.reduce((a,b)=>a+b,0);
-  if(!key&&!correction&&cells.length===6&&total(heights)>cap){
+  if(!key&&!correction&&!guided&&cells.length===6&&total(heights)>cap){
    first.classList.add('xr-short');
    const small=measure();
    if(total(small)<=cap){heights=small;template.classList.add('xr-short')}
@@ -621,7 +850,7 @@ const practiceExam=(()=>{
   dp[n]={pages:0,cost:0};
   for(let i=n-1;i>=0;i--){
    let h=0;
-   for(let j=i+1;j<=n&&j<=i+(correction?3:key?6:8);j++){
+   for(let j=i+1;j<=n&&j<=i+(guided||correction?3:key?6:8);j++){
     h+=heights[j-1];
     if(j>i+1&&h>cap)break;
     const pages=dp[j].pages+1,cost=dp[j].cost+(cap-h)**2;
@@ -690,12 +919,14 @@ const practiceExam=(()=>{
    $r('.xr-status').textContent='第 '+(at+1)+' 道，共 '+list.length+' 道'
   }
   function original(){
-   const row=p.rows[active],q=question(...row);
+   const row=p.rows[active],q=question(...row),focus=focusSteps[p.focus?.[active]];
    const title=`<div class="xr-meta">专项卷第 ${active+1} 题　·　${p.helped?.includes(active)?'提示后对':'做错'} <span>对应月考第 ${q.id} 题</span></div>`;
    const reflect=q.id===10&&q.s%3===1?'把几分之几小时换成分钟，一整小时要按多少分钟来算？':q.id===6&&q.s%3===1?'没有上车的那些人，算在开走的车里吗？':q.id===6?'想象把最后的空位补齐，原来的组数会不会变？':reflectOn[q.id];
-   $r('.xr-original').innerHTML=title+`<h3>${labels[q.id]}</h3>${questionText(q,false)}
-    <div class="xr-think"><b>先在纸上改一遍</b><div>${math(reflect)}</div></div>
-    <details class="xr-reveal"><summary>核对原题解法</summary><strong>${math(q.answer)}</strong><div>${math(q.why)}</div></details>`;
+   $r('.xr-original').innerHTML=title+`<h3>${focus?.[0]||labels[q.id]}</h3>${questionText(q,false)}
+    <div class="xr-think"><b>先在纸上改一遍</b><div>${math(focus?.[2]||reflect)}</div></div>
+    <details class="xr-reveal"><summary>核对原题解法</summary>${q.parts?q.parts.map((a,i)=>`<div>（${i+1}）${math(a[1])}</div>`).join(''):`<strong>${math(q.answer)}</strong>`}<div>${math(q.why)}</div></details>`;
+   const at=partFor(q,p.focus?.[active]);
+   if(at>=0)$r('.xr-original .xf-parts').children[at].classList.add('xf-focus');
    $r('.xr-original').scrollTop=0
   }
   function focusAction(){
@@ -703,7 +934,7 @@ const practiceExam=(()=>{
   }
   function quiz(){
    const log=attempts(p,active),last=log.at(-1),fresh=relaunch.has(active);
-   const shown=fresh?null:last,turn=(last?.turn||0)+Number(fresh),q=probe(p.rows[active],turn);
+   const shown=fresh?null:last,turn=(last?.turn||0)+Number(fresh),step=p.focus?.[active],q=focusProbe(p.rows[active],turn,step);
    const ok=shown?.ok,status=result();
    const incorrect=shown&&!ok,reply=v=>q.opts?q.opts[+v]:sheetMath.answer(v);
    const form=q.opts?`<div class="xr-options">${q.opts.map((v,j)=>button('choose'+j,math(v),incorrect&&+shown.value===j?'xr-error':'')).join('')}</div>`:
@@ -711,7 +942,7 @@ const practiceExam=(()=>{
      <div class="xr-format" aria-live="polite">分数用 / 输入，整数与分数之间留空格。</div></form>`;
    const done=ok?`<div class="xr-good"><b>${ico('check')} ${rvText[status]}　${math(reply(shown.value))}</b><div>${math(q.why)}</div></div>
      <div class="xr-actions">${button('again',ico('refresh')+'再换一题')}${list.some(j=>pending(j))?button('pending','下一道待订正题 '+ico('arrow'),'ex-main'):button('finish',backLabel,'ex-main')}</div>`:'';
-   const tip=incorrect?`<div class="xr-cue"><b>刚才填了 ${math(reply(shown.value))}，再想一步</b><div>${math(verdict(q,shown.value).hint||probeHint(p.rows[active],turn,shown.value,q))}</div></div>
+   const tip=incorrect?`<div class="xr-cue"><b>刚才填了 ${math(reply(shown.value))}，再想一步</b><div>${math(verdict(q,shown.value).hint||focusHint(p.rows[active],turn,step,shown.value,q))}</div></div>
     <details class="xr-reveal"><summary>还是不明白，看看解法</summary>${math(q.why)}<div>答案　${math(reply(q.ans))}</div></details>`:'';
    $r('.xr-body').innerHTML=`<div class="xr-task"><small>${fresh||!shown?'换个情境，试着自己做':ok?'这一题做对了':'改一改，再试一次'}</small>
     <div class="xr-q">${q.figure||''}${q.q.split('□').map(math).join('<span class="ex-box" aria-label="填空"></span>')}</div>
@@ -721,7 +952,8 @@ const practiceExam=(()=>{
     const check=verdict(q,value);
     if(check.error){$r('.xr-alert').textContent=check.error;input?.focus();return}
     const entry={turn,value,ok:check.ok,at:Date.now()};
-    (p.rechecks??={})[active]=[...log,entry];
+    if(step)entry.step=step;
+    ((p.rechecks??={})[active]??=[]).push(entry);
     relaunch.delete(active);drafts.delete(active);
     const saved=saveProgress();navigation();display();
     if(!saved)$r('.xr-alert').textContent='这次记录暂时只在当前页面保留。请导出学习备份。'
@@ -749,7 +981,7 @@ const practiceExam=(()=>{
    const tag=$r('.xr-tag'),pane=$r('.xr-body');
    pane.scrollTop=0;pane.replaceChildren();
    if(tab==='quiz'){tag.textContent=relaunch.has(active)?'换一道新题':rvText[result()];quiz();return}
-   const ids=filmsFor(p.rows[active]);
+   const ids=focusFilms(p.rows[active],p.focus?.[active]);
    tag.textContent='生活中的数学';
    if(ids.length>1){
     tag.innerHTML=`<select aria-label="切换讲解内容">${ids.map((id,j)=>`<option value="${j}" ${j===track?'selected':''}>${esc(basicsBank[id][0])}</option>`).join('')}</select>`;
@@ -788,6 +1020,7 @@ const practiceExam=(()=>{
   modal.className='ex-dialog';modal.setAttribute('aria-labelledby','ex-heading');
   const btn=(id,txt,cls='',attr='')=>`<button type="button" data-ex="${id}" class="${cls}" ${attr}>${txt}</button>`;
   let data=profile(),size=12,mode='auto',manual=[],batch=history().length,doc=null,keys=false,at=0,zoom=false,view='make',marks=new Set(),notice='';
+  let focusDraft={},targets={};
   let release=null,helped=new Set(),dateField='',plan,chosen=[],version=0,focusItem=null,fromPlan=false,planDraft=null;
   function loadPlan(refresh=true,shuffle=false){
    if(refresh){plan=revisionPlan();chosen=plan.pick.slice();version=0}
@@ -799,7 +1032,8 @@ const practiceExam=(()=>{
   const el=k=>modal.querySelector('.ex-'+k);
   function choose(){
    const ids=selected(),old=doc?.rows||history().at(-1)?.rows||[];
-   doc=create(ids,size,batch,old);
+   const steps=mode==='auto'?Object.fromEntries(revisionPlan().items.filter(w=>w.focus&&w.stage<3).map(w=>[w.i,w.focus])):targets;
+   doc=create(ids,size,batch,old,steps);
    const past=history().find(v=>v.code===doc?.code);
    if(past)doc=past;
    at=0;keys=false;notice=''
@@ -827,6 +1061,15 @@ const practiceExam=(()=>{
    el('prev').disabled=!at;el('next').disabled=at===n-1;scale()
   }
   const segment=(id,text,on)=>btn(id,text,on?'is-picked':'','aria-pressed="'+on+'"');
+  function guidedMenu(){
+   const questions=doc.rows.map(r=>question(...r)),saved=history().some(p=>p.code===doc.code);
+   return `<div class="ex-panel xf-panel">
+    <div class="ex-label">分步练习 C 卷<span>6 题 · 18 小问 · 25 分钟</span></div>
+    <p class="ex-note">让孩子按小问依次写下思路。批改时，选出最先卡住的那一步，就能从那里开始听讲解、换题练习。</p>
+    <div class="ex-list" aria-label="分步练习目录">${questions.map((q,j)=>btn('jump'+j,`<b>${j+1}</b><span>${q.title}<small>${q.parts.map(p=>focusSteps[p[2]][0]).join(' → ')}</small></span><small>月考 ${q.id}</small>`,'xf-jump')).join('')}</div>
+    <p class="ex-note">学生卷和家长解析各 2 页。先打印学生卷，做完再打开解析。</p>
+    <div class="ex-ops">${btn('auto',ico('prev')+'自由出卷')+(saved?btn('mark','录入或修改错题','ex-main'):btn('save',ico('book')+'保存本卷','ex-main'))}</div></div>`
+  }
   function options(){
    const ids=selected(),set=new Set(ids.slice(0,size)),urgent=data.filter(a=>a.hot).length;
    const explanation=mode==='auto'?(urgent?'优先练纸卷错题、待订正和反复出错的考点，再用月考重点补足。':'暂无待订正记录，先按月考圈题安排练习。'):mode==='marked'?'根据月考的 12 个重点考点出新题，第 27 题仅供自选。':'按原题号选择考点。题量多于考点时，同一考点会换问法。';
@@ -842,23 +1085,25 @@ const practiceExam=(()=>{
     const info=data.find(z=>z.i===i),active=set.has(i),n=doc?.rows.filter(row=>row[0]===i).length||0;
     return `<label class="ex-row">${mode==='manual'?`<input type="checkbox" data-topic="${i}" ${active?'checked':set.size>=18?'disabled':''}>`:''}<b>${i}</b><span>${labels[i]}</span><small class="${info.hot?'ex-needs':''}">${info.reason}${n>1?' · '+n+' 题':''}</small></label>`
    }).join('')}</div>
+   ${btn('guided',ico('file')+'分步练习 C 卷　·　6 题拆成 18 小问 '+ico('next'),'ex-link xf-open')}
    <div class="ex-ops">${btn('shuffle',ico('refresh')+'换一套','',doc?'':'disabled')+btn('save',ico('book')+'保存本卷','',doc?'':'disabled')}</div></div>`
   }
   function shelf(){
    const all=history().slice().reverse();
    return `<div class="ex-panel"><div class="ex-label">已存试卷<span>${all.length} 套</span></div><p class="ex-note">用页眉上的卷号找到原卷。打印和保存的试卷都在当前浏览器，批改后可按错题再出一套。</p>
    <div class="ex-list">${all.map(p=>btn('load'+p.code,`<span><b>卷号　${p.code}</b><small>${p.missed?taken(p):p.date}　·　${p.rows.length} 题</small></span><span>${paperResult(p)} ${ico('next')}</span>`,'ex-history '+(p.code===doc?.code?'ex-cur':''))).join('')||'<p class="ex-note">还没有保存的试卷。</p>'}</div>
-   <div class="xr-samples"><span>按卷号打开固定样卷</span>${btn('short','6 题 A · 1PD9PZT','ex-link')+btn('second','6 题 B · 0T448CA','ex-link')+btn('sample','12 题 · 1SING59','ex-link')}</div>
+   <div class="xr-samples"><span>按卷号打开固定样卷</span>${btn('short','6 题 A · 1PD9PZT','ex-link')+btn('second','6 题 B · 0T448CA','ex-link')+btn('guided','分步 C · '+code(guidedRows),'ex-link')+btn('sample','12 题 · 1SING59','ex-link')}</div>
    ${reviewItems(doc).length?btn('review',ico('play')+'错题订正 · '+reviewItems(doc).length+' 题','ex-main'):''}${doc?btn('mark','录入或修改错题',reviewItems(doc).length?'':'ex-main'):btn('make','去出卷','ex-main')}</div>`
   }
   function grade(){
    const n=reviewItems(doc).length;
    return `<div class="ex-panel xp-grade"><div class="ex-label">批改纸卷 <span>卷号 ${doc.code}</span></div>
     <label class="xp-date">作答日期<input type="date" data-taken required max="${day()}" value="${dateField}"></label>
-    <p class="ex-note">${doc.missed&&!doc.helped?'旧卷未记录提示情况，请补选。':'只标做错和提示后做对的题。'}其余按独立做对记录。${doc.rows.length>=6?'提示后对不扣分，错题扣整题分。':'小练习按题数记录。'}</p>
-    <div class="ex-list">${doc.rows.map(([id],j)=>`<div class="ex-row xp-mark"><b>${j+1}</b><span>${labels[id]}${scores[doc.rows.length]?`<small> ${scores[doc.rows.length][j]} 分</small>`:''}</span>
+    <p class="ex-note">${doc.missed&&!doc.helped?'旧卷未记录提示情况，请补选。':'只标做错和提示后做对的题，可选卡住的步骤。'}其余按独立做对记录。${doc.rows.length>=6?'提示后对不扣分，错题扣整题分。':'小练习按题数记录。'}</p>
+    <div class="ex-list">${doc.rows.map(([id],j)=>`<div class="ex-row xp-mark"><b>${j+1}</b><span>${isGuided(doc)?question(...doc.rows[j]).title:labels[id]}${scores[doc.rows.length]?`<small> ${scores[doc.rows.length][j]} 分</small>`:''}</span>
      <label><input type="checkbox" data-miss="${j}" aria-label="第 ${j+1} 题做错" ${marks.has(j)?'checked':''}>做错</label>
-     <label><input type="checkbox" data-helped="${j}" aria-label="第 ${j+1} 题提示后对" ${helped.has(j)?'checked':''}>提示后对</label></div>`).join('')}</div>
+     <label><input type="checkbox" data-helped="${j}" aria-label="第 ${j+1} 题提示后对" ${helped.has(j)?'checked':''}>提示后对</label></div>
+     <div data-step-host="${j}" ${marks.has(j)||helped.has(j)?'':'hidden'}>${focusSelect(doc.rows[j],j,focusDraft[j])}</div>`).join('')}</div>
     <div class="ex-label ex-amount"></div><div class="ex-ops">${btn('shelf','返回')+btn('record','保存批改','ex-main')}</div>
     ${n?btn('review',ico('play')+'错题订正 · 听讲解、换题自测','ex-main')+btn('retry',(doc.helped?.length?'按需巩固的题再出卷':'只用本卷错题再出卷')+' '+ico('arrow'),'ex-link'):''}</div>`
   }
@@ -881,7 +1126,7 @@ const practiceExam=(()=>{
    modal.innerHTML=`<div class="ex-bar"><h2 id="ex-heading">${ico('file')}易错题出卷</h2>
     ${segment('make','选题出卷',view==='make')+segment('shelf','我的试卷'+(count?'（'+count+'）':''),view==='grade'||view==='shelf')+segment('schedule','纸卷复测',view==='plan')}
     ${btn('close',ico('close'),'ex-x','aria-label="关闭出卷"')}</div>
-    <div class="ex-columns">${view==='plan'?schedulePanel(plan,chosen,btn):view==='make'?options():view==='grade'?grade():shelf()}
+    <div class="ex-columns">${view==='plan'?schedulePanel(plan,chosen,btn):view==='make'?(doc&&isGuided(doc)?guidedMenu():options()):view==='grade'?grade():shelf()}
     <section class="ex-preview"><div class="ex-tools">${doc?`<div class="ex-seg">${segment('student','学生卷',!keys)+segment('answers','答案与解析',keys)}</div>
      <span>${doc.rows.length} 题　·　A4 纵向</span>${btn('zoom',ico('wide')+(zoom?'整页':'放大'),'ex-link')}`:''}</div>
     <div class="ex-window">${doc?'<div class="ex-holder"></div>':view==='plan'?'<p>从左侧勾选 1 至 6 个考点，即可预览复测练习。</p>':'<p>请先选择要练习的考点。</p>'}</div>
@@ -910,16 +1155,33 @@ const practiceExam=(()=>{
     chosen=f.checked?[...chosen,i]:chosen.filter(v=>v!==i);
     loadPlan(false);draw(true,'[data-scheduled="'+i+'"]')
    }else if(f.hasAttribute('data-taken'))dateField=f.value;
-   else if(f.matches('[data-miss],[data-helped]')){
+   else if(f.hasAttribute('data-focus-step')){
+    const j=+f.dataset.focusStep;
+    if(f.value)focusDraft[j]=f.value;else delete focusDraft[j];
+    modal.querySelectorAll('[data-ex=retry],[data-ex=review]').forEach(b=>b.hidden=true)
+   }else if(f.matches('[data-miss],[data-helped]')){
     const wrong=f.hasAttribute('data-miss'),j=+(f.dataset.miss??f.dataset.helped);
     const current=wrong?marks:helped,other=wrong?helped:marks;
     if(f.checked){
      current.add(j);other.delete(j);
      modal.querySelector('[data-'+(wrong?'helped':'miss')+'="'+j+'"]').checked=false
     }else current.delete(j);
+    const host=modal.querySelector('[data-step-host="'+j+'"]');
+    host.hidden=!marks.has(j)&&!helped.has(j);
+    if(f.checked){
+     jump(j);
+     if(host.firstElementChild)host.scrollIntoView({block:'nearest'})
+    }
     totals();modal.querySelectorAll('[data-ex=retry],[data-ex=review]').forEach(b=>b.hidden=true)
    }
   };
+  function jump(j){
+   const cell=stack.querySelectorAll('.ex-cell')[j];
+   at=[...stack.children].indexOf(cell.closest('.ex-page'));page();
+   const item=el('holder').querySelectorAll('.ex-cell')[[...cell.parentNode.children].indexOf(cell)];
+   item.classList.add('xf-current');
+   if(zoom)item.scrollIntoView({block:'nearest'})
+  }
   modal.onclick=e=>{
    const t=e.target.closest('[data-ex]');if(!t||t.disabled)return;
    const a=t.dataset.ex;notice='';
@@ -939,7 +1201,8 @@ const practiceExam=(()=>{
     if(!saved||!reviewItems(saved).includes(w.j))return;
     fromPlan=true;focusItem=w.j;planDraft=doc;doc=saved;view='review';draw();return
    }
-   if(a==='short'||a==='second'||a==='sample'){fixedSet(a);draw();return}
+   if(a.startsWith('jump')){jump(+a.slice(4));return}
+   if(a==='short'||a==='second'||a==='guided'||a==='sample'){fixedSet(a);draw();return}
    if(a==='student'||a==='answers'){keys=a==='answers';at=0}
    else if(a==='zoom')zoom=!zoom;
    else if(a==='shelf'||a==='save'){
@@ -952,23 +1215,27 @@ const practiceExam=(()=>{
     if(!reviewItems(doc).length)return;
     fromPlan=false;focusItem=null;view='review';at=0
    }else if(a==='mark'){
-    view='grade';keys=true;marks=new Set(doc.missed||[]);helped=new Set(doc.helped||[]);dateField=doc.missed?taken(doc):day();at=0
+    view='grade';keys=true;focusDraft={...doc.focus};marks=new Set(doc.missed||[]);helped=new Set(doc.helped||[]);dateField=doc.missed?taken(doc):day();at=0
    }else if(a==='record'){
     const input=modal.querySelector('[data-taken]');
     if(!input.reportValidity())return;
     dateField=input.value;
     const rechecks=Object.fromEntries(Object.entries(doc.rechecks||{}).filter(([j])=>marks.has(+j)||helped.has(+j)));
-    doc={...doc,missed:[...marks].sort((a,b)=>a-b),rechecks,helped:[...helped].sort((a,b)=>a-b),taken:dateField,graded:doc.graded||Date.now()};
+    const focus=Object.fromEntries(Object.entries(focusDraft).filter(([j])=>marks.has(+j)||helped.has(+j)));
+    doc={...doc,focus,missed:[...marks].sort((a,b)=>a-b),rechecks,helped:[...helped].sort((a,b)=>a-b),taken:dateField,graded:doc.graded||Date.now()};
     const ok=remember();notice=ok?'批改已保存，下次推荐会参考本卷':'暂时无法保存，请保留本页';data=profile()
    }else{
     if(a==='retry'){
+     targets={};
+     for(const j of reviewItems(doc))if(doc.focus?.[j])targets[doc.rows[j][0]]??=doc.focus[j];
      manual=[...new Set(reviewItems(doc).map(k=>doc.rows[k][0]))];size=manual.length<=6?6:manual.length<=12?12:18;
      mode='manual';batch++
     }else if(a==='make'){
-     if(view==='make')return;
+     if(view==='make'&&(!doc||!isGuided(doc)))return;
+     targets={};
      mode='auto';data=profile();batch=history().length;size=12
     }else if(a==='manual'){if(mode!=='manual')manual=[...new Set(selected().slice(0,size))];mode='manual'}
-    else if(a==='auto'||a==='marked')mode=a;
+    else if(a==='auto'||a==='marked'){mode=a;targets={}}
     else if(a==='clear')manual=[];
     else if(a.startsWith('size')){
      const n=+a.slice(4);
@@ -994,6 +1261,12 @@ const practiceExam=(()=>{
   else choose();
   function fixedSet(kind){
    view='make';keys=false;at=0;
+   targets={};
+   if(kind==='guided'){
+    size=6;mode='manual';manual=guidedRows.map(r=>r[0]);batch=history().length;
+    const c=code(guidedRows);
+    doc=history().find(v=>v.code===c)||{rows:guidedRows,code:c,date:day(),missed:null};return
+   }
    const short=kind==='short'||kind==='second';size=short?6:12;mode=short?'manual':'marked';
    manual=short?(kind==='second'?shortB:shortA).slice():[];batch=short?1:0;
    doc=create(short?manual:spread,size,batch);
@@ -1004,5 +1277,5 @@ const practiceExam=(()=>{
  }
  const launch=()=>`<button class="btn ex-launch" data-ex-open type="button">${ico('print')}易错题出卷</button>`;
  document.addEventListener('click',e=>{const b=e.target.closest('[data-review-code]');if(b)open('',b.dataset.reviewCode);else if(e.target.closest('[data-plan-open]'))open('plan');else if(e.target.closest('[data-ex-open]'))open()});
- return {open,launch,reportLine,revisionPlan,makeRevision,paperPlanLink,valid,history,profile,question,create,paperHTML,recommend,points,probe,verdict,reviewStatus,filmsFor}
+ return {open,launch,reportLine,revisionPlan,makeRevision,paperPlanLink,valid,history,profile,question,create,paperHTML,recommend,points,probe,verdict,reviewStatus,filmsFor,focusOptions,focusProbe,focusFilms,focusSteps}
 })();

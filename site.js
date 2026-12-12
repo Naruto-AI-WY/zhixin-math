@@ -2173,6 +2173,7 @@ function archive(f, id) {
       }
     }
     const {extra,dec26,gaps,reel,...other} = parsed;validateReel(reel,check,nat,obj,validDate);validateGap(gaps,check,nat,obj,validDate);validateDesk(dec26,check,nat,obj,validDate);validateBasics(parsed.basics,check,obj,validDate);
+    check(parsed.papers==null||Array.isArray(parsed.papers)&&parsed.papers.every(p=>practiceExam.valid(p)&&validDate(p.date)));
     safeTree(other);
     const stage = a=>nat(a.phase) && a.phase<=2 && nat(a.seed);
     function attempt(a,mixed=false) {
@@ -3726,7 +3727,7 @@ function paperDesk(no){
  d.cursor=i;pageNo=i;current=i===18?1:0;step=0;track=[];deskTab='redo';aidTab=marked.includes(i)?'video':'think';subPart=Math.max(0,startPart(i));photoMode=false;deskFull=false;
  app.innerHTML=`<div id="paperdesk" class="${keepFocus?'dc-focused':''}">
  <div class="dc-heading"><div class="dc-title"><h1>12 月数学月考</h1><span>上海预初 · 六年级上学期</span><span>60 分钟　满分 100 分</span></div>
- <div class="dc-actions"><a href="#gaps" class="btn gt-main">${ico("flag")}查缺补漏</a><a class="btn flat" href="#overview">${ico('chart')}全卷诊断</a>${dcBtn('print',ico('print')+'打印错题','btn')}${dcBtn('focus',keepFocus?ico('close')+'退出专注':ico('wide')+'专注模式','btn','title="专注模式，按 Esc 退出"')}</div></div>
+ <div class="dc-actions"><a href="#gaps" class="btn gt-main">${ico("flag")}查缺补漏</a><a class="btn flat" href="#overview">${ico('chart')}全卷诊断</a>${practiceExam.launch()}${dcBtn('print','打印原题','btn')}${dcBtn('focus',keepFocus?ico('close')+'退出专注':ico('wide')+'专注模式','btn','title="专注模式，按 Esc 退出"')}</div></div>
  <div class="dc-layout"><aside class="dc-card dc-nav" id="dcNav" aria-label="试卷题号"></aside>
  <section class="dc-card dc-center" id="dcCenter"></section><aside class="dc-card dc-coach" id="dcCoach" aria-label="讲解与家长陪练"></aside></div>
  <div class="dc-shortcuts">${ico('keyboard')}<span><kbd>←</kbd><kbd>→</kbd> 切换题目</span><span><kbd>1</kbd> – <kbd>4</kbd> 选择答案</span><span><kbd>Enter</kbd> 核对答案</span><span><kbd>Esc</kbd> 退出放大</span><span class="dc-save">${esc($('storage').textContent)}</span><a href="#scope">教学范围与依据 ${ico('next')}</a></div></div>`;
@@ -4528,7 +4529,7 @@ function drawGapHub(){
  const show=next||xs.find(s=>s.done!==4),id=show?.i,ind=xs.filter(s=>s.transfer===2).length;
  app.innerHTML=`<section class="gt-page">
  <div class="gt-crumb"><a href="#paper">${ico('prev')} 返回试卷</a><span>12 月数学月考</span><span>上海预初 · 六年级上</span></div>
- <div class="gt-heading"><h1>查缺补漏</h1><div class="row wrap">${go('overview/basics','基础概念与计算','flat')}${go('overview','全卷诊断','flat')}${more.length?gapPrintBtn('weak','打印待巩固题（'+more.length*2+' 道）'):''}${gapPrintBtn('all','打印 24 道新题')}</div></div>
+ <div class="gt-heading"><h1>查缺补漏</h1><div class="row wrap">${go('overview/basics','基础概念与计算','flat')}${go('overview','全卷诊断','flat')}${more.length?gapPrintBtn('weak','打印待巩固题（'+more.length*2+' 道）'):''}${practiceExam.launch()}${gapPrintBtn('all','打印 24 道新题')}</div></div>
  <div class="gt-spot"><div>${show?`<div class="gt-cap">${show.stuck?'优先订正':show.n?'接着练':'建议先看'}　/　第 ${id} 题</div><h2>${gapBank[id].focus}</h2><p>${gapSpeakStatus(show)}</p><div class="row">${gapLink(id,show.stuck?'回到这一步':show.n?'继续练习':'试一组 · 4 小题')}${go(scTo(id),ico('play')+'动画课堂','flat')}${go('paper/'+id,'看原题','flat')}</div>`:`<h2>12 组练习都已完成</h2><p>隔几天再独立做一道新题，看看还能不能讲清楚。</p>${go('learn','查看复测安排','primary')}`}</div>
  <div class="gt-metrics">${[[n,'完成整组'],[wait.length,'有待订正'],[ind,'两道新题均首答正确']].map(([v,l])=>`<div><strong>${v}<small> / 12</small></strong><span>${l}</span></div>`).join('')}<p>只统计下面 12 组基础练习。首答正确要求本小题未用辅助。<br>原卷不估分，隔周复测单独记录。</p></div></div>
  <div class="gt-hline"><h2>逐题检查</h2><span>每格代表一道练习，点击可直接进入</span><div class="gt-legend"><i class="first"></i>首答正确<i class="fixed"></i>提示或订正<i class="error"></i>待订正<i></i>待练</div></div>
@@ -4539,8 +4540,8 @@ function drawGapHub(){
 }
 function gapReport(){
  const queue=gapQueue(),seen=core.map(gapSummary).filter(s=>s.n),wait=seen.filter(s=>s.stuck),next=queue[0],weak=gapNeed();
- return `<section class="dc-digest gt-report"><div class="spread"><h2>查缺补漏 · 换题表现</h2>${go('gaps','查看全部 '+ico('next'),'flat')}</div>
- <p class="sub">${seen.length?'已练 '+seen.length+' 组，'+wait.length+' 组待订正，'+seen.filter(s=>s.transfer===2).length+' 组的两道换题都在未用辅助时首答正确。':'先看孩子怎样判断错例，再看换一道题能否自己做对。圈题表示复习重点，结合练习记录分析原因。'}</p>
+ return `<section class="dc-digest gt-report"><div class="spread"><h2>查缺补漏 · 换题表现</h2>${practiceExam.launch()}${go('gaps','查看全部 '+ico('next'),'flat')}</div>
+  ${practiceExam.reportLine()}<p class="sub">${seen.length?'已练 '+seen.length+' 组，'+wait.length+' 组待订正，'+seen.filter(s=>s.transfer===2).length+' 组的两道换题都在未用辅助时首答正确。':'先看孩子怎样判断错例，再看换一道题能否自己做对。圈题表示复习重点，结合练习记录分析原因。'}</p>
  ${seen.sort((a,b)=>a.rank-b.rank).map(s=>`<details><summary><b>第 ${s.i} 题　${gapBank[s.i].focus}</b><span>${s.reason}</span></summary>${gapReview(s)}${parentGapPrompt(s)}${gapLink(s.i,'回到练习','flat')}</details>`).join('')}
  <div class="row wrap">${next?gapLink(next.i,'先练第 '+next.i+' 题'):go('learn','看复测','primary')}${weak.length?gapPrintBtn('weak','打印待巩固题'):''}</div></section>`
 }
@@ -5950,6 +5951,10 @@ function filmLibrary(key){
 let pageNo=0;
 function render(){
  paperReader.close();
+ if(location.hash==='#exam'||location.hash==='#exam/sample'){
+  const sample=location.hash==='#exam/sample';
+  history.replaceState(null,'','#paper');render();practiceExam.open(sample);return
+ }
  stopBasicFilm();stopScene();stopGapVoice();if(onDesk()&&deskFull)expandDesk(false);stop();const [r,f,id]=(location.hash.slice(1)||'paper').split('/');pick=-1;inGate=false;step=0;pageNo=marked.includes(+f)?+f: r==='story'&&marked.includes(state.dec26?.cursor)?state.dec26.cursor:17;
  routeNow=routes.some(v=>v[0]===r)?r:r==='scope'?'plan':['overview','gap','gaps','story'].includes(r)?'paper':'learn';
  document.querySelector('nav').innerHTML=routes.map(([dest,k,title])=>`<a href="#${dest}" ${dest===routeNow?'aria-current="page"':''}>${ico(k)}${title}</a>`).join('');

@@ -1201,3 +1201,38 @@ math.zx-math mo { margin:0; padding:0; }
 }
 .bc-art .zx-svg text {font-family:"Cambria Math",Cambria,"Times New Roman","Microsoft YaHei",serif;}
 @media print { .zx-preview{display:none!important} math.zx-math {break-inside:avoid;} }
+
+/* Read-along follows the printed question. Highlighting must never move the text. */
+#dcCenter .dc-head {container:question-head / inline-size;}
+#rdBar {display:flex;align-items:center;gap:3px;position:relative;margin-right:.35em;}
+#rdBar button {display:inline-flex;align-items:center;justify-content:center;gap:.4em;
+  font-size:clamp(13px,1vw,18px);line-height:1.3;color:#066853;height:clamp(30px,3.9vh,39px);
+  border:1px solid #cce2d9;border-radius:8px;white-space:nowrap;background:#f1f8f3;font-weight:600;cursor:pointer;}
+#rdBar button[hidden],.rd-notice:empty,.rd-tip {display:none;}
+@container question-head (width > 600px) {
+ #rdBar.rd-running .rd-tip {display:inline;color:#49695f;font-size:clamp(12px,.85vw,16px);margin-right:.6em;}
+}
+#rdBar .rd-toggle {padding-inline:.7em;overflow:hidden;position:relative;}
+#rdBar .rd-again {width:2.25em;padding:0;background:white;}
+#rdBar button:hover,#rdBar button:focus-visible {border-color:#007860;background:#e2f3eb;}
+#rdBar button:focus-visible {outline:2px solid #007860;outline-offset:2px;}
+#rdBar .ico {display:block;width:1.2em;height:1.2em;}
+#rdBar.rd-running .rd-toggle {background:#006958;color:#fff;border-color:#006958;}
+#rdBar.rd-running .rd-toggle::after {content:"";position:absolute;inset:auto auto 0 0;width:var(--rd-pos,0%);height:3px;background:#ffc572;}
+.rd-notice {position:absolute;z-index:5;top:calc(100% + 3px);right:0;white-space:nowrap;padding:.4em .65em;color:#823305;background:#fff7ea;border:1px solid #ffd595;border-radius:6px;font-size:13px;}
+#dcWorkspace.rd-follow [data-rd] {cursor:pointer;box-decoration-break:clone;-webkit-box-decoration-break:clone;border-radius:.16em;}
+#dcWorkspace.rd-follow [data-rd]:hover {background-color:#e3f3ed;}
+#dcWorkspace.rd-follow .rd-lit[data-rd] {color:#183d37;background-color:#ffe6a2;box-shadow:0 0 0 .085em #ffe6a2;}
+#dcWorkspace.rd-follow .rp-math .rd-lit :is(.rp-frac,.rp-abs,.rp-bracket) {background-color:#ffe6a2;}
+#dcWorkspace.rd-follow .rp-math .rd-lit:has(.rp-frac) {padding-block:.48em;}
+#dcWorkspace.rd-follow .rp-table .rd-lit {box-shadow:inset 0 -2px #b65e0b;}
+@container question-head (width < 528px) {
+ #rdBar {margin-right:0;}
+ #rdBar .rd-toggle {padding-inline:.46em;}
+ #paperdesk .dc-head:has(#rdBar) :is(.dc-prevnext,.dc-tit) {gap:5px;}
+ #paperdesk .dc-head:has(#rdBar) .dc-tit h2 {font-size:17px;}
+}
+@container question-head (width < 465px) {
+ #paperdesk .dc-head:has(#rdBar) .dc-tit .tag {display:none;}
+}
+@media print { #rdBar {display:none!important;} }

@@ -230,7 +230,40 @@ const sheetMath=(()=>{
   const left=x-(anchor==='middle'?.5:anchor==='end'?1:0)*width*scale;
   return `<g class="zx-svg" transform="translate(${left} ${center?y:y-z*.34}) scale(${scale})" fill="${color}" color="${color}" font-weight="${weight}" aria-label="${safe(description)}">${art}</g>`
  }
- return {set,put,html,typeset,svg,notation,keyboard,normalize,needs};
+ // Share one exact parse among grading, lowest-terms checks, and the on-screen preview.
+ // Normalize only keyboard symbols. A superscript such as ² must not become an extra digit.
+ function inputNumber(raw){
+  const invalid=(error='请填写数字或分数，省略单位和计算过程。')=>({error});
+  if(typeof raw!=='string'||!raw.length||raw.length>160)return invalid();
+  const text=keyboard(raw).trim().replace(/[−﹣－]/g,'-').replace(/[﹢＋]/g,'+').replace(/．/g,'.');
+  const sign=text[0]==='-'?-1n:1n;
+  const prefix=sign<0?'−':text[0]==='+'?'+':'';
+  const unsigned=text.replace(/^[+-]\s*/,'');
+  const f=/^(?:(\d+)(?:\s*又\s*|\s+))?(\d+)\s*\/\s*(\d+)$/.exec(unsigned);
+  if(f){
+   const d=BigInt(f[3]),n=BigInt(f[2]),mixed=f[1]!==undefined;
+   if(!d)return invalid('分母不能是 0。再看看，整体要平均分成几份？');
+   if(mixed&&n>=d)return invalid('带分数的分数部分要小于 1。先把够一个整体的部分提到整数里。');
+   let a=n,b=d;
+   while(b)[a,b]=[b,a%b];
+   const whole=BigInt(f[1]||'0');
+   const display=prefix+(mixed?whole+'又':'')+n+'/'+d;
+   return {top:sign*(whole*d+n),bottom:d,display,lowest:a===1n&&d>1n,common:a};
+  }
+  if(/\/\s*[+-]/.test(unsigned))return invalid('请把分母写成正数。分数的正负号写在整个分数前面。');
+  if(!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(unsigned)){
+   if(unsigned.includes('/'))return invalid('分子和分母都要写成整数。输入带分数时，在整数后留一个空格。');
+   return invalid()
+  }
+  const [unit,tail='']=unsigned.split('.');
+  return {top:sign*BigInt(unit+tail),bottom:10n**BigInt(tail.length),display:prefix+unsigned,lowest:!/[1-9]/.test(tail)}
+ }
+ function reduceTip(parsed){
+  if(parsed.common>1n)return '数值正确。分子、分母还能同时除以 '+parsed.common+'，请再约分。';
+  return '数值正确。请写成整数或最简分数，带分数也可以。'
+ }
+ const answer=v=>inputNumber(v).display??v;
+ return {set,put,html,typeset,svg,notation,keyboard,normalize,needs,inputNumber,answer,reduceTip};
 })();
 
 
@@ -242,8 +275,9 @@ const sheetMath=(()=>{
  function refresh(el){
   if(!el?.isConnected||el!==document.activeElement||!el.matches('input:not([type]),input[type=text]')||
     !el.closest('#dcForm,#basicForm,.gt-body,#hpQuiz,.sc-card,#solve,#amend,.fields')||!el.getClientRects().length)return hide();
-  const text=sheetMath.normalize(el.value.trim()).replace(/\s*\/\s*/g,'/').replace(/\*/g,'×');
-  if(text.length>60||!(/^[+−]?(\d+(?:又| +))?\d+\/[1-9]\d*$/.test(text)||
+  const parsed=sheetMath.inputNumber(el.value);
+  const text=parsed.display??sheetMath.normalize(el.value.trim()).replace(/\*/g,'×');
+  if(text.length>60||parsed.error&&text.includes('/')||!(/^[+−]?(\d+(?:又| +))?\d+\/[1-9]\d*$/.test(text)||
    /^[−+]?\d+(?:\.\d+)?$/.test(text)&&text.includes('−')||
    /[xyabcmn]/.test(text)&&/^[xyabcmn()−+\d× ]+$/.test(text)))return hide();
   field=el;

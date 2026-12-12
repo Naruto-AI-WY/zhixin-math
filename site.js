@@ -999,6 +999,7 @@ function activeBtn(){
 }
 function stop(clear=true){pass++;cancelAnimationFrame(frame);if(player)player.pause();if(preAudio){preAudio.pause();preAudio=null}playing=false;if(clear)player=null;activeBtn()}
 function shortVoice(k){
+ paperReader.pause();
  if(preAudio)preAudio.pause();if(muted)return;
  preAudio=new Audio(voices[k]);preAudio.playbackRate=deskSpeed;preAudio.play().catch(()=>{})
 }
@@ -1034,6 +1035,7 @@ function check(v){
  $('checknote').scrollIntoView({block:'nearest'})
 }
 function speak(){
+ paperReader.pause();
  if(playing){stop(false);return}
  if(inGate){jump(step+1,true);return}
  if(!player||player.ended){
@@ -1558,6 +1560,7 @@ function smallLesson(i){
 function smallDraw(i){delete $('play').dataset.fee;$('avmsg').textContent='';let [a,b,c]=shortScenes(i)[step];$('frameTitle').textContent=a;sheetMath.put($('eq'),b);sheetMath.put($('caption'),c,true);$('graph').innerHTML=board(i,stepOrder(i,step),1);controls();track.forEach((_,j)=>$('side'+j).classList.toggle('current',j===step))}
 function smallStep(i,k,run=playing){stop();step=Math.max(0,Math.min(k,3));smallDraw(i);activeBtn();if(run)smallPlay(i)}
 function smallPlay(i){
+ paperReader.pause();
  if(i===25&&$('play').dataset.fee){step=1;smallDraw(i)}
  if(playing){stop(false);return}
  if(player?.ended){step=0;smallDraw(i);player=null}
@@ -1799,10 +1802,8 @@ function cardFor(id,seed,fee=false){
  return {q,fields:change?['收到还书后','最后']:['周二（元）','周三（元）'],answers:[String(s),String(r)],tip:change?'从原有本数开始，借出时减少，收到还书时增加。':'从上周五开始，先只算周一和周二的变化。',why:change?`借出要减，收到还书要加。${a} − ${b} + ${c} = ${s}（本），再借出 ${d} 本，剩下 ${r} 本。`:`先算到周二，${a} + ${b} − ${c} = ${s}（元）。再加上周三的 ${d} 元，得到 ${r} 元。`}
 }
 function num(s){
- const v=sheetMath.keyboard(s).normalize('NFKC').trim().replace(/[−﹣]/g,'-').replaceAll('⁄','/').replace(/\s*\/\s*/g,'/');
- let m=v.match(/^([+-]?)(?:(\d+)(?:又|\s+))?(\d+)\/(\d+)$/);
- if(m&& +m[4])return (m[1]==='-'?-1:1)*(+(m[2]||0)+ +m[3]/ +m[4]);
- return /^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(v)?Number(v):NaN
+ const v=sheetMath.inputNumber(s);
+ return v.error?NaN:Number(v.top)/Number(v.bottom)
 }
 function controlsFor(c,key='v'){
  if(c.choices)return `<div class="choices">${c.choices.map((x,k)=>`<label class="ans"><input type="radio" name="${key}0" required value="${esc(x)}"><b>${'ABCD'[k]}</b>${esc(x)}</label>`).join('')}</div>`;
@@ -1812,14 +1813,10 @@ function markAnswer(form,c,key='v'){
  let data=new FormData(form),values=c.fields.map((_,j)=>String(data.get(key+j)||'').trim());
  if(!c.choices){
   for(let [j,x] of values.entries()){
-   const invalid=!exactNumber(x,x),same=exactNumber(x,c.answers[j]);
-   let reduced=true;
-   if(same&&c.q.includes('最简分数')){
-    let d=c.answers[j].split('/')[1]||'1',z=x.normalize('NFKC').replace(/[⁄]/g,'/').split('/');
-    reduced=d==='1'?z.length===1&&Number.isInteger(num(x)):z.length===2&&Number(z[1])===Number(d)
-   }
-   if(invalid||!reduced){
-    let input=form.elements[key+j];input.setCustomValidity(invalid?'请填写数字或分数，分母不能为零。':'数值对了，请按照题目要求化成最简分数。');input.reportValidity();input.oninput=()=>input.setCustomValidity('');return null
+   const parsed=sheetMath.inputNumber(x);
+   const reduce=!parsed.error&&!parsed.lowest&&c.q.includes('最简分数')&&exactNumber(x,c.answers[j]);
+   if(parsed.error||reduce){
+    let input=form.elements[key+j];input.setCustomValidity(parsed.error||sheetMath.reduceTip(parsed));input.reportValidity();input.oninput=()=>input.setCustomValidity('');return null
    }
   }
  }
@@ -2284,7 +2281,9 @@ function archive(f, id) {
   });
 }
 
-function originalPrint(i){
+function originalPrint(i,readable=false){
+  const cue=(j,value)=>readable?`<span data-rd="${j}">${value}</span>`:value;
+  const optionStart=({1:1,3:2,4:1,6:3})[i];
   const m=x=>`<span class="rp-math">${x}</span>`;
   const v=x=>`<i class="rp-var">${x}</i>`;
   const f=(a,b)=>`<span class="rp-frac"><span class="rp-top">${a}</span><span class="rp-bot">${b}</span></span>`;
@@ -2295,7 +2294,7 @@ function originalPrint(i){
   const blank=(len=4)=>`<span class="rp-blank" style="width:${len}em" aria-label="填空"></span>`;
   const p=x=>`<div class="rp-line">${x}</div>`;
   const flag=x=>`<div class="rp-check">待核 · ${x}</div>`;
-  const opt=(items,list=false)=>`<div class="rp-opts${list?' rp-list':''}">${items.map((x,k)=>`<div class="rp-opt"><span class="rp-key">${'ABCD'[k]}.</span><span class="rp-value">${list?x:m(x)}</span></div>`).join('')}</div>`;
+  const opt=(items,list=false)=>`<div class="rp-opts${list?' rp-list':''}">${items.map((x,k)=>`<div class="rp-opt"${readable&&optionStart?` data-rd="${optionStart+k}"`:'' }><span class="rp-key">${'ABCD'[k]}.</span><span class="rp-value">${list?x:m(x)}</span></div>`).join('')}</div>`;
   const sub=(k,x)=>`<div class="rp-sub"><span class="rp-seq">（${k}）</span><span class="rp-value">${x}</span></div>`;
   const calc=x=>p('计算')+`<div class="rp-eq">${m(x)}</div>`;
   const svg=(name,w,h,label,g)=>`<svg class="rp-fig rp-${name}" viewBox="0 0 ${w} ${h}" role="img" aria-label="${label}" xmlns="http://www.w3.org/2000/svg">${g}</svg>`;
@@ -2335,41 +2334,41 @@ function originalPrint(i){
     return svg('axis',554,69,'从负六到六的数轴，C 点为原点',g);
   }
   function table(){
-    return '<table class="rp-table" aria-label="本周每日每股涨跌，单位为元">'+[['星期','一','二','三','四','五'],['每股涨跌','+4','−2','+4.5','−2.5','−3']].map((row,j)=>'<tr class="rp-row">'+row.map((z,k)=>j&&k?'<td class="rp-td">'+z+'</td>':'<th class="rp-th" scope="'+(j?'row':'col')+'">'+z+'</th>').join('')+'</tr>').join('')+'</table>';
+    return '<table class="rp-table" aria-label="本周每日每股涨跌，单位为元">'+[['星期','一','二','三','四','五'],['每股涨跌','+4','−2','+4.5','−2.5','−3']].map((row,j)=>'<tr class="rp-row">'+row.map((z,k)=>j&&k?`<td class="rp-td"${readable?` data-rd="${k}"`:''}>${z}</td>`:'<th class="rp-th" scope="'+(j?'row':'col')+'">'+z+'</th>').join('')+'</tr>').join('')+'</table>';
   }
   const [a,b,c,d,x,y,n,r]=[...'abcdxynm'].map(v);
   const half=f(1,2),third=f(1,3),choice='（　　）';
   let q='';
   switch(Number(i)){
-    case 1:q=p('下列各式中，不属于代数式的是'+choice)+opt(['3',x+'('+x+' + 1)',r+' + '+n+' = '+n+' + '+r,half+y]);break;
-    case 2:q=p('在 '+['3'+f(1,6),'−|−7|','−0.1','−'+par('−'+f(22,7)),'−100','0','0.<span class="rp-dot">2</span>1<span class="rp-dot">3</span>','3.14'].map(m).join('、')+' 中，非负数的个数是'+choice)+opt(['4 个','5 个','6 个','7 个']);break;
-    case 3:q=p('如果 '+m('□ × (−2) = 1')+'，则“□”内应填的实数是'+choice)+opt([half,'2','−2','−'+half]);break;
-    case 4:q=p('下列各式符合代数式书写规范的是'+choice)+opt(['18 × '+b,'1'+f(1,4)+x,'−'+f(b,pow(a,2)),r+' <span class="rp-unclear">?</span> 2'+n])+flag('D 项中两个字母项之间的运算符在照片中不清晰。');break;
-    case 5:q=p('13 世纪数学家斐波那契的《计算书》中有这样一个问题：“在罗马有 7 位老妇人，每人赶着 7 头毛驴，每头驴驮着 7 只口袋，每只口袋里装着 7 个面包，每个面包附有 7 把餐刀，每把餐刀有 7 只刀鞘”，则刀鞘数为'+choice)+opt(['42','49',pow(7,6),pow(7,7)]);break;
-    case 6:q=p(m(r)+' 个学生按每 6 人一组分成若干组，其中有一组少 2 人，则共有'+choice)+opt([f(r+' + 2',6),f(r+' − 2',6),f(r,6)+' + 2',f(r,6)+' − 2'].map(z=>z+' 组'));break;
-    case 7:q=p('在数轴上，到原点的距离等于 5 个单位长度的点所表示的数是'+blank()+'。');break;
-    case 8:q=p('甲数 '+m('= 2 × 2 × 3')+'，乙数 '+m('= 2 × 3 × 3')+'，甲数和乙数的最大公因数是'+blank()+'。');break;
-    case 9:q=p(m('−2')+' 的相反数是'+blank()+'，'+m('1'+f(2,3))+' 的倒数是'+blank()+'。');break;
-    case 10:q=p('用最简分数表示　2 小时 25 分 = '+blank(5)+' 小时。');break;
-    case 11:q=p('如果把盈利 50 元记作 +50 元，那么亏损 20 元记作'+blank()+'元。');break;
-    case 12:q=p('计算')+'<div class="rp-ops">'+['−'+third+' + '+half,'−'+pow('(−1)',2),pow('0.125',8)+' × '+pow('(−8)',8)].map(z=>m(z+' = '+blank(2))).join('')+'</div>';break;
-    case 13:q=p('已知 '+a+'、'+b+' 互为相反数，'+c+'、'+d+' 互为倒数，则 '+m(pow('('+a+' + '+b+')',2)+' + '+c+d+' = '+blank())+'。');break;
-    case 14:q=p('一个两位数，十位上的数字是 5，个位上的数字是 '+a+'，则这个两位数是'+blank(5)+'。');break;
-    case 15:q=p('若 '+m('|'+x+' − 1| + |'+y+' + 3| = 0')+'，则 '+m(y+' − '+x+' − '+half)+' 的值是'+blank()+'。');break;
-    case 16:q=p('比较大小　'+m('−4'+f(2,3)+blank(2)+'−'+abs('−4'+f(3,4)))+'。（填“＞”“＜”或“＝”）');break;
-    case 17:q=p('如图，摆一个正方形要用 4 根小棒，摆两个正方形要用 7 根小棒。按此规律，摆 8 个正方形要用'+blank(3)+'根小棒，摆 '+n+'（'+n+' 是正整数）个正方形需要'+blank(4)+'根小棒。')+sticks();break;
-    case 18:q=p('我们规定任意两点 '+v('M')+'、'+v('N')+' 之间的距离记作 '+m('|'+v('MN')+'|')+'。已知点 '+v('A')+' 在数轴上，对应的数是 −4，点 '+v('B')+' 在数轴上对应的数是 1。如果点 '+v('Q')+' 在数轴上，而且满足 '+m('|'+v('QA')+'| + |'+v('QB')+'| = 5')+'，请用不等式表示所有符合条件的点 '+v('Q')+' 所对应数 '+x+' 的范围'+blank(6)+'。');break;
-    case 19:q=calc('−3.19 + 2'+f(19,21)+' + (−6.81) − '+par('−2'+f(2,21)));break;
-    case 20:q=calc('24 ÷ '+par('−'+third)+' − '+pow(3,2)+' × '+pow('(−2)',3));break;
-    case 21:q=calc(par('−'+f(11,12)+' + '+f(3,4))+' × (−'+pow(4,2)+') + '+par('2'+third)+' ÷ '+par('−3'+half));break;
-    case 22:q=calc('(−48) × '+par(f(5,6)+' − 1 + '+f(7,12)+' − '+f(1,8)));break;
-    case 23:q=p('先化简，再求值')+'<div class="rp-eq">'+m('(3'+a+' − 2'+b+' − '+c+') − [6'+b+' − 4'+c+' − 2('+a+' + '+b+')] − '+a)+'</div>'+p('其中 '+m(a+' = −'+half)+'，'+m(b+' = −1')+'，'+m(c+' = 2')+'。');break;
-    case 24:q='<div class="rp-layout"><div class="rp-words">'+p('如图所示是一个长方形。')+sub(1,'根据图中尺寸大小，用含 '+x+' 的代数式表示阴影部分的面积 '+v('S')+'。')+sub(2,'若 '+m(x+' = 2')+'，求 '+v('S')+' 的值。')+'</div>'+area()+'</div>';break;
-    case 25:q=p('股民小李上星期五记录某公司股票收盘价为每股 20 元。下表为本周内每日该股票的涨跌情况。（单位为元，股市星期一至星期五开市，星期六、星期日休息。）')+table()+sub(1,'星期四收盘时，每股是多少元？')+sub(2,'已知小李买进股票时付了总交易额 1‰ 的手续费，卖出时还要付成交额 1‰（1‰ 读作千分之一）的手续费。如果小李以上周五的收盘价买入 1000 股，并以本周五收盘价全部卖出股票，他赚了或赔了多少钱？')+p('（温馨提示　股市有风险，入市需谨慎。）');break;
-    case 26:q=p('某快递员骑摩托车从快递公司 '+v('C')+' 点出发，在一条东西向的街道上来回送包裹。先向东骑行 1 km 到达 '+v('D')+' 点，继续向东骑行 4 km 到达 '+v('B')+' 点，然后向西骑行 10 km 到达 '+v('A')+' 点，最后回到 '+v('C')+' 点。')+axis()+sub(1,'以 '+v('C')+' 点为原点，规定向东为正方向，请在数轴上表示出 '+v('A')+'、'+v('B')+'、'+v('D')+' 点的位置（用一个单位长度表示 1 km）。（3 分）')+sub(2,v('A')+' 点在出发点 '+v('C')+' 以'+blank(2)+'，'+blank(3)+'公里处。（2 分）')+sub(3,'如果摩托车每千米耗油 0.04 升，出发前摩托车油箱有 1 升汽油，快递员能否回到出发点？（4 分）');break;
+    case 1:q=p(cue(0,'下列各式中，不属于代数式的是'+choice))+opt(['3',x+'('+x+' + 1)',r+' + '+n+' = '+n+' + '+r,half+y]);break;
+    case 2:q=p('在 '+['3'+f(1,6),'−|−7|','−0.1','−'+par('−'+f(22,7)),'−100','0','0.<span class="rp-dot">2</span>1<span class="rp-dot">3</span>','3.14'].map((z,j)=>cue(j+1,m(z))).join('、')+' 中，'+cue(0,'非负数的个数是'+choice))+opt(['4 个','5 个','6 个','7 个']);break;
+    case 3:q=p(cue(0,'如果 '+m('□ × (−2) = 1'))+'，'+cue(1,'则“□”内应填的实数是'+choice))+opt([half,'2','−2','−'+half]);break;
+    case 4:q=p(cue(0,'下列各式符合代数式书写规范的是'+choice))+opt(['18 × '+b,'1'+f(1,4)+x,'−'+f(b,pow(a,2)),r+' <span class="rp-unclear">?</span> 2'+n])+flag('D 项中两个字母项之间的运算符在照片中不清晰。');break;
+    case 5:q=p('13 世纪数学家斐波那契的《计算书》中有这样一个问题：“'+cue(0,'在罗马有 7 位老妇人')+'，'+cue(1,'每人赶着 7 头毛驴')+'，'+cue(2,'每头驴驮着 7 只口袋')+'，'+cue(3,'每只口袋里装着 7 个面包')+'，'+cue(4,'每个面包附有 7 把餐刀')+'，'+cue(5,'每把餐刀有 7 只刀鞘')+'”，'+cue(6,'则刀鞘数为'+choice))+opt(['42','49',pow(7,6),pow(7,7)]);break;
+    case 6:q=p(cue(0,m(r)+' 个学生按每 6 人一组分成若干组')+'，'+cue(1,'其中有一组少 2 人')+'，'+cue(2,'则共有'+choice))+opt([f(r+' + 2',6),f(r+' − 2',6),f(r,6)+' + 2',f(r,6)+' − 2'].map(z=>z+' 组'));break;
+    case 7:q=p(cue(0,'在数轴上')+'，'+cue(1,'到原点的距离等于 5 个单位长度的点')+cue(2,'所表示的数是'+blank())+'。');break;
+    case 8:q=p(cue(0,'甲数 '+m('= 2 × 2 × 3'))+'，'+cue(1,'乙数 '+m('= 2 × 3 × 3'))+'，'+cue(2,'甲数和乙数的最大公因数是'+blank())+'。');break;
+    case 9:q=p(cue(0,m('−2')+' 的相反数是'+blank())+'，'+cue(1,m('1'+f(2,3))+' 的倒数是'+blank())+'。');break;
+    case 10:q=p(cue(0,'用最简分数表示')+'　'+cue(1,'2 小时 25 分')+' '+cue(2,'= '+blank(5)+' 小时')+'。');break;
+    case 11:q=p(cue(0,'如果把盈利 50 元记作 +50 元')+'，'+cue(1,'那么亏损 20 元记作'+blank()+'元')+'。');break;
+    case 12:q=p('计算')+'<div class="rp-ops">'+['−'+third+' + '+half,'−'+pow('(−1)',2),pow('0.125',8)+' × '+pow('(−8)',8)].map((z,j)=>m(cue(j,z)+' = '+blank(2))).join('')+'</div>';break;
+    case 13:q=p('已知 '+cue(0,a+'、'+b+' 互为相反数')+'，'+cue(1,c+'、'+d+' 互为倒数')+'，则 '+m(cue(2,pow('('+a+' + '+b+')',2))+' '+cue(3,'+ '+c+d)+' = '+blank())+'。');break;
+    case 14:q=p(cue(0,'一个两位数，十位上的数字是 5')+'，'+cue(1,'个位上的数字是 '+a)+'，'+cue(2,'则这个两位数是'+blank(5))+'。');break;
+    case 15:q=p('若 '+m(cue(0,'|'+x+' − 1|')+' '+cue(1,'+ |'+y+' + 3|')+' '+cue(2,'= 0'))+'，则 '+m(cue(3,y+' − '+x)+' '+cue(4,'− '+half))+' 的值是'+blank()+'。');break;
+    case 16:q=p(cue(0,'比较大小')+'　'+m(cue(1,'−4'+f(2,3))+cue(3,blank(2))+cue(2,'−'+abs('−4'+f(3,4))))+'。'+cue(3,'（填“＞”“＜”或“＝”）'));break;
+    case 17:q=p('如图，'+cue(0,'摆一个正方形要用 4 根小棒')+'，'+cue(1,'摆两个正方形要用 7 根小棒')+'。'+cue(2,'按此规律，摆 8 个正方形要用'+blank(3)+'根小棒')+'，'+cue(3,'摆 '+n+'（'+n+' 是正整数）个正方形需要'+blank(4)+'根小棒')+'。')+sticks();break;
+    case 18:q=p(cue(0,'我们规定任意两点 '+v('M')+'、'+v('N')+' 之间的距离记作 '+m('|'+v('MN')+'|'))+'。'+cue(1,'已知点 '+v('A')+' 在数轴上，对应的数是 −4')+'，'+cue(2,'点 '+v('B')+' 在数轴上对应的数是 1')+'。'+cue(3,'如果点 '+v('Q')+' 在数轴上，而且满足 '+m('|'+v('QA')+'| + |'+v('QB')+'| = 5'))+'，'+cue(4,'请用不等式表示所有符合条件的点 '+v('Q')+' 所对应数 '+x+' 的范围'+blank(6))+'。');break;
+    case 19:q=calc(cue(0,'−3.19')+' '+cue(1,'+ 2'+f(19,21))+' '+cue(2,'+ (−6.81)')+' '+cue(3,'− '+par('−2'+f(2,21))));break;
+    case 20:q=calc(cue(0,'24 ÷ '+par('−'+third))+' '+cue(1,'−')+' '+cue(2,pow(3,2))+' '+cue(3,'× '+pow('(−2)',3)));break;
+    case 21:q=calc(cue(0,par('−'+f(11,12)+' + '+f(3,4)))+' '+cue(1,'× (−'+pow(4,2)+')')+' '+cue(2,'+')+' '+cue(3,par('2'+third))+' '+cue(4,'÷ '+par('−3'+half)));break;
+    case 22:q=calc(cue(0,'(−48) × ')+'<span class="rp-bracket">(</span>'+cue(1,f(5,6)+' − 1')+' '+cue(2,'+ '+f(7,12))+' '+cue(3,'− '+f(1,8))+'<span class="rp-bracket">)</span>');break;
+    case 23:q=p(cue(0,'先化简，再求值'))+'<div class="rp-eq">'+m(cue(1,'(3'+a+' − 2'+b+' − '+c+')')+' '+cue(2,'− [')+cue(3,'6'+b+' − 4'+c+' − 2('+a+' + '+b+')]')+' '+cue(4,'− '+a))+'</div>'+p('其中 '+cue(5,m(a+' = −'+half))+'，'+cue(6,m(b+' = −1'))+'，'+cue(7,m(c+' = 2'))+'。');break;
+    case 24:q='<div class="rp-layout"><div class="rp-words">'+p(cue(0,'如图所示是一个长方形。'))+sub(1,cue(1,'根据图中尺寸大小，用含 '+x+' 的代数式表示阴影部分的面积 '+v('S')+'。'))+sub(2,cue(2,'若 '+m(x+' = 2')+'，求 '+v('S')+' 的值。'))+'</div>'+area()+'</div>';break;
+    case 25:q=p(cue(0,'股民小李上星期五记录某公司股票收盘价为每股 20 元。')+'下表为本周内每日该股票的涨跌情况。（单位为元，股市星期一至星期五开市，星期六、星期日休息。）')+table()+sub(1,'星期四收盘时，每股是多少元？')+sub(2,'已知小李买进股票时付了总交易额 1‰ 的手续费，卖出时还要付成交额 1‰（1‰ 读作千分之一）的手续费。如果小李以上周五的收盘价买入 1000 股，并以本周五收盘价全部卖出股票，他赚了或赔了多少钱？')+p('（温馨提示　股市有风险，入市需谨慎。）');break;
+    case 26:q=p(cue(0,'某快递员骑摩托车从快递公司 '+v('C')+' 点出发，在一条东西向的街道上来回送包裹。')+cue(1,'先向东骑行 1 km 到达 '+v('D')+' 点')+'，'+cue(2,'继续向东骑行 4 km 到达 '+v('B')+' 点')+'，'+cue(3,'然后向西骑行 10 km 到达 '+v('A')+' 点')+'，'+cue(4,'最后回到 '+v('C')+' 点')+'。')+axis()+sub(1,'以 '+v('C')+' 点为原点，规定向东为正方向，请在数轴上表示出 '+v('A')+'、'+v('B')+'、'+v('D')+' 点的位置（用一个单位长度表示 1 km）。（3 分）')+sub(2,v('A')+' 点在出发点 '+v('C')+' 以'+blank(2)+'，'+blank(3)+'公里处。（2 分）')+sub(3,'如果摩托车每千米耗油 0.04 升，出发前摩托车油箱有 1 升汽油，快递员能否回到出发点？（4 分）');break;
     case 27:{
       const two=m('2 ÷ 2 ÷ 2'),neg=m('(−3) ÷ (−3) ÷ (−3) ÷ (−3)');
-      q=p('规定　求若干个相同的有理数（均不等于 0）的除法运算叫做除方。'+two+'，'+neg+' 等，类比有理数的乘方，我们把 '+two+' 记作 '+m(circ(2,3))+'，读作“2 的圈 3 次方”，'+neg+' 记作 '+m(circ('(−3)',4))+'，读作“(−3) 的圈 4 次方”。一般地，把 '+n+' 个 '+a+' 相除记作 '+m(circ(a,n))+'，读作“'+a+' 的圈 '+n+' 次方”。')+
+      q=p(cue(0,'规定')+'　'+cue(1,'求若干个相同的有理数（均不等于 0）的除法运算叫做除方。')+two+'，'+neg+' 等，类比有理数的乘方，我们把 '+cue(2,two+' 记作 '+m(circ(2,3))+'，读作“2 的圈 3 次方”')+'，'+neg+' 记作 '+m(circ('(−3)',4))+'，读作“(−3) 的圈 4 次方”。一般地，把 '+n+' 个 '+a+' 相除记作 '+m(circ(a,n))+'，读作“'+a+' 的圈 '+n+' 次方”。')+
       sub(1,'直接写出计算结果　'+m(circ(2)+' = '+blank(3))+'，'+m(circ('(−3)')+' = '+blank(3))+'。（4 分）')+
       sub(2,'关于除方，下列说法错误的是'+blank(3)+'。（2 分）')+
       opt(['任何非零数的圈 2 次方都等于 1','对于任何正整数 '+n+'，1 的圈 '+n+' 次方都等于 1',m(circ(3,4)+' = '+circ(4)),'负数的圈奇数次方结果是负数，负数的圈偶数次方结果是正数'],true)+
@@ -2513,22 +2512,8 @@ function drillNormalize(value) {
 }
 
 function exactNumber(a,b) {
-  function rational(input) {
-    const t = drillNormalize(input);
-    const sign = t.startsWith('-') ? -1n : 1n;
-    const s = t.replace(/^[+-]\s*/, '');
-    const f = /^(?:(\d+)(?:\s*又\s*|\s+))?(\d+)\s*\/\s*(\d+)$/.exec(s);
-    if (f) {
-      const d = BigInt(f[3]), n = BigInt(f[2]);
-      if (d === 0n || (f[1] !== undefined && n >= d)) return null;
-      return [sign * (BigInt(f[1] || '0') * d + n), d];
-    }
-    if (!/^(?:\d+(?:\.\d*)?|\.\d+)$/.test(s)) return null;
-    const [integer, tail=''] = s.split('.');
-    return [sign * BigInt(integer + tail), 10n ** BigInt(tail.length)];
-  }
-  const x = rational(a), y = rational(b);
-  return !!x && !!y && x[0]*y[1] === y[0]*x[1];
+  const x=sheetMath.inputNumber(a),y=sheetMath.inputNumber(b);
+  return !x.error&&!y.error&&x.top*y.bottom===y.top*x.bottom
 }
 
 function linearMatch(value,expected) {
@@ -3417,6 +3402,7 @@ function stopBasicFilm(restore=false){
  if(restore&&$('basicPane'))$('basicPane').querySelector('[data-bc-open]')?.focus({preventScroll:true})
 }
 function playBasicFilm(run=true){
+ paperReader.pause();
  const pane=$('basicPane');if(!pane)return;
  stopBasicFilm();if(playing||preAudio)stop(false);
  const id=basicKey(pageNo,subPart),story=bcStories[id],[duration,beats]=bcAudio[id],step=+pane.dataset.step;
@@ -3487,6 +3473,7 @@ function playBasicFilm(run=true){
   silent=true;a.pause();get('.bc-alert').textContent='声音暂时加载失败，先看动画和字幕。';controls();startClock()
  }
  function play(){
+  paperReader.pause();
   if(finished)seek(0);
   if(!at)paint(0,true);
   const token=++serial;on=true;controls();
@@ -3550,7 +3537,7 @@ function basicMatch(id,k,val){
  if(k===0)return val===answer[0];
  if(!exactNumber(val,answer))return false;
  // Question 10 asks explicitly for a fraction in lowest terms.
- return id!=='10'||drillNormalize(val).split('/').at(-1).trim().replace(/^0+/,'')===answer.split('/')[1]
+ return id!=='10'||sheetMath.inputNumber(val).lowest
 }
 function validateBasics(data,valid,obj,date){
  if(data==null)return;
@@ -3620,7 +3607,7 @@ function showBasicStep(k,peek=false,repeat=false){
  <h3>${esc(title)}</h3><div class="bs-rule">${esc(rule)}</div>
  <div class="bs-nav" role="group" aria-label="练习步骤">${progress}</div>
  <p class="bs-question" id="bsQuestion">${esc(task[0])}</p>
- ${k===0?`<div class="bs-options">${choices}</div>`:done?`<div class="bs-value">我的答案　<b>${esc(last.value)}</b></div>`:
+ ${k===0?`<div class="bs-options">${choices}</div>`:done?`<div class="bs-value">我的答案　<b>${esc(sheetMath.answer(last.value))}</b></div>`:
  `<form id="basicForm"><input type="text" autocomplete="off" maxlength="32" name="number" aria-labelledby="bsQuestion" placeholder="${task[1].includes('/')?'分子和分母用 / 隔开':'填数字，不写单位'}" required><button class="btn primary">核对</button></form>`}
  ${note}<div class="bs-actions"><button data-basic-back class="btn ${done&&next<0?'primary':'flat'}">${done&&next<0?'回原题验证':'回原题'}</button>${action}</div>`);
  pane.scrollTop=0;
@@ -3651,8 +3638,8 @@ function showBasicStep(k,peek=false,repeat=false){
   input.oninput=()=>input.setCustomValidity('');
   form.onsubmit=e=>{
    e.preventDefault();const val=input.value.trim();
-   let msg=exactNumber(val,val)?'':'请填一个数字或分数，分母不能为 0。';
-   if(!msg&&id==='10'&&exactNumber(val,task[1])&&!basicMatch(id,k,val))msg='数值对了，请把分数约到最简。';
+   const parsed=sheetMath.inputNumber(val);let msg=parsed.error||'';
+   if(!msg&&id==='10'&&exactNumber(val,task[1])&&!basicMatch(id,k,val))msg=sheetMath.reduceTip(parsed);
    if(msg){input.setCustomValidity(msg);input.reportValidity();return}
    submit(val)
   }
@@ -3719,19 +3706,19 @@ function startPart(i){
 const partOf=(i,j)=>recFor(i).parts[j]??={tries:[],draft:'',help:false};
 // Keep the shared stem and diagram visible as the student changes subquestions.
 function deskPrompt(i){
- const full=originalPrint(i);
+ const full=originalPrint(i,true);
  if(i<25)return full;
  const brief={
-  25:'上周五收盘时，每股 20 元。下表记录了本周各交易日每股的涨跌额，单位为元。',
-  26:'快递员从 C 出发，向东骑 1 千米到 D，再向东骑 4 千米到 B，然后向西骑 10 千米到 A，最后返回 C。',
-  27:'把若干个相同的非零有理数从左到右依次相除，叫作除方。例如，2 ÷ 2 ÷ 2 读作“2 的圈 3 次方”。'
+  25:'<span data-rd="0">上周五收盘时，每股 20 元。</span>下表记录了本周各交易日每股的涨跌额，单位为元。',
+  26:['快递员从 C 出发','向东骑 1 千米到 D','再向东骑 4 千米到 B','然后向西骑 10 千米到 A','最后返回 C。'].map((line,j)=>`<span data-rd="${j}">${line}</span>`).join('，'),
+  27:'<span data-rd="0">选做题。</span><span data-rd="1">把若干个相同的非零有理数从左到右依次相除，叫作除方。</span><span data-rd="2">例如，2 ÷ 2 ÷ 2 读作“2 的圈 3 次方”。</span>'
  };
  const extra={
   25:'小李按上周五收盘价买入，本周五卖出。买进、卖出各收成交额的 1‰ 作为手续费。',
   26:'数轴上每格表示 1 千米。',
   27:'原卷部分上标待核，下面用新例子练习这条规则。'
  };
- return `<div class="dc-brief">${brief[i]}</div>${full}<div class="dc-condition">${extra[i]}</div>`
+ return `<div class="dc-brief">${brief[i]}</div>${full}<div class="dc-condition"${i===27?' data-rd="3"':''}>${extra[i]}</div>`
 }
 function paperDesk(no){
  const d=dd(),i=nums.includes(+no)?Number(no):nums.includes(d.cursor)?d.cursor:17;
@@ -3758,10 +3745,11 @@ function deskLink(dir){
  return a[j+dir]
 }
 function drawCenter(){
+ paperReader.close();
  let i=pageNo,g=guide[i],p=deskLink(-1),n=deskLink(1),canLab=deskLabs.includes(i);
  let tabs=[['redo','edit','重做原题'],...(marked.includes(i)?[['gap','flag','找错因']]:[]),...(canLab?[['lab','hand','动手试试']]:[]),...(marked.includes(i)?[['similar','book',i===27?'自选挑战':'同类练习']]:[])];
  const arr=(id,v)=>id?`<a class="dc-turn" href="#paper/${id}" title="${v==='prev'?'上一题':'下一题'} · 第 ${id} 题" aria-label="${v==='prev'?'上一题':'下一题'}">${ico(v)}</a>`:`<button class="dc-turn" disabled aria-label="${v==='prev'?'上一题':'下一题'}">${ico(v)}</button>`;
- $('dcCenter').innerHTML=`<div class="dc-head"><div class="dc-tit"><span class="dc-number">${i}</span><h2>${nameOf(i)}</h2>${tag(dotLabel(i),marked.includes(i))}</div><div class="dc-prevnext">${arr(p,'prev')}${arr(n,'next')}</div></div>
+ $('dcCenter').innerHTML=`<div class="dc-head"><div class="dc-tit"><span class="dc-number">${i}</span><h2>${nameOf(i)}</h2>${tag(dotLabel(i),marked.includes(i))}</div><div class="dc-prevnext">${deskTab==='redo'&&!photoMode?paperReader.bar(i):''}${arr(p,'prev')}${arr(n,'next')}</div></div>
  <div class="dc-tabs dc-maintabs">${tabs.map(([a,k,t])=>dcBtn('tab-'+a,ico(k)+t,deskTab===a?'active':'','aria-pressed="'+(a===deskTab)+'"')).join('')}${dcBtn('photo',ico('scan')+(photoMode?'返回题目':'完整原题'),'dc-photo-link '+(photoMode?'active':''),'aria-pressed="'+photoMode+'"')}</div><div id="dcWorkspace"></div>`;
  let el=$('dcWorkspace');
  if(photoMode){
@@ -3793,6 +3781,7 @@ function pauseForHelp(i=pageNo){
  save()
 }
 function drawAnswer(){
+ paperReader.close();
  const i=pageNo,qs=rqs(i),q=qs[subPart],part=partOf(i,subPart),last=part.repeat?undefined:part.tries.at(-1),ok=last?.ok,first=part.tries[0],at=[...focusIndices(i),...qs.map((_,j)=>j)].find(j=>!gotPart(i,j)&&(!qs[j].optional||i===27)&&j!==subPart)??-1;
  $('dcAnswer').dataset.part=String(subPart);
  const originalAnswer=({14:'50+a',17:'4+3(n-1)',23:'4a-6b+3c',24:'18+3x'})[i];
@@ -3806,10 +3795,10 @@ function drawAnswer(){
  const nextStep=at>=0&&!focusDone?dcBtn('part-'+at,'接着做 '+esc(qs[at].label)+ico('arrow'),'btn primary'):marked.includes(i)?dcBtn('tab-similar','换题试试 '+ico('arrow'),'btn primary'):next?go('paper/'+next,'下一题 '+ico('arrow'),'primary'):go('overview','看诊断','primary');
  let label=ok?part.tries.length>1?(first.ok?'重做正确':'订正正确'):first.help?'看过提示后做对了':'首次重做正确':last?'先想想这一步':'我的作答';
  sheetMath.set($('dcAnswer'),`<div class="spread"><h3>${label}</h3>${switcher}</div>
- ${full?'':`<p class="dc-ask">${esc(writing?({14:'写出这个两位数的代数式。',17:'如果摆 n 格，一共需要多少根小棒？请用含 n 的式子表示。',23:'先去括号，合并同类项，写出化简的结果。',24:'用含 x 的代数式表示阴影部分的面积。'})[i]:q.q)}</p>`}
- ${ok?`<div class="dc-good"><div>${ico('check')} <b>${esc(writing?last.value:q.answer)}</b>${first.ok?'':'<small>首答　'+esc(first.value)+'</small>'}</div><p>${esc(q.why)}</p></div><div class="dc-buttons">${nextStep}${dcBtn('retry','再做一次','btn flat')}${dcBtn('aid-note','记下原因','btn flat')}</div>`:
+ ${full?'':`<p class="dc-ask"${i>=25?` data-rd="${[6,5,4][i-25]}"`:''}>${esc(writing?({14:'写出这个两位数的代数式。',17:'如果摆 n 格，一共需要多少根小棒？请用含 n 的式子表示。',23:'先去括号，合并同类项，写出化简的结果。',24:'用含 x 的代数式表示阴影部分的面积。'})[i]:q.q)}</p>`}
+ ${ok?`<div class="dc-good"><div>${ico('check')} <b>${esc(writing?last.value:q.answer)}</b>${first.ok?'':'<small>首答　'+esc(sheetMath.answer(first.value))+'</small>'}</div><p>${esc(q.why)}</p></div><div class="dc-buttons">${nextStep}${dcBtn('retry','再做一次','btn flat')}${dcBtn('aid-note','记下原因','btn flat')}</div>`:
  `<form id="dcForm">${control}
- <div id="dcClue" aria-live="polite">${last||part.hint?`<div class="dc-clue">${last?'<b>上次填了 '+esc(last.value)+'。</b> ':''}${esc(deskHint(i,last,q))}</div>`:''}</div>
+ <div id="dcClue" aria-live="polite">${last||part.hint?`<div class="dc-clue">${last?'<b>上次填了 '+esc(sheetMath.answer(last.value))+'。</b> ':''}${esc(deskHint(i,last,q))}</div>`:''}</div>
  <div class="dc-buttons"><button class="btn primary" type="submit">${last?'再核对一次':'核对答案'}${ico('arrow')}</button>${dcBtn('hint',ico('hint')+(part.hint?'再给个提示':'给我提示'),'btn flat')}
  ${canWrite?dcBtn('type',ico('edit')+(writing?'切换选项':'自己列式'),'btn flat'):''}${last&&marked.includes(i)?go(scTo(i),'看动画找原因','flat'):last?dcBtn('aid-steps','分步看看','btn flat'):''}
  ${!last&&part.help?'<small>已看过辅助内容</small>':''}</div></form>`}`);
@@ -3824,8 +3813,9 @@ function drawAnswer(){
    if(writing&&linearMatch(val,originalAnswer)===null){const input=f.elements.response;input.setCustomValidity('请用题目中的字母写出一次式，省略等号、单位和运算过程。');input.reportValidity();return}
    if(!q.choices){
     const input=f.elements.response;
-    let error=!exactNumber(val,val)?'请填数字或分数，分母不能是 0。':'';
-    if(i===10&&exactNumber(val,q.answer)&&!/\/\s*12$/.test(val.normalize('NFKC').replaceAll('⁄','/')))error='数值正确，请再约成最简分数。带分数也可以。';
+    const parsed=sheetMath.inputNumber(val);
+    let error=parsed.error||'';
+    if(i===10&&exactNumber(val,q.answer)&&!parsed.lowest)error=sheetMath.reduceTip(parsed);
     if(error){if(error.includes('数值正确')){part.help=true;save()}input.setCustomValidity(error);input.reportValidity();return}
    }
    const right=writing?linearMatch(val,originalAnswer):q.choices?val===q.answer:exactNumber(val,q.answer);
@@ -3908,6 +3898,7 @@ function drawCoach(){
 function ratePick(){return `<select class="dc-rate" aria-label="讲解语速">${[.8,.9,1,1.1,1.25].map(v=>`<option value="${v}" ${v===deskSpeed?'selected':''}>${v===1?'正常语速':v+' 倍速'}</option>`).join('')}</select>`}
 
 function startDeskVoice(alternative=false){
+ paperReader.pause();
  stop();step=0;inGate=false;gateSeen=false;pauseForHelp();const i=pageNo;
  if(i===17||i===18){
   current=i-17;
@@ -3959,7 +3950,7 @@ function tapDesk(a){
   return
  }
  if($('basicPane')&&a==='aid-'+aidTab){closeBasics();return}
- if(a==='print'){bcSession?.pause();if(playing)stop(false);if(preAudio)preAudio.pause();openPaperPrint(core.slice().sort((x,y)=>x-y))}
+ if(a==='print'){paperReader.pause();bcSession?.pause();if(playing)stop(false);if(preAudio)preAudio.pause();openPaperPrint(core.slice().sort((x,y)=>x-y))}
  if(a==='focus'){const on=$('paperdesk').classList.toggle('dc-focused');keepFocus=on;app.querySelector('[data-dc="focus"]').innerHTML=ico(on?'close':'wide')+(on?'退出专注':'专注模式')}
  if(a.startsWith('filter-')){dd().filter=a.slice(7);save();if(dd().filter==='marked'&&!marked.includes(i))location.hash='paper/'+(nums.find(n=>n>i&&marked.includes(n))||17);else{drawNav();drawCenter()}}
  if(a==='tab-gap'){location.hash='gap/'+i;return}if(a.startsWith('tab-')||a==='photo'){
@@ -3987,7 +3978,7 @@ function tapDesk(a){
   if(deskFull)expandDesk(true)
  }
  if(a==='reveal'||a==='showall'){pauseForHelp();showNextStep(a==='showall')}
- if(a==='big')expandDesk(!deskFull);
+ if(a==='big'){paperReader.pause();expandDesk(!deskFull)}
  if(a==='play'||a==='different')startDeskVoice(a==='different')
 }
 app.addEventListener('click',e=>{
@@ -4000,7 +3991,7 @@ app.addEventListener('click',e=>{
 });
 app.addEventListener('change',e=>{
  if(!e.target.matches('.dc-rate'))return;
- deskSpeed=+e.target.value;if(player)player.playbackRate=deskSpeed;if(preAudio)preAudio.playbackRate=deskSpeed;
+ deskSpeed=+e.target.value;paperReader.rate();if(player)player.playbackRate=deskSpeed;if(preAudio)preAudio.playbackRate=deskSpeed;
  document.querySelectorAll('.dc-rate').forEach(el=>el.value=String(deskSpeed));
 });
 document.addEventListener('keydown',e=>{
@@ -4554,7 +4545,7 @@ function gapReport(){
  <div class="row wrap">${next?gapLink(next.i,'先练第 '+next.i+' 题'):go('learn','看复测','primary')}${weak.length?gapPrintBtn('weak','打印待巩固题'):''}</div></section>`
 }
 function gapReview(s){
- return `<div class="gt-review">${s.steps.map(({c,j,first,last,label,done,err,own})=>`<a href="#gap/${s.i}/${j}"><span>${c.skill}</span><small>${first?'首答　'+esc(first.value)+(last!==first?'　→　'+esc(last.value):''):'尚未提交'}</small><em class="${own?'first':done?'fixed':err?'error':''}">${label}</em></a>`).join('')}</div>`
+ return `<div class="gt-review">${s.steps.map(({c,j,first,last,label,done,err,own})=>`<a href="#gap/${s.i}/${j}"><span>${c.skill}</span><small>${first?'首答　'+esc(sheetMath.answer(first.value))+(last!==first?'　→　'+esc(sheetMath.answer(last.value)):''):'尚未提交'}</small><em class="${own?'first':done?'fixed':err?'error':''}">${label}</em></a>`).join('')}</div>`
 }
 app.addEventListener('click',e=>{
  const k=e.target.closest('[data-gapprint]')?.dataset.gapprint;
@@ -4621,8 +4612,8 @@ function gapPractice(i,j){
  const input=q.choices?`<div class="dc-choices gt-options">${q.choices.map((v,k)=>`<label class="${err&&last.value===v?'mistaken':''}"><input name="gapAnswer" type="radio" value="${esc(v)}" required ${p.draft===v?'checked':''}><b>${'ABC'[k]}</b><span>${esc(v)}</span></label>`).join('')}</div>`:
  `<input type="text" required autocomplete="off" aria-label="填写答案" name="gapAnswer" maxlength="64" placeholder="${q.letter?'写含 '+q.letter+' 的式子，不加等号和单位':'分数用 / 输入，整数后可加空格'}" value="${esc(p.draft)}">`;
  const aid=p.hint||p.voice||p.peek;
- const wrong=err?`<div class="dc-clue" role="status"><b>刚才填了 ${esc(last.value)}　</b>${esc(gapError(q,last.value))}${p.peek?`<p><b>逐步核对　</b>${esc(q.why)}</p>`:''}</div>`:p.hint?`<div class="dc-clue" role="status">${esc(q.tip)}</div>`:'';
- const score=`<div class="dc-good"><div>${ico('check')}<b>${label}</b>${first&&!first.ok?'<small>首答　'+esc(first.value)+'</small>':''}</div><p>${esc(q.why)}</p></div>`;
+ const wrong=err?`<div class="dc-clue" role="status"><b>刚才填了 ${esc(sheetMath.answer(last.value))}　</b>${esc(gapError(q,last.value))}${p.peek?`<p><b>逐步核对　</b>${esc(q.why)}</p>`:''}</div>`:p.hint?`<div class="dc-clue" role="status">${esc(q.tip)}</div>`:'';
+ const score=`<div class="dc-good"><div>${ico('check')}<b>${label}</b>${first&&!first.ok?'<small>首答　'+esc(sheetMath.answer(first.value))+'</small>':''}</div><p>${esc(q.why)}</p></div>`;
  const nav=`<div class="dc-buttons">${next?gapLinkStep(i,next.j,'下一步 · '+gapLabels[next.j]):go('train/'+i,'去同类练习 '+ico('arrow'),'primary')}${go('paper/'+i,'回原题验证','flat')}${complete?go('gaps','看整卷结果','flat'):''}</div>`;
  const summary=complete?`<section class="gt-final"><div class="spread"><h3>这组练完了</h3><span>首答正确　${s.own} / 4</span></div><p>${gapSpeakStatus(s)}</p>${gapReview(s)}
  <div class="gt-say"><b>讲给家长听</b><p>${g.ask}</p><details><summary>家长核对要点</summary><p>${g.criterion}</p></details><label>这次能讲清楚吗？<select id="gtOral">${['还没讲','能独立讲清','提醒后讲清','仍需再讲'].map((v,k)=>`<option value="${k}" ${recFor(i).say===k?'selected':''}>${v}</option>`).join('')}</select></label></div></section>`:'';
@@ -4655,9 +4646,9 @@ function gapPractice(i,j){
   form.onsubmit=e=>{
    e.preventDefault();const v=field.value.trim(),r=ensureGap(i,j);
    const valid=q.choices?q.choices.includes(v):q.letter?linearMatch(v,q.answer)!==null:exactNumber(v,v);
-   if(!valid){if(!q.choices){field.setCustomValidity(q.letter?'请填一次式。乘号可省略，请去掉等号和单位。':'请填数字或分数，分母不能是 0。');field.reportValidity()}return}
+   if(!valid){if(!q.choices){field.setCustomValidity(q.letter?'请填一次式。乘号可省略，请去掉等号和单位。':sheetMath.inputNumber(v).error);field.reportValidity()}return}
    const ok=gapMatch(q,v);
-   if(ok&&i===10&&j===2&&!/\/\s*4$/.test(drillNormalize(v))){r.hint=true;save();$('gtHelped').hidden=false;field.setCustomValidity('数值正确。请按要求约成最简分数，带分数也可以。');field.reportValidity();return}
+   if(ok&&i===10&&j===2&&!sheetMath.inputNumber(v).lowest){r.hint=true;save();$('gtHelped').hidden=false;field.setCustomValidity(sheetMath.reduceTip(sheetMath.inputNumber(v)));field.reportValidity();return}
    r.tries.push({value:v,ok,help:!!(r.hint||r.voice||r.peek||r.tries.length),date:day()});r.draft='';
    redraw();
    if(ok)app.querySelector('.dc-good')?.scrollIntoView({block:'nearest'})
@@ -4740,7 +4731,7 @@ function parentGapPrompt(s){
  if(!t)return `<p><b>可以追问　</b>${g.ask}</p><p>${g.criterion}</p>`;
  const a=t.err?t.last:t.first,ask=t.j?followQuestions[s.i][t.j-1]:g.ask;
  const clue=a.ok?'这一步曾看过提示，请孩子自己复述做法。':gapError(t.c,a.value);
- return `<div class="gt-parent-prompt"><b>${t.err?'先看这一步':'回顾曾经卡住的地方'}　·　${t.c.skill}</b><p>${!t.j?esc(g.ex)+'　':''}${esc(t.c.q)}</p><p><b>${a.ok?'练习记录':'根据这次填的「'+esc(a.value)+'」'}　</b>${esc(clue)}</p><p><b>可以追问　</b>${esc(ask)}</p><details><summary>家长核对要点</summary><p>${esc(t.c.why)}</p></details></div>`
+ return `<div class="gt-parent-prompt"><b>${t.err?'先看这一步':'回顾曾经卡住的地方'}　·　${t.c.skill}</b><p>${!t.j?esc(g.ex)+'　':''}${esc(t.c.q)}</p><p><b>${a.ok?'练习记录':'根据这次填的「'+esc(sheetMath.answer(a.value))+'」'}　</b>${esc(clue)}</p><p><b>可以追问　</b>${esc(ask)}</p><details><summary>家长核对要点</summary><p>${esc(t.c.why)}</p></details></div>`
 }
 function tuneReport(){
  const s=gapQueue()[0],card=app.querySelector('.call');
@@ -5577,7 +5568,7 @@ function handCheck(i){
  <button type="submit" class="btn primary">${last?'再核对一次':'核对结果和理由'} ${ico('arrow')}</button></form></section>
  <aside class="sc-ask" id="hpFeedback" role="status">
  ${last?`<div class="sc-eyebrow">${row.length===1?'第一次作答':'第 '+row.length+' 次作答'}</div><h2>${hpVerdict(i,last)}</h2>
- <p>你填了 ${esc(last.v)} ${unit}。${hpClass(i,last)[1]?'你选的理由成立。':hints[last.k]}</p>
+ <p>你填了 ${esc(sheetMath.answer(last.v))} ${unit}。${hpClass(i,last)[1]?'你选的理由成立。':hints[last.k]}</p>
  ${!hpClass(i,last)[0]?`<div class="hp-tip">${tip}</div>`:''}
  ${ok?`<div class="hp-proof">${solve}</div><p>换一个数字，原来的理由还成立吗？试着出一道题考考家长。</p>`:
  `<details id="hpProof"><summary>看一步步验算</summary><p>${solve}</p></details>`}`:
@@ -5587,13 +5578,13 @@ function handCheck(i){
  </aside></div>`);
  const form=$('hpQuiz'),field=form.elements.answer;
  form.oninput=()=>{field.setCustomValidity('');const t=scEnsure(i);t.testDraft={v:field.value,k:form.elements.reason.value===''?null:+form.elements.reason.value};save()};
- form.onsubmit=e=>{e.preventDefault();const x=field.value.trim();if(!exactNumber(x,x)){field.setCustomValidity('请填一个数，分母不能为零。');field.reportValidity();return}
+ form.onsubmit=e=>{e.preventDefault();const x=field.value.trim();if(!exactNumber(x,x)){field.setCustomValidity(sheetMath.inputNumber(x).error);field.reportValidity();return}
  const z=scEnsure(i);(z.checks??=[]).push({v:x,k:+form.elements.reason.value,date:day()});delete z.testDraft;save();handCheck(i);$('hpFeedback').scrollIntoView({block:'nearest'})};
 }
 function handFamily(i,r){
  const first=r.checks?.[0];if(!first)return '';
  const d=handTopics[i],q=d.quiz,l=r.checks.at(-1),[num,why]=hpClass(i,first);
- return `<div class="hp-family"><b>新题首答　${hpVerdict(i,first)}</b><p>${q[0]}</p><p>填了 ${esc(first.v)} ${q[2]}　${num?'✓':'✕'}　选择「${q[3][first.k]}」${why?'✓':'✕'}</p>
+ return `<div class="hp-family"><b>新题首答　${hpVerdict(i,first)}</b><p>${q[0]}</p><p>填了 ${esc(sheetMath.answer(first.v))} ${q[2]}　${num?'✓':'✕'}　选择「${q[3][first.k]}」${why?'✓':'✕'}</p>
  <p>${!why?q[5][first.k]:!num?q[6]:d.why}</p>${l===first?'':`<p>最近一次　${hpVerdict(i,l)}　共作答 ${r.checks.length} 次</p>`}${go(scTo(i,4),'回到新题','flat')}</div>`
 }
 
@@ -5769,7 +5760,7 @@ function scLesson(i,k){
    sheetMath.set(side,`<div class="sc-eyebrow">${ico('hint')} 从例子到原题</div>
    <h2>${c.title}</h2><p>${c.connect}</p>
    <div class="sc-math">${c.method}</div>
-   ${oops?`<div class="sc-note"><b>重做时曾填　${esc(oops.value)}</b><p>${esc(gapBank[i].ask)}</p></div>`:pick&&pick.k!==c.answer?`<div class="sc-note"><b>刚才猜了「${esc(c.options[pick.k])}」</b><p>${esc(c.explain[pick.k])}</p></div>`:`<div class="sc-note"><b>讲给家长听</b><p>${gapBank[i].ask}</p></div>`}
+   ${oops?`<div class="sc-note"><b>重做时曾填　${esc(sheetMath.answer(oops.value))}</b><p>${esc(gapBank[i].ask)}</p></div>`:pick&&pick.k!==c.answer?`<div class="sc-note"><b>刚才猜了「${esc(c.options[pick.k])}」</b><p>${esc(c.explain[pick.k])}</p></div>`:`<div class="sc-note"><b>讲给家长听</b><p>${gapBank[i].ask}</p></div>`}
    <div class="sc-bottom">${next}${go('paper/'+i,'重做原题','flat')}</div>`);
    return
   }
@@ -5876,10 +5867,10 @@ function scChallenge(i){
   const why=last&&!done?Object.entries(c.wrong).find(([v])=>exactNumber(v,last.value))?.[1]||c.tip:'';
   sheetMath.set(host,`<div class="sc-cardtop"><strong>${k==='a'?'甲':'乙'}</strong><span>${done?a.ok&&!a.help?'首答正确':a.ok?'提示后答对':'订正正确':last?'看看哪里不同':tr.length?'重新想一遍':'先自己试试'}</span></div>
    <h2>${c.q}</h2>
-   ${done?`<div class="sc-solved"><b>${ico('check')}${esc(last.value)} ${c.unit}</b><p>${c.why}</p></div>
-   <div class="sc-cardctrl">${a.ok?'':`<small>保留首答　${esc(a.value)}</small>`}${scBtn('again','再做一次')}</div>`:
+   ${done?`<div class="sc-solved"><b>${ico('check')}${esc(sheetMath.answer(last.value))} ${c.unit}</b><p>${c.why}</p></div>
+   <div class="sc-cardctrl">${a.ok?'':`<small>保留首答　${esc(sheetMath.answer(a.value))}</small>`}${scBtn('again','再做一次')}</div>`:
    `<form><label class="sc-input"><input type="text" required name="value" maxlength="32" value="${esc(r.draft||'')}" aria-label="${k==='a'?'甲':'乙'}题答案" placeholder="分数用 / 输入，整数后可加空格" autocomplete="off"><span>${c.unit}</span></label>
-    ${last||r.hint?`<div class="sc-support" role="status">${last?'刚才填了 '+esc(last.value)+'。'+esc(why):c.tip}${scLens(i,k)}${r.see?'<p>验算　'+c.why+'</p>':''}</div>`:''}
+    ${last||r.hint?`<div class="sc-support" role="status">${last?'刚才填了 '+esc(sheetMath.answer(last.value))+'。'+esc(why):c.tip}${scLens(i,k)}${r.see?'<p>验算　'+c.why+'</p>':''}</div>`:''}
    <div class="sc-cardctrl"><button class="btn primary" type="submit">${last?'再核对一次':'核对答案'} ${ico('arrow')}</button>${last?!r.see?scBtn('see','看验算'):'' :r.hint?'':scBtn('hint',ico('hint')+'给我提示')}${r.see||r.hint?'<small>已用辅助</small>':''}</div></form>`}`);
   scWireLens(host,i,k);
   const form=host.querySelector('form');
@@ -5888,7 +5879,7 @@ function scChallenge(i){
    field.oninput=()=>{field.setCustomValidity('');scEnsure(i)[k].draft=field.value;save()};
    form.onsubmit=e=>{
     e.preventDefault();const x=field.value.trim();
-    if(!exactNumber(x,x)){field.setCustomValidity('请填写数值，分母不能为零。');field.reportValidity();return}
+    if(!exactNumber(x,x)){field.setCustomValidity(sheetMath.inputNumber(x).error);field.reportValidity();return}
     const p=scEnsure(i)[k],ok=exactNumber(x,c.ans);
     p.tries.push({value:x,ok,help:!!(p.tries.length||p.hint||p.see),date:day()});p.draft='';p.again=false;
     save();card(k);summary();
@@ -5926,7 +5917,7 @@ function scFamily(){
   <p><b>换题条件　</b>${d.stem}</p>
   ${['a','b'].map((k,j)=>{const z=r[k],a=z.tries[0],last=z.tries.at(-1);
    const cue=a&&!a.ok?(Object.entries(d[k].wrong).find(([v])=>exactNumber(v,a.value))?.[1]||d[k].tip):null;
-   return `<p><b>${j?'乙':'甲'}　</b>${d[k].q}　${a?'首答 '+esc(a.value)+(a.ok?' ✓':' ✕')+(a.help?'（已用辅助）':'')+(a!==last?'，最近 '+esc(last.value)+(last.ok?' ✓':' ✕'):''):'未提交'}${cue?'<span class="sc-reportcue">可以追问　'+esc(cue)+'</span>':''}</p>`}).join('')}
+   return `<p><b>${j?'乙':'甲'}　</b>${d[k].q}　${a?'首答 '+esc(sheetMath.answer(a.value))+(a.ok?' ✓':' ✕')+(a.help?'（已用辅助）':'')+(a!==last?'，最近 '+esc(sheetMath.answer(last.value))+(last.ok?' ✓':' ✕'):''):'未提交'}${cue?'<span class="sc-reportcue">可以追问　'+esc(cue)+'</span>':''}</p>`}).join('')}
   <div class="gt-parent-prompt"><b>${scCompare(i)||'这组还没做完，先听听孩子怎么想。'}</b><p>${d.change}</p><p>可以问孩子　${d.ask}</p>${r.say?'<p>口述记录　'+['','独立讲清','提醒后讲清','需要再看'][r.say]+'</p>':''}</div><p class="sc-coach"><b>听孩子怎么讲　</b>${esc(scListen[i])}</p>${handFamily(i,r)}${go(scTo(i,2),'查看两道题','flat')}${go(scTo(i,1),'重听原理','flat')}</details>`
  }).join('')}</section>`
 }
@@ -5958,6 +5949,7 @@ function filmLibrary(key){
 
 let pageNo=0;
 function render(){
+ paperReader.close();
  stopBasicFilm();stopScene();stopGapVoice();if(onDesk()&&deskFull)expandDesk(false);stop();const [r,f,id]=(location.hash.slice(1)||'paper').split('/');pick=-1;inGate=false;step=0;pageNo=marked.includes(+f)?+f: r==='story'&&marked.includes(state.dec26?.cursor)?state.dec26.cursor:17;
  routeNow=routes.some(v=>v[0]===r)?r:r==='scope'?'plan':['overview','gap','gaps','story'].includes(r)?'paper':'learn';
  document.querySelector('nav').innerHTML=routes.map(([dest,k,title])=>`<a href="#${dest}" ${dest===routeNow?'aria-current="page"':''}>${ico(k)}${title}</a>`).join('');
@@ -6001,4 +5993,3 @@ app.addEventListener('click',e=>{
 });
 window.addEventListener('hashchange',()=>{render();app.focus({preventScroll:true})});window.addEventListener('pagehide',()=>stop());
 render();
-

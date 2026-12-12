@@ -1,10 +1,12 @@
 # 知新 · 上海预初数学学习站
 
-[打开网站](https://naruto-ai-wy.github.io/zhixin-math/) · [动画课堂](https://naruto-ai-wy.github.io/zhixin-math/#story/6/3) · [讲解视频](https://naruto-ai-wy.github.io/zhixin-math/#films)
+[打开网站](https://naruto-ai-wy.github.io/zhixin-math/) · [39 组基础讲解](https://naruto-ai-wy.github.io/zhixin-math/#overview/basics) · [动画课堂](https://naruto-ai-wy.github.io/zhixin-math/#story/6/3) · [讲解视频](https://naruto-ai-wy.github.io/zhixin-math/#films)
 
 上海六年级第一学期数学复习，适合孩子和家长在电脑上一起使用。先做题，再听讲解，最后用不同情境的题目检查自己是否掌握了方法。
 
 - 12 月月考的 27 道排版题目，13 道重点题配有动画、普通话合成语音和互动练习。
+- 进入“补基础”，点击“听动画讲解”，可按小问学习 39 组基础概念和计算。每组有四步生活情境动画、普通话合成语音和同步字幕。也可以从目录直接选择，例如[分果汁理解分数除法](https://naruto-ai-wy.github.io/zhixin-math/#paper/21/film-1)。
+- 讲解结束时，先让孩子回答“说说看”，再点“看思路”核对。网站不录音、不自动给口述打分。点击“现在试一试”回到辨概念、算一步和换题练。基础练习单独记录。
 - 第 27 题按题内规则选做。原卷中难以辨认的部分保留了待核对标记。
 - 讲解视频可按题号跳转。家长可对照首答、订正和孩子的口述情况安排复习。
 

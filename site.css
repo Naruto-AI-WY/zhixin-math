@@ -1062,3 +1062,85 @@ header .user{white-space:nowrap;flex:none}body:not(.in-paper) header .page{gap:3
 }
 
 .bs-report { scroll-margin-top: 12px; }
+
+/* Narrated mini-lessons replace only the practice pane, never the question. */
+#basicPane .bs-head .bc-open,.bs-catalog .bc-link {
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  color:#fff;background:#006b5c;border-radius:7px;white-space:nowrap;
+}
+#basicPane .bs-head .bc-open {padding:4px 8px; font-size:inherit; min-height:28px; margin-left:auto;}
+#basicPane .bs-head .bc-open:hover,.bs-catalog .bc-link:hover { background:#005044; text-decoration:none; }
+#basicPane .bs-head .bc-open .ico,.bs-catalog .bc-link .ico {width:14px;height:14px;}
+.bs-catalog > div { gap:7px; }
+.bs-catalog a { padding-inline:6px; }
+#basicPane.bc-live > :not(.bc-film) { display:none!important; }
+#basicPane.bc-live { padding:clamp(6px,1.24dvh,16px) clamp(9px,1vw,22px); }
+#basicPane .bc-film {
+  flex:1 0 auto;display:flex;flex-direction:column;gap:var(--bs-gap);
+  font-size:var(--bs-font); --bc-note:var(--bs-note);
+}
+.bc-heading,.bc-moments,.bc-progress,.bc-controls,.bc-tail,.bc-heading button,.bc-tail button {
+  display:flex; align-items:center;justify-content:space-between; gap:5px;
+}
+.bc-heading span {font-size:var(--bc-note);line-height:1.55;color:#884216;background:#fff0d9;padding:1px .4em;border-radius:5px;white-space:nowrap;}
+.bc-heading b {margin-right:auto;font-size:1.09em;color:#163c34;}
+.bc-heading button,.bc-tail button {color:#006959;font-size:var(--bc-note);padding:4px 0;white-space:nowrap;font-weight:600;}
+.bc-heading .ico,.bc-tail .ico {width:16px;height:16px;}
+.bc-film .bc-stage {
+  flex:1 0 auto; display:flex;flex-direction:column;justify-content:center;
+  background:radial-gradient(ellipse at 52% 42%, #fffef8,#fbf3df);
+  border:1px solid #ede3cb;border-radius:14px; padding:6px 5px 8px; overflow:hidden;
+}
+.bc-art { position:relative;flex:1 0 clamp(136px,23dvh,300px); }
+.bc-art svg { display:block;position:absolute;inset:0;width:100%;height:100%;font-family:"Microsoft YaHei UI","Microsoft YaHei",sans-serif; }
+.bc-equation { min-height:1.5em; text-align:center; color:#0f5247; font-size:1.08em; font-weight:650; }
+.bc-moments button {
+  flex:1; min-width:0; padding:5px 0; background:#f0f4f2; font-size:var(--bc-note);
+  color:#47645d; line-height:1.4; border-radius:6px;
+}
+.bc-moments button[aria-pressed=true] {color:#005949;background:#d6f2e5;font-weight:650;box-shadow:inset 0 0 0 1px #8ccdb1;}
+.bc-moments button:hover { color:#006959; background:#e1f2e8; }
+.bc-film :is(.bc-subtitle,.bc-reflect) { margin:0; min-height:4.7em;text-wrap:balance;max-width:none;line-height:1.56;font-size:1.03em; }
+.bc-progress input {margin:0; padding:0; min-width:0; flex:1; accent-color:#067968; cursor:pointer; height:24px;}
+.bc-progress output { font:500 .93em/1.3 "Segoe UI",sans-serif; font-variant-numeric:tabular-nums; color:#47645d; }
+.bc-controls {margin-top:4px;}
+#basicPane .bc-controls .btn,.bc-controls button,.bc-controls .dc-rate {
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;
+  padding:4px 6px;min-height:clamp(32px,4.9dvh,52px);font-size:var(--bc-note);white-space:nowrap;
+}
+.bc-controls button:not(.btn) {color:#18554a;}
+.bc-controls .ico {width:18px;height:18px;}
+.bc-controls button:not(.btn):hover {background:#edf6f2;}
+.bc-controls .dc-rate {display:block; padding-inline:4px;}
+.bc-tail {margin-top:var(--bs-gap);padding-top:calc(.55 * var(--bs-gap));border-top:1px solid #deebe4;font-size:var(--bc-note);color:#506c62;}
+.bc-finished .bc-tail button {background:#006959;color:white;border-radius:8px;padding-inline:12px;}
+.bc-alert {color:#924319; font-size:var(--bc-note);}
+.bc-alert:empty { display:none; }
+#paperdesk.dc-expanded #basicPane.bc-live {min-height:min(78dvh,850px); font-size:clamp(18px,1.25vw,24px);}
+.dc-expanded .bc-film :is(.bc-subtitle,.bc-reflect) {min-height:3.12em;font-size:1.14em;}
+.dc-expanded .bc-film .bc-art { flex-basis:clamp(162px,34dvh,355px); }
+@media screen and (max-height:720px) {
+  #basicPane .bs-head .bc-open {min-height:24px;padding-block:2px;}
+  #basicPane .bc-film {gap:6px;}
+  .bc-moments button {padding-block:4px;}
+  .bc-film :is(.bc-subtitle,.bc-reflect) {font-size:15px;line-height:1.48;min-height:4.44em;}
+  .bc-tail { margin-top:5px; padding-top:3px; }
+}
+@media screen and (max-width:1150px),screen and (max-height:630px) {
+  .bc-moments {gap:3px;}
+  .bc-controls {gap:3px;}
+  #basicPane .bc-controls .btn,.bc-controls button {padding-inline:4px;}
+  .bc-equation {font-size:15px;}
+  .bc-film :is(.bc-subtitle,.bc-reflect) {font-size:14px;}
+  #basicPane .bs-head {gap:4px;}
+  #basicPane .bs-head .bc-open {padding-inline:5px;}
+}
+
+
+.bc-reflect {color:#20473e;}
+.bc-reflect button {
+  float:right; margin:0 0 2px .6em; background:#dcf2e8; color:#005b4d;
+  border-radius:6px; font-weight:650; padding:.14em .54em; font-size:.95em;
+}
+.bc-reflect button:hover {background:#c6ecdb;}
+.bc-reflect:has(button[aria-expanded=false]) span {font-weight:600;}

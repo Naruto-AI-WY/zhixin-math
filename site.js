@@ -3053,6 +3053,495 @@ const basicsByPart={
  26:['26','26','26c','26d']
 };
 const basicKey=(i,j)=>basicsByPart[i]?.[j]||String(i);
+const bcAudio={"1":[18.869,[[0,"文具店有三本一样的本子，单价被贴纸挡住了。"],[4.13,"先用一个字母代表单价。买三本，就把它加三次。"],[9.035,"把三次相加写成乘法，这个式子就能表示总价。"],[13.365,"收银机显示十二元。加上等号和十二，两边就表示同样多了。"]]],"2":[19.35,[[0,"看窗外的温度计，红线停在零度。零度算负温度吗？"],[5.275,"往下走两格，才是零下两度。负数都在零的下方。"],[10.655,"回到零度，再往上走两格，这一路都没低过零。"],[15.19,"所以，非负数包括正数，也要把零算进去。"]]],"3":[18.468,[[0,"一块巧克力平均分给五个人，每人拿到多少？"],[4.515,"每人五分之一。五份拼回去，正好是一整块。"],[8.585,"两个数相乘正好得一，就叫互为倒数。"],[12.312,"如果一个数是负五，另一个也得带负号，乘起来才能得到正一。"]]],"4":[20.472,[[0,"做一条围巾，需要两团又四分之一团毛线。"],[4.579,"把每团分成四小份。两整团有八份，加上旁边的一份。"],[10.236,"一共九个四分之一，也就是四分之九团。"],[14.29,"做几条，就拿几份这样的用量。整团和零头，都得跟着乘。"]]],"5":[21.508,[[0,"礼品店有三个大盒子。打开看看，每盒里有三个小袋子。"],[5.52,"一共九袋。每袋再放三颗糖，就是二十七颗。"],[10.315,"把刚才的过程写下来，三个三连乘，中间只有两个乘号。"],[15.91,"指数记的是用了几个三。所以这里读作，三的三次方。"]]],"6":[21.586,[[0,"电影院里，十四个同学坐了几排呢？每排有四个座位。"],[5.585,"只有最后一排空了两个座位。人没坐上去，椅子还在呀。"],[10.88,"把两个空位补回来，十四加二，共有十六个位置。"],[15.935,"每四个位置是一排，一共四排。补的是座位，排数没有变。"]]],"7":[20.143,[[0,"把小区门口当作零，地上每块砖一样宽。"],[4.215,"从门口向左走三格，位置记作负三。"],[8.545,"换个方向，向右走三格，位置记作正三。"],[12.755,"位置不同，离门口却都是三格。问距离看格数，问位置还要看方向。"]]],"8":[25.032,[[0,"有十二颗草莓糖，十八颗牛奶糖。想分成一样的礼包，每种都要分完。"],[7.68,"把两种糖的数量，分别拆成几个质数相乘。"],[12.516,"上下各有一个二和一个三。把它们配对，每对取一个。"],[18.18,"二乘三等于六。最多分六包，每包两颗草莓糖，三颗牛奶糖。"]]],"9":[21.906,[[0,"你在一条小路上，先向左走四步，记作负四。"],[4.92,"要回到原地，得往哪个方向走几步呢？"],[9.873,"向右走四步。走的步数一样，方向正好相反。"],[15.118,"负四加四等于零。两个数相加正好得零，就互为相反数。"]]],"9b":[22.312,[[0,"两块半的披萨，能切出几个半块呢？"],[3.719,"每个整的都切成两半，再加旁边那半块，一共五个半块。"],[9.605,"两块半就是二分之五。平均分给五个人，每人半块。"],[15.065,"取其中两个人的份量，正好一整块。所以二分之五，乘五分之二，等于一。"]]],"10":[19.593,[[0,"跑步跑了四十分钟，能写成零点四小时吗？"],[3.705,"看钟面，一整圈是六十分钟。把它分成三段，每段二十分钟。"],[9.33,"四十分钟正好走完两段，占一小时的三分之二。"],[14.15,"所以换成小时，要看它占六十分钟的几分之几，再把分数约简。"]]],"11":[18.311,[[0,"把存钱罐当成一本小账本。放进六元，我们记作正六。"],[5.05,"取走两元，方向反了，所以记作负二。"],[8.35,"把两次变化合起来，正六加负二，净增加四元。"],[12.604,"正负号告诉你往哪个方向变，后面的数字告诉你变了多少。"]]],"12":[21.831,[[0,"两块一样大的巧克力，一块取了二分之一，另一块取了三分之一。"],[6.678,"要看它们差多少，得先把小块切得一样大。"],[11.24,"都切成六份。半块占三份，三分之一块占两份。"],[15.667,"三份减两份，还差一份，也就是六分之一。这就是通分的用处。"]]],"12b":[29.746,[[0,"把平方想成复印两份，再把两份乘起来。复印框里到底放了什么？"],[7.965,"只有三在框里，三乘三得九。框外的负号最后添回来，得到负九。"],[15.605,"加一对括号，把负号也框进去。这次两份都是负三。"],[21.773,"负三乘负三等于九。所以先找准平方的范围，再判断结果的符号。"]]],"12c":[23.911,[[0,"有三张半价券，还有三张翻倍卡。每拿出一张半价券，就配一张翻倍卡。"],[7.585,"先减半，再翻倍，数量刚好回到原来的大小。"],[12.11,"如果翻倍时还要把箭头掉个头，每配一对，方向就变一次。"],[18.365,"三对掉头三次，最后朝左。换成四对，就又朝右了。"]]],"13":[22.384,[[0,"玩积分游戏，先赚四分，又扣四分。这一轮总共变了几分？"],[5.92,"一加一减，刚好抵消。相反数相加，得到零。"],[9.53,"再看一根一米长的彩带，剪成三等份。每份三分之一米。"],[15.47,"拿三份正好一米。互为倒数的两个数相乘，得到一。看清是加还是乘。"]]],"14":[23.422,[[0,"把吸管每十根扎成一捆。桌上有三捆，还有四根散的。"],[6.148,"三捆就是三个十，合起来三十根。"],[9.525,"再加四根，就是三十四。左边的三，站在十位上。"],[15.32,"把散的吸管盖起来，数量先用字母表示。三十加上这个数，才是总根数。"]]],"15":[25.274,[[0,"两个小朋友分别站在家门两边。一个离家两米，一个也离家两米。"],[7.02,"方向相反，可他们各自要走的距离，合起来有四米。"],[11.935,"一个人先到家。现在他离家零米，另一个人还要走两米。"],[17.835,"只有两个人都到家，总距离才是零。两个绝对值的和为零，也是这个道理。"]]],"15b":[24.874,[[0,"清早气温是负二度，傍晚是三度。清早的温度减去傍晚的温度，怎么算？"],[7.735,"先摆好两个空格，中间的减号先别动。"],[12.185,"清早填负二，傍晚填三。从负二开始，再往左走三格。"],[17.807,"停在负五。要是把两个位置交换，温差的大小没变，符号却反了。"]]],"16":[21.914,[[0,"两条小鱼，一条在水下两米，一条在水下五米。哪条更靠近水面？"],[6.165,"把水面当作零。两条鱼的位置分别是负二和负五。"],[10.65,"负二在负五上面，所以负二更大。负数离零越近，数就越大。"],[16.31,"再看竖线。负五的绝对值是五，外面再添负号，才回到负五。"]]],"17":[22.383,[[0,"把一张方桌放好，四条边，每边坐一个人。"],[3.851,"拼上第二张桌子，贴在一起的两条边，就都不能坐人了。"],[9.13,"原来有四个座位，每次拼桌只多两个。拼成四张，要拼几次呢？"],[15.27,"第一张已经在了，只拼三次。摆小棒也一样，要分清总共有几格，后来添了几格。"]]],"18":[23.754,[[0,"从家走到学校，一共六格路。小卖部在中间，顺路经过它。"],[5.89,"家到小卖部两格，再走四格到学校，合起来还是六格。"],[11.605,"如果小卖部搬到学校外面一格，买完东西还要回来。"],[17.275,"多走出去一格，又走回来一格。总共八格。多出的路，要算两次。"]]],"18b":[24.629,[[0,"一张游乐票写着，六岁到十岁可以入场，包括六岁和十岁。"],[5.715,"刚满六岁的小朋友能进去吗？能，所以左端要画实心点。"],[11.309,"十岁也能进去，右端同样画实心点。两边的不等号都带等号。"],[17.341,"要是改成不满十岁，十岁就不能进了。把右端改成空心，去掉右边的等号。"]]],"19":[17.912,[[0,"记账本上原来有十元。买东西扣四元，还剩六元。"],[4.478,"后来发现，这笔扣款记错了，要把它撤掉。"],[8.22,"撤掉扣款，就要把四元加回来。六减负四，等于六加四。"],[13.38,"回到十元。减去一个负数，相当于加上它的相反数。"]]],"20":[19.584,[[0,"你有二十元，想买两盒彩笔。每盒摆成三行，每行三支，每支一元。"],[6.044,"先算一盒，三乘三是九。这就是三的平方。"],[9.585,"两盒要付两份九元，一共十八元。"],[12.67,"最后才从二十元里扣掉十八元。看，先算乘方，再做乘法，最后做减法。"]]],"21":[22.872,[[0,"玩一局积分游戏，答错一次，扣掉三的平方那么多分。"],[5.695,"平方只管三，三乘三是九。扣九分，记作负九。"],[10.225,"如果刚才这笔扣分要撤销，就得把九分加回来。"],[15.11,"撤销两笔这样的扣分，一共加回十八分。负二乘负九，结果就是正十八。"]]],"21b":[31.192,[[0,"一壶果汁有两升，每杯装三分之二升。可以装满几杯？"],[6.82,"把每升都分成三小份，两升就有六小份。"],[11.427,"每杯用掉两小份。把这六小份，两份一组，刚好装满三杯。"],[18.221,"先乘三，算出有几小份。再除以二，看看能装几杯。合起来，就是乘二分之三。除数带负号时，倒数也要带负号。"]]],"21c":[24.142,[[0,"把一块披萨平均切成八份。盘子上原来有七份，吃掉三份。"],[6.382,"现在还剩四份。刚才切好的每一份，有没有变大？"],[11.93,"没有。每一份仍然是八分之一。所以只要算七减三，分母还是八。"],[18.635,"剩下八分之四，拼起来正好半块。最后别忘了约分。"]]],"22":[22.872,[[0,"文具店的礼盒里，有一本五元的本子，还有一支两元的笔。"],[5.72,"买三盒，可以先算每盒七元，再乘三。"],[8.908,"也可以把三本本子放一起，三支笔放一起。十五元加六元，还是二十一元。"],[15.89,"这就是分配律。括号外的数，每一项都要乘到。带着负号，也要一起分过去。"]]],"23":[23.351,[[0,"篮子里有五个苹果。我们要拿走几个呢？先看括号里的计划。"],[5.287,"假设原本要拿走两个苹果，后来决定少拿一个。"],[9.472,"先拿走两个，再放回一个。这就解释了为什么，减去括号，里面的减号会变成加号。"],[16.52,"最后整理篮子。苹果和苹果一起数，梨和梨一起数，合并同类项也要这样分开。"]]],"23b":[21.594,[[0,"游戏里一张红牌扣两分，手里有三张红牌。"],[4.15,"每张牌代表负二分。三张加起来，记作三乘负二，也就是负六。"],[10.4,"如果把这三张红牌都撤掉，扣掉的六分就回来了。"],[15.04,"所以，把负二代入负三倍的式子，两个负号都要写出来，结果是正六。"]]],"24":[24.633,[[0,"看这扇长方形窗户，右边高八格，下面贴纸占了三格。"],[5.455,"上面剩几格？用整条边的八格，减去下面的三格，剩五格。"],[10.93,"上面这块三角形，底有六格。跟底垂直的五格，才是它的高。"],[16.87,"复制一块，翻转拼出长方形。两块合起来三十平方格，所以一块占十五平方格。"]]],"24b":[25.831,[[0,"一面墙有三十块方砖。右上角有一小块三角形空白。"],[5.545,"空白的底是四格，高是五格减去下边贴纸的高度。"],[10.635,"把贴纸往上推到两格。空白的高就剩三格，面积是六平方格。"],[17.133,"总面积减去空白，剩二十四平方格。代入以后，看看贴纸变大时，空白是不是变小了。"]]],"25":[25.178,[[0,"周一早上，书架有十本书。周一借出三本，表里记负三。"],[6.06,"书架上还剩七本。负三记录的是变化，七才是现在的数量。"],[12.174,"周二还回来五本。把五加到七上，书架上就有十二本。"],[18.24,"如果问周二结束时有几本，就在这里停。周三借出的两本，先别算。"]]],"25c":[24.234,[[0,"学校义卖，每成交一千元就收一元服务费。千分之一是什么意思呢？"],[7.27,"每一千元算一组。进货两千元，正好两组，收两元。"],[12.386,"卖出三千元，按这次的金额，再收三元。"],[16.1,"前后两次共收五元。原来差价是一千元，减掉五元，实际赚九百九十五元。"]]],"26":[25.586,[[0,"把家门当作零，往东走记作正数。先向东走两格，到了车站。"],[6.19,"接着又向东走三格。要从车站继续走，现在的位置是五。"],[12.15,"再掉头向西走七格。先走五格回到家，还有两格要走。"],[17.92,"最后停在负二，也就是家门以西两格。每一段，都从上一次停下的位置算。"]]],"26c":[27.354,[[0,"小车从家出发，向东开四千米。看，里程表增加了四。"],[6.217,"掉头向西开六千米。车回到家了吗？它已经越过家两千米了。"],[13.677,"还要向东开两千米，才能回到家。"],[17.718,"位置回到了零，里程表却记下了四加六再加二，一共十二千米。掉头也算路程。"]]],"26d":[18.632,[[0,"一辆小车每开一千米，用油零点零五升。"],[3.55,"把一升油分成一百小格。零点零五升，就是其中五小格。"],[8.45,"开四千米，要用四份五小格，一共二十小格。"],[12.705,"二十小格是零点二升。原来有一升，减去用掉的，还剩零点八升。"]]],"27":[29.992,[[0,"有四块一样大的饼，平均分给四个人。你拿到一整块。"],[6.846,"现在，只把你手里的这一块，再平均分给四个人。"],[13.045,"这一回，你只能拿到四分之一块。前一次的结果，就是下一次要分的量。"],[22.34,"从左往右，四除以四，再除以四。三个四，中间只用了两个除号。"]]]};
+const bcSource=id=>'audio/basics/b'+id+'.mp3';
+// Four beats per story. Position and colour are functions of the recording time,
+// so scrubbing, replay and a change of speed all reproduce the same diagram.
+const bcStories={
+ '1':['文具店的价签','同样的单价','x ＋ x ＋ x','3x 表示总价','3x ＝ 12 是等式'],
+ '2':['零度算不算？','0 ℃ 是分界点','−2 < 0','0 和 2 都不小于 0','非负数 ＝ 正数和零'],
+ '3':['分巧克力','一整块，五人分','每人 1/5 块','5 × 1/5 ＝ 1','(−5) × (−1/5) ＝ 1'],
+ '4':['织围巾的毛线','2 团 ＋ 1/4 团','2 × 4 ＝ 8 份','9 份 ＝ 9/4 团','织 n 条用 (9/4)n 团'],
+ '5':['礼盒里有几颗糖？','每盒 3 袋','9 × 3 ＝ 27 颗','3 × 3 × 3','3³ ＝ 27'],
+ '6':['电影院的空位','14 人，每排 4 座','还有 2 个空位','14 ＋ 2 ＝ 16 个位置','16 ÷ 4 ＝ 4 排'],
+ '7':['门口的地砖','从 0 出发','左边是 −3','右边是 ＋3','|−3| ＝ |3| ＝ 3'],
+ '8':['糖果装礼包','12 颗和 18 颗','拆成质因数','每对取一个','2 × 3 ＝ 6 包'],
+ '9':['原路返回','向左 4 步','还差几步？','向右 4 步','−4 ＋ 4 ＝ 0'],
+ '9b':['披萨切成半块','2 块半','一共有 5 个半块','每人分半块','5/2 × 2/5 ＝ 1'],
+ '10':['跑步四十分钟','40 分钟是 0.4 小时吗？','60 ÷ 3 ＝ 20 分钟','40 分钟占 2 段','40 分钟 ＝ 2/3 小时'],
+ '11':['我的存钱罐','存入 ＋6 元','取出 −2 元','＋6 ＋ (−2) ＝ ＋4','方向看符号，多少看数字'],
+ '12':['一样大的小块','1/2 和 1/3','把每块都分成 6 份','3/6 和 2/6','3/6 − 2/6 ＝ 1/6'],
+ '12b':['平方复印机','先找复印框','−3² ＝ −(3 × 3) ＝ −9','(−3)² ＝ (−3) × (−3)','(−3)² ＝ 9'],
+ '12c':['半价券和翻倍卡','一张配一张','1/2 × 2 ＝ 1','每对的积变成 −1','奇数对向左，偶数对向右'],
+ '13':['抵消与拼合','赚 4 分，又扣 4 分','4 ＋ (−4) ＝ 0','1 米分成 3 份','3 × 1/3 ＝ 1'],
+ '14':['十根扎一捆','3 捆和 4 根','3 × 10 ＝ 30','30 ＋ 4 ＝ 34','30 ＋ a'],
+ '15':['两人都到家了吗？','左边 2 米，右边 2 米','|−2| ＋ |2| ＝ 4','0 ＋ 2 ＝ 2 米','0 ＋ 0 ＝ 0 米'],
+ '15b':['早晚温度','清早 −2 ℃，傍晚 3 ℃','清早减傍晚','(−2) − 3','−5 和 ＋5 方向相反'],
+ '16':['水下的两条鱼','哪条鱼更浅？','水面记作 0','−2 > −5','−|−5| ＝ −5'],
+ '17':['拼桌多了几个座位？','第一张坐 4 人','4 ＋ 4 − 2 ＝ 6 人','已有一张，再拼几次？','4 ＋ 2 × (4 − 1) ＝ 10 人'],
+ '18':['上学路上的小卖部','家到学校 6 格','2 ＋ 4 ＝ 6','要走到校门外面','6 ＋ 1 ＋ 1 ＝ 8'],
+ '18b':['游乐园的门票','6 岁到 10 岁，包含两端','6 ≤ 年龄','6 ≤ 年龄 ≤ 10','6 ≤ 年龄 < 10'],
+ '19':['撤销一笔扣款','10 − 4 ＝ 6 元','撤销 −4 元','6 − (−4) ＝ 6 ＋ 4','6 ＋ 4 ＝ 10 元'],
+ '20':['两盒彩笔','每盒 3 行，每行 3 支','3² ＝ 3 × 3 ＝ 9','9 × 2 ＝ 18 元','20 − 3² × 2 ＝ 2 元'],
+ '21':['撤销两次扣分','扣 3 的平方','−3² ＝ −9','撤销扣分，变成加分','(−2) × (−9) ＝ 18'],
+ '21b':['果汁能装满几杯？','2 升，每杯 2/3 升','2 × 3 ＝ 6 份','6 ÷ 2 ＝ 3 杯','2 ÷ (2/3) ＝ 2 × (3/2) ＝ 3'],
+ '21c':['披萨还剩几块？','7 份吃掉 3 份','每份大小没变','7/8 − 3/8 ＝ 4/8','4/8 ＝ 1/2'],
+ '22':['文具礼盒的两种算法','每盒 5 ＋ 2 元','3 × (5 ＋ 2) ＝ 21','3 × 5 ＋ 3 × 2 ＝ 21','括号里的每一项都要乘'],
+ '23':['少拿一个苹果','先有 5 个苹果','计划拿走 (2 − 1) 个','5 − (2 − 1) ＝ 5 − 2 ＋ 1','同类放在一起数'],
+ '23b':['红牌代表多少分？','每张 −2 分','3 × (−2) ＝ −6','撤销 −6 分','(−3) × (−2) ＝ 6'],
+ '24':['窗户上的三角形','整条边高 8 格','上段 8 − 3 ＝ 5 格','底 6 格，高 5 格','6 × 5 ÷ 2 ＝ 15'],
+ '24b':['墙上的贴纸','6 × 5 ＝ 30','空白的高是 5 − x','4 × (5 − 2) ÷ 2 ＝ 6','30 − 6 ＝ 24'],
+ '25':['书架上的借还记录','借出 3 本，记作 −3','10 − 3 ＝ 7 本','7 ＋ 5 ＝ 12 本','问周二，就停在周二'],
+ '25c':['义卖的服务费 · 自选','1‰ ＝ 每千元收 1 元','2 000 × 1‰ ＝ 2 元','3 000 × 1‰ ＝ 3 元','1 000 − 2 − 3 ＝ 995 元'],
+ '26':['从车站接着走','向东 2 格','2 ＋ 3 ＝ 5','5 − 7','−2 在家以西 2 格'],
+ '26c':['小车的里程表','向东开 4 千米','位置 4 − 6 ＝ −2','再向东开 2 千米','4 ＋ 6 ＋ 2 ＝ 12 千米'],
+ '26d':['油量表上的小格','每千米用油 0.05 升','5/100 ＝ 0.05','4 × 5 ＝ 20 格','1 − 0.05 × 4 ＝ 0.8 升'],
+ '27':['分完再分 · 自选','4 ÷ 4 ＝ 1','只拿刚分到的 1 块','1 ÷ 4 ＝ 1/4','4 ÷ 4 ÷ 4 ＝ 1/4']
+};
+function bcFrame(id,step,t){
+ const ink='#184840',sea='#137c70',mint='#9dddc4',orange='#ed9957',rust='#a54b1d',lemon='#ffcf73',ivory='#fffcf2',slate='#52766c',fog='#daebe3',rose='#dd685b';
+ const many=(n,f)=>Array.from({length:n},(_,i)=>f(i)).join('');
+ const rect=(x,y,w,h,c,r=5,b='none',bw=1.5)=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${c}" stroke="${b}" stroke-width="${bw}"/>`;
+ const dot=(x,y,r,c,b='none',w=2)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="${c}" stroke="${b}" stroke-width="${w}"/>`;
+ const line=(x,y,X,Y,c=ink,w=2,d='')=>`<path d="M${x} ${y}L${X} ${Y}" stroke="${c}" fill="none" stroke-linecap="round" stroke-width="${w}" stroke-dasharray="${d}"/>`;
+ const path=(d,c='none',b=ink,w=2)=>`<path d="${d}" fill="${c}" stroke="${b}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
+ const txt=(x,y,str,size=20,c=ink,weight=600)=>`<text x="${x}" y="${y}" font-size="${size}" fill="${c}" font-weight="${weight}" text-anchor="middle" dominant-baseline="central">${esc(str)}</text>`;
+ const g=(x,y,s,a=1,angle=0,size=1)=>`<g transform="translate(${x} ${y}) rotate(${angle}) scale(${size})" opacity="${a}">${s}</g>`;
+ const ease=v=>{const p=Math.max(0,Math.min(1,v));return p*p*(3-2*p)};
+ const f=(n,a=.05,b=.8)=>ease((step+t-n-a)/(b-a)),seq=(n,i,len)=>f(n,.06+i*.65/len,.32+i*.65/len);
+ const tag=(x,y,s,col=sea,w=98)=>rect(x-w/2,y-15,w,30,col,10)+txt(x,y,s,17,'white');
+ const card=(x,y,w,str,col=sea)=>rect(x-w/2,y-22,w,44,'#ffffff',9,col,2)+txt(x,y,str,22,col);
+ const money=(x,y,v)=>dot(x,y,17,lemon,'#c78129',2)+dot(x,y,13,'none','#edaf48',1.5)+txt(x,y,v,17,'#835119');
+ const book=(x,y,c)=>g(x,y,rect(-24,-31,48,62,c,4,ink)+rect(-17,-18,34,16,ivory,2)+line(-15,22,15,22,ivory)+line(-18,-29,-18,28,ink));
+ const pen=(x,y,c)=>g(x,y,rect(-6,-29,12,50,c,2,ink)+path('M-6 21L0 34L6 21Z',lemon)+rect(-6,-30,12,8,ivory,2,ink)+line(-2,27,2,27));
+ const person=(x,y,c)=>g(x,y,dot(0,-20,10,'#ffcf93',ink)+path('M-10 -20Q-12 -38 7 -29L12 -21L2 -24L-4 -19Z',ink)+path('M-15 10Q-16 -10 0 -10Q16 -10 15 10Z',c,ink)+line(-7,12,-7,19,ink,5)+line(7,12,7,19,ink,5));
+ const home=(x,y)=>g(x,y,rect(-20,-6,40,29,ivory,3,ink)+path('M-27 -5L0 -28L27 -5Z',orange)+rect(-6,4,12,19,sea,2));
+ const axis=(lo,hi,zero=0,y=132)=>{
+  const pos=n=>32+336*(n-lo)/(hi-lo);
+  art+=line(20,y,382,y)+path(`M373 ${y-5}L383 ${y}L373 ${y+5}`)+many(hi-lo+1,k=>line(pos(k+lo),y-5,pos(k+lo),y+7)+txt(pos(k+lo),y+23,k+lo,16,k+lo===zero?rust:ink));
+  return pos
+ };
+ const arrow=(x,X,y,c=sea)=>Math.abs(X-x)<3?'':line(x,y,X,y,c,5)+g(X,y,path('M-9 -6L1 0L-9 6Z',c,c),1,X<x?180:0);
+ const pie=(x,y,r,n,start,count,c=orange,spread=0)=>many(n,k=>{
+  const rad=Math.PI*2/n,p=k*rad-Math.PI/2,q=p+rad,m=(p+q)/2;
+  return g(x+spread*Math.cos(m),y+spread*Math.sin(m),path(`M0 0L${r*Math.cos(p)} ${r*Math.sin(p)}A${r} ${r} 0 0 1 ${r*Math.cos(q)} ${r*Math.sin(q)}Z`,k>=start&&k<start+count?c:fog,ivory,2))
+ });
+ const counter=(x,y,c)=>dot(x,y,12,c,ink,1.2)+dot(x-3,y-4,3,ivory);
+ const s=step;let art='';
+ switch(id){
+  case '1':{
+   art+=many(3,k=>g(86+114*k,81-25*(1-seq(0,k,3)),book(0,-6,[mint,orange,lemon][k])+tag(0,47,s===0?'？':'x 元',sea,72),seq(0,k,3)));
+   art+=txt(200,182,['一本多少钱？','x  ＋  x  ＋  x','3x','3x  ＝  12'][s],26,ink);break
+  }
+  case '2':{
+   const v=-2*f(1)+4*f(2,.03,.88),y=105-v*30;
+   art+=rect(86,15,28,168,'white',14,ink)+rect(94,y,12,190-y,rose,6)+dot(100,187,19,rose,ink);
+   art+=many(5,i=>line(114,45+30*i,129,45+30*i)+txt(151,45+30*i,2-i,18));
+   art+=g(0,0,rect(174,30,183,88,mint,10)+txt(266,74,'包括 0',23),f(3)*.95);
+   art+=line(45,y,83,y,rust,3)+tag(272,159,Math.round(v)+' ℃',v<-.01?rust:sea);break
+  }
+  case '3':{
+   const d=f(0)-f(1,.2,.85);
+   art+=many(5,k=>g(200+(k-2)*(49+21*d),76,rect(-24,-36,48,72,'#8d543c',6,ink)+rect(-17,-29,34,58,'#bf7752',4)+txt(0,0,'1/5',16,ivory)));
+   art+=s<2?many(5,k=>person(60+70*k,163,k%2?mint:orange)):card(200,164,263,s===2?'5 × 1/5 ＝ 1':'(−5) × (−1/5) ＝ 1',s===2?sea:rust);break
+  }
+  case '4':case '9b':{
+   const pizza=id==='9b',n=pizza?2:4,num=2*n+1;
+   art+=many(3,k=>pie(74+126*k,78,48,n,0,k===2?1:n,pizza?orange:sea,5*f(1)));
+   if(!pizza)art+=many(2,k=>g(74+126*k,78,path('M-35 -25Q-4 -13 22 36M-26 -34Q5 -21 32 24M-11 -40Q17 -29 41 9M-39 -9Q-13 4 10 40M-40 7Q-25 18 -9 40','none',mint,3),1-f(1)));
+   art+=many(num,k=>g(200+(k-(num-1)/2)*(pizza?58:36),161,counter(0,0,pizza?orange:sea),seq(1,k,num)));
+   if(pizza&&s===2)art+=many(5,k=>g(84+k*58,197,person(0,0,k%2?mint:orange),seq(2,k,5),0,.5));
+   if(s===3)art+=pizza?g(0,0,rect(55,139,114,44,'none',12,rust,3)+txt(113,201,'拼成 1 块',17,rust),f(3)):txt(200,200,'每条都要 9 份',17);
+   break
+  }
+  case '5':{
+   art+=many(3,k=>g(78+122*k,104,rect(-54,-65,108,130,'#f6d8a3',10,'#956332')+many(3,j=>g(0,-40+j*40,rect(-45,-16,90,32,ivory,8,'#cda873')+many(3,l=>g(-28+28*l,0,counter(0,0,[mint,rose,orange][j]),seq(1,l,3))),seq(0,j,3)))));
+   art+=txt(200,191,s===0?'每盒 3 袋':s===1?'每袋 3 颗':s===2?'3  ×  3  ×  3':'3³  ＝  27',21);break
+  }
+  case '6':{
+   art+=rect(82,11,236,8,ink)+many(16,k=>{
+    const x=131+k%4*52,y=44+Math.floor(k/4)*43,empty=k>=14;
+    return g(x,y,rect(-19,-16,38,31,empty?'white':mint,6,empty?rust:sea,2)+rect(-20,6,40,9,empty?lemon:sea,4)+
+    (empty?g(0,-4,txt(0,0,'空',15,rust),f(1)):g(0,1,dot(0,-8,7,ink)+path('M-10 3Q0 -10 10 3Z',ink,ink),seq(0,k,14))))
+   });
+   art+=g(0,0,rect(209,151,97,43,'none',10,rust,3)+txt(342,170,'＋2',19,rust),f(2));
+   if(s===3)art+=many(4,k=>g(62,44+43*k,tag(0,0,(k+1)+' 排',sea,57),seq(3,k,4)));break
+  }
+  case '7':case '9':case '15':case '15b':case '26':case '26c':{
+   const pos=axis(-5,5),car=id==='26c',road=id==='26'||car;
+   if(id==='15'){
+    const a=-2+2*f(2),b=2-2*f(3);
+    art+=home(pos(0),45)+arrow(pos(a),pos(0),119,sea)+arrow(pos(b),pos(0),119,orange)+person(pos(a)-11,95,sea)+person(pos(b)+11,95,orange)+txt(200,190,Math.round(b-a)+' 米',22);break
+   }
+   const swapped=id==='15b'&&s===3&&t>=.36;
+   const v=id==='7'?(s<2?-3*f(1):3*f(2)):id==='9'?-4*f(0)+4*f(2):id==='15b'?(swapped?3+2*f(3,.4,.9):-2-3*f(2)):car?4*f(0)-6*f(1)+2*f(2):2*f(0)+3*f(1)-7*f(2);
+   if(id==='15b')art+=card(200,35,245,['清早 −2　傍晚 3','□  −  □','(−2)  −  3',swapped?'3  −  (−2)':'(−2)  −  3'][s]);
+   else art+=home(pos(0),42);
+   if(id==='7'&&s===3)art+=dot(pos(-3),132,7,orange)+line(pos(-3),132,pos(0),132,orange,5);
+   if(id==='26')art+=tag(pos(2)+23,36,'车站',sea,69);
+   const start=id==='9'&&s>=2?-4:id==='15b'&&s>=2?(swapped?3:-2):car?[0,4,-2,-2][s]:road?[0,2,5,5][s]:0;
+   if(start!==0)art+=dot(pos(start),132,5,slate);
+   art+=arrow(pos(start),pos(v),126,v<start?orange:sea);
+   art+=road?g(pos(v),97,rect(-25,-6,50,17,orange,5,ink)+path('M-18 -6L-10 -19H10L19 -6Z',lemon)+dot(-14,12,6,ink)+dot(14,12,6,ink)):person(pos(v),96,sea);
+   art+=tag(200,190,car?'里程　'+Math.round(4*f(0)+6*f(1)+2*f(2))+' 千米':id==='7'&&s===3?'离门口都是 3 格':(id==='15b'?(s>=2?'相减得　':'清早　'):'位置　')+Math.round(v)+(id==='15b'?' ℃':''),sea,170);break
+  }
+  case '8':{
+   const count=s===3?6:0;
+   if(s===0)art+=many(2,k=>g(0,k*92,txt(70,62,k?'18 颗':'12 颗',18)+many(k?18:12,j=>g(131+28*(j%9),48+Math.floor(j/9)*28,counter(0,0,k?mint:rose),seq(0,j,k?18:12)))));
+   else if(count)art+=many(6,j=>g(50+j*60,97,rect(-25,-74,50,148,'none',10,slate,1.5)+many(5,k=>counter(0,k*26-52,k<2?rose:mint)),seq(3,j,6)))+txt(200,194,'每包 2 颗红的、3 颗绿的',17);
+   else art+=many(2,k=>txt(63,68+k*80,k?'18 ＝':'12 ＝',22)+many(3,j=>g(132+j*95,68+k*80,dot(0,0,23,j<2&&s===2?mint:ivory,sea)+txt(0,0,j===0?2:j===1?3:k?3:2,23)+(j<2?txt(47,0,'×'):''),seq(1,j,3))))+many(2,j=>g(0,0,rect(100+j*95,30,64,155,'none',14,orange,3),seq(2,j,2)));break
+  }
+  case '10':{
+   const angle=240*f(0)-120*f(1)+120*f(2);
+   art+=dot(126,109,92,'white',ink)+many(60,j=>g(126,109,line(0,-87,0,j%5?-83:-76,ink,j%5?1:3),1,j*6));
+   const wedge=`M0 0L0 -72A72 72 0 0 1 62.35 36Z`;
+   art+=many(3,j=>g(126,109,path(wedge,j===0?mint:j===1&&s!==1?lemon:fog,'white'),.94,j*120));
+   art+=g(126,109,line(0,0,0,-73,rust,4),1,angle)+dot(126,109,6,ink);
+   art+=txt(304,73,'60 分钟',22)+tag(304,123,s===1?'每段 20 分':'40 分钟',sea,116)+txt(304,165,s>=2?'2 段 / 3 段':'一圈 ＝ 1 小时',17);break
+  }
+  case '11':case '19':case '13':{
+   if(id==='13'&&s>=2){art+=many(3,k=>g(200+(k-1)*(110-12*f(3)),103,rect(-48,-24,96,48,mint,2,sea)+txt(0,0,'1/3',22)));art+=txt(200,164,'合起来 1 米',20);break}
+   const n=id==='11'?6:id==='19'?10:4,sub=id==='11'?2:4;
+   art+=rect(26,40,348,130,'white',16,slate)+line(57,136,343,136,fog,2);
+   if(id==='11')art+=rect(142,26,116,10,ink,5);
+   const removed=id==='19'?f(0,.53,.94)-f(2):f(1);
+   art+=many(n,k=>g(200+(k-(n-1)/2)*(n===10?33:45),96-(k>=n-sub?removed*40:0),money(0,0,1),(id==='19'?1:seq(0,k,n))*(k>=n-sub?1-.78*removed:1),0,n===10?.86:1));
+   art+=txt(200,152,id==='19'&&s===1?'撤销扣款':(id==='13'?'积分　':'余额　')+Math.round(n*(id==='19'?1:f(0))-sub*removed),19);
+   if(removed>.5)art+=tag(200,193,'−'+sub,rust,76);break
+  }
+  case '12':{
+   const w=270;
+   art+=many(2,k=>g(72,36+k*74,rect(0,0,w,48,'#eee2d4',6,'#935f3d')+rect(0,0,w/(k+2),48,k?orange:mint,4)+many(k+1,j=>line((j+1)*w/(k+2),0,(j+1)*w/(k+2),48,ink,2))+many(5,j=>g(45*(j+1),0,line(0,0,0,48,ink,2,'3 4'),seq(1,j,5)))+txt(-34,24,s<2?'1/'+(k+2):(3-k)+'/6',19)));
+   art+=g(0,0,rect(162,36,45,48,lemon,5,rust,3)+line(184,92,184,160,rust,2,'5 6')+tag(184,185,'多 1 份',rust,94),f(3));break
+  }
+  case '12b':case '21':case '23b':{
+   const red=id==='23b',square=id==='12b',inside=square&&s>=2;
+   if(red){
+    art+=many(3,k=>g(100+100*k,89-(s>=2?22*f(2):0),rect(-33,-42,66,84,rose,9,rust)+txt(0,0,'−2',28,'white')+g(0,0,line(-27,33,27,-33,ink,5),f(2)),k?seq(1,k,3):1,6*(k-1)));
+    art+=tag(200,166,s===0?'扣 2 分':s===1?'合计 −6 分':'撤销后加回 6 分',s<2?rust:sea,206);break
+   }
+   const box=inside?'(−3)':'3',move=f(inside?2:1);
+   art+=rect(121,20,158,50,'white',9,sea,2)+txt(200,46,inside?'(−3)':'3',25,ink);
+   art+=rect(inside?163:186,27,inside?74:28,36,'none',6,orange,3)+txt(inside?247:224,33,'2',16,rust)+(inside?'':txt(171,46,'−',25,rust));
+   art+=many(2,k=>g(200+(k?76:-76)*move,56+65*move,card(0,0,74,box),move));
+   art+=g(0,0,txt(200,121,'×',24)+(inside?'':txt(53,121,'−',31,rust)+txt(76,120,'(',27,rust)+txt(327,120,')',27,rust)),move);
+   if(square||s<2)art+=g(0,0,tag(200,183,inside?'得 ＋9':'得 −9',inside?sea:rust),move);
+   else art+=g(0,0,tag(200,180,s===2?'撤销 1 笔，补回 9 分':'撤销 2 笔，补回 18 分',sea,248),f(2));break
+  }
+  case '12c':{
+   const n=s===3?4:3;
+   art+=many(n,k=>{
+    const x=200+(k-(n-1)/2)*90;
+    return g(x,0,tag(0,28,'× 1/2',sea,76)+g(0,76-14*seq(0,k,3),tag(0,0,s>=2?'× (−2)':'× 2',rust,76),seq(0,k,3))+g(0,0,txt(0,100,s>=2?'−1':'1',22),seq(1,k,3)),k===3?f(3,.4,.8):1)
+   });
+   const turns=3*f(2,.12,.98)+f(3,.48,.96);
+   art+=dot(200,161,39,fog)+g(200,161,arrow(-31,31,0),1,turns*180)+txt(310,161,s<2?'大小不变':'掉头 '+Math.round(turns)+' 次',17);break
+  }
+  case '14':{
+   const bundle=many(10,j=>rect(-24+5*j,-52,4,104,j%2?lemon:orange,2,rust,.6))+rect(-27,-8,54,16,sea,3);
+   art+=many(3,k=>g(53+77*k,95,bundle+g(0,0,txt(0,76,'10',21),seq(1,k,3)),seq(0,k,3)));
+   art+=many(4,k=>rect(283+k*19,43,7,103,orange,3,rust))+g(312,95,rect(-48,-56,96,112,mint,8,sea)+txt(0,0,'a',34),f(3))+txt(311,171,s===3?'a':4,21);break
+  }
+  case '16':{
+   art+=path('M0 33Q25 22 50 33T100 33T150 33T200 33T250 33T300 33T350 33T400 33V220H0Z','#d1eef0','#539998');
+   art+=many(6,k=>line(42,33+k*30,53,33+k*30)+txt(22,33+k*30,k?-k:0,15));
+   art+=line(48,33,48,183);
+   for(const [k,depth,c] of [[0,2,orange],[1,5,sea]]){
+    const x=k?263:134,y=33+30*depth;
+    art+=g(0,0,line(x,33,x,y,c,3,'4 5')+txt(x+62,y,'−'+depth+' 米',17),f(1));
+    art+=g(x-25*(1-f(0)),y,path('M-30 0Q0 -34 30 0Q0 34 -30 0L-46 12V-12Z',c)+dot(15,-3,3,ink)+dot(28,-21,4,'none',slate,1.5))
+   }
+   if(s>=2)art+=tag(275,69,s===2?'−2 更靠近 0':'|−5| ＝ 5',sea,146);break
+  }
+  case '17':{
+   const n=s===0?1:s===1?2:4;
+   art+=many(n,k=>{
+    const x=200+(k-(n-1)/2)*72;
+    const chair=(x,y,angle=0)=>g(x,y,rect(-13,-8,26,16,orange,4,rust)+line(-9,-4,9,-4,ivory),1,angle);
+    return g(x+(k===1&&s===1?(1-f(1))*82:0),106,rect(-36,-36,72,72,mint,4,sea,2)+txt(0,0,k+1,21)+chair(0,-50)+chair(0,50,180)+(k===0?chair(-50,0,-90):'')+(k===n-1?chair(50,0,90):'')+
+      (s===1?g(0,0,chair(k===0?50:-50,0,90),1-f(1,0,.55)):''),k<=1?1:seq(2,k-2,2))
+   });
+   art+=txt(200,194,['先放第 1 张','接缝处让出两个位置','只有外侧能坐','拼了 3 次，多 6 个位置'][s],17);break
+  }
+  case '18':{
+   const pos=x=>36+45*x,v=2*f(1,0,.34)+4*f(1,.36,.92)+f(2)-f(3,.3,.85);
+   art+=home(36,41)+rect(pos(6)-24,41,48,30,mint,4,ink)+txt(pos(6),55,'学校',16);
+   art+=g(pos(2+5*f(2)),24,tag(0,0,'小卖部',rust,84));
+   art+=many(7,k=>rect(pos(k)+1,126,43,20,k===6?lemon:fog,3,slate));
+   art+=line(36,122,pos(v),122,sea,5)+person(pos(v),96,orange);
+   if(s>1)art+=arrow(pos(6),pos(6+f(2)),160,rust)+arrow(pos(7),pos(7-f(3,.3,.85)),186,sea);
+   art+=txt(156,180,s<2?'全程 6 格':'多走 '+Math.round(f(2)+f(3,.3,.85))+' 格',19);break
+  }
+  case '18b':{
+   const x=axis(5,11,6,129);
+   art+=rect(57,18,286,76,'#ffe6b1',9,'#e4ad50')+txt(200,39,'游乐园入场券',18,rust)+txt(200,71,s===3?'满 6 岁，不满 10 岁':'6 至 10 岁，含两端',20);
+   art+=line(x(6),129,x(10),129,sea,6)+(s===0?txt(x(6),110,'？',20):dot(x(6),129,9,sea,sea,3))+(s<2?txt(x(10),110,'？',20):dot(x(10),129,9,s===2?sea:ivory,sea,3));
+   art+=g(x(6),188,tag(0,0,'6 岁可进',sea,108),f(1))+g(x(10),188,tag(0,0,s===3?'10 岁不可进':'10 岁可进',s===3?rust:sea,125),f(2));break
+  }
+  case '20':{
+   art+=many(2,j=>g(105+j*190,99,rect(-78,-80,156,160,ivory,12,slate)+many(9,k=>g((k%3-1)*48,(Math.floor(k/3)-1)*50,pen(0,0,[orange,mint,rose][k%3]),seq(j?2:1,k,9),19,.61)),j===0?1:Math.max(.25,f(2))));
+   art+=txt(200,200,s===3?'还剩 2 元':s>=2?'2 盒共 18 支':'3 行，每行 3 支',18);break
+  }
+  case '21b':{
+   const move=f(2,.08,.66),cut=f(1,.08,.54);
+   art+=many(2,k=>g(117+k*166,46,txt(0,0,'1 升',19),1-move));
+   art+=many(6,k=>{
+    const x0=117+166*Math.floor(k/3)+(k%3-1)*(42+12*cut),x1=53+Math.floor(k/2)*126+(k%2)*42;
+    return g(x0+(x1-x0)*move,108,rect(-21,-37,42,74,k<3?lemon:orange,4,ink)+g(0,0,txt(0,0,'1/3',16),seq(1,k,6)))
+   });
+   if(cut<1)art+=many(2,k=>g(117+k*166,108,rect(-63,-37,126,74,k?orange:lemon,5,ink)+path('M-63 -38V-48H63V-38','none',sea,2),1-cut));
+   if(s===0)art+=tag(200,185,'一杯装 2/3 升',sea,154);
+   if(s===1)art+=g(0,0,tag(200,185,'2 升一共 6 份',sea,154),cut);
+   art+=many(3,j=>g(74+126*j,109,path('M-51 -48L-46 40Q-46 48 -38 48H38Q46 48 46 40L51 -48','none',sea,3)+line(-54,-48,-43,-48,sea,3)+line(43,-48,54,-48,sea,3)+txt(0,69,'第 '+(j+1)+' 杯',16),f(2,.32,.72)));
+   if(s===3)art+=txt(200,31,t===1?'每升分 3 份，每杯装 2 份':t<.68?'先乘 3，再除以 2':'−2/3 的倒数是 −3/2',18);
+   break
+  }
+  case '21c':{
+   const count=7-Math.round(3*f(0,.53,.98));
+   art+=pie(133,105,85,8,0,count,orange,4*f(1)*(1-f(3)));
+   art+=txt(305,80,'每块 1/8',20)+tag(305,126,s===3?'半块':count+' 份',sea,105);
+   if(s===3)art+=line(133,20,133,190,ink,3);break
+  }
+  case '22':{
+   const split=f(2);
+   art+=many(3,k=>{
+    const x=81+k*119;
+    return g(0,0,g(0,0,rect(x-52,31,104,134,ivory,10,slate)+tag(x,142,'7 元',sea,81),1-split)+
+     g(x-11+(28-26*k)*split,80-28*split,book(0,0,mint),1,0,.9)+g(x+30-30*split,80+61*split,pen(0,0,orange),1,0,.91),k?seq(1,k,3):1)
+   });
+   art+=txt(200,193,s<2?'一本 5 元，一支 2 元':'3 本 15 元，3 支 6 元',19);
+   if(s>=2)art+=line(33,98,367,98,slate,1,'5 6');break
+  }
+  case '23':{
+   const apple=dot(-7,0,14,rose,rust,1)+dot(7,0,14,rose,rust,1)+dot(0,2,13,rose)+path('M0 -12Q-2 -23 7 -23M1 -17Q-13 -29 -15 -19Q-12 -13 1 -17',sea,sea,2);
+   art+=rect(23,47,354,79,'#f6d8ac',12,'#986134');
+   art+=many(5,k=>g(69+65*k,88+83*(k===4?f(1):k===3?f(1)-f(2):0),apple,k===4?1-f(3):1));
+   art+=s===3?many(2,k=>g(74+50*k,170,path('M0 -19Q8 -21 9 -10C12 0 29 18 0 18S-11 0 -9 -10Q-8 -21 0 -19Z',lemon,ink)+line(0,-18,4,-26,sea,3),seq(3,k,2)))+txt(200,174,'2 个梨',17)+txt(200,22,'4 个苹果',17):txt(124,166,['篮子里有 5 个','先拿出 2 个','再放回 1 个'][s],19);break
+  }
+  case '24':{
+   const turn=f(3),x=98,y=22,w=132,h=110;
+   art+=rect(x,y,w,h,ivory,0,ink,2)+rect(x,y+h,w,66,mint,0,ink,2);
+   // Rotate the copy 180 degrees around the midpoint of the hypotenuse.
+   art+=g(x+w/2,y+h/2,path('M-66 -55H66V55Z',lemon,ink),f(3,.04,.22),turn*180)+path('M98 22H230V132Z','#88cdb5',ink,2.5);
+   art+=path('M217 22V35H230','none',ink)+line(65,22,65,198)+txt(38,113,'8',20);
+   art+=txt(251,165,'3',20,rust)+g(0,0,txt(256,77,'5',20,sea)+line(240,22,240,132,sea,3),f(1))+g(0,0,txt(166,41,'底 6',16),f(2));
+   art+=s===3?txt(327,106,'2 块',19):txt(329,82,s?'8 − 3':'高 8',18);break
+  }
+  case '24b':{
+   const x=55,y=30,w=180,m=2*f(2),Y=y+150-m*30;
+   art+=rect(x,y,w,150,mint,1,ink,2)+path(`M115 30H235V${Y}Z`,ivory,ink,2);
+   art+=many(5,j=>line(x+(j+1)*30,y,x+(j+1)*30,y+150,slate,1,'3 3'))+many(4,j=>line(x,y+(j+1)*30,x+w,y+(j+1)*30,slate,1,'3 3'));
+   art+=line(115,17,151,17,ink)+line(200,17,235,17,ink)+txt(175,16,'4',16)+line(250,30,250,Y,rust,3)+dot(235,Y,6,orange,ink);
+   art+=txt(312,64,s===0?'高 5':s===1?'5 − x':'高 '+Math.round(5-m),21,rust)+txt(310,139,s<2?'贴纸':'贴高 '+Math.round(m)+' 格',19)+txt(143,200,'总面积 30',17);
+   break
+  }
+  case '25':{
+   art+=rect(19,34,362,116,'#f5dfbd',8,'#9e7549')+rect(16,138,368,12,'#af7a49',4);
+   const n=10-3*f(0,.48,.9)+5*f(2);
+   art+=many(12,k=>g(38+29*k,137,rect(-11,-71-k%3*7,22,71+k%3*7,k>=7?orange:sea,3,ink)+line(-6,-15,6,-15,ivory,3),ease(n-k)));
+   art+=tag(200,33,'现有 '+Math.round(n)+' 本',sea,160)+txt(s===3?136:200,186,s<2?'周一　借出 3 本':s===2?'周二　归还 5 本':'周二停笔',18);
+   if(s===3)art+=g(0,0,rect(227,165,132,40,'#f5dfbd',7)+txt(293,184,'周三先遮住',16,rust),f(3));break
+  }
+  case '25c':{
+   const n=s===0?1:2;
+   art+=many(2,k=>g(0,k*85,txt(46,55,k?'卖出':s?'进货':'一组',17)+many(k?3:n,j=>g(123+94*j,55,rect(-42,-23,84,46,mint,6,sea)+txt(0,0,'1000',17)+g(35,18,money(0,0,1),seq(k?2:1,j,k?3:n),0,.86))),k?f(2):1));
+   art+=txt(200,198,s===3?'手续费　2 ＋ 3 ＝ 5 元':'每 1000 元收 1 元',18);break
+  }
+  case '26d':{
+   const used=5*f(1)+15*f(2);
+   art+=many(100,k=>rect(22+k%10*17,23+Math.floor(k/10)*17,15,15,k<Math.round(used)?orange:sea,2));
+   art+=txt(289,45,'1 升 ＝ 100 格',18)+txt(289,98,'用掉 '+Math.round(used)+' 格',19,rust)+tag(289,158,'剩 '+(100-Math.round(used))+' 格',sea,139);
+   break
+  }
+  case '27':{
+   const take=f(1,.05,.6),divide=f(1,.58,.96);
+   art+=many(4,k=>g(56+96*k,159,person(0,0,k?mint:orange)+txt(0,40,k?'同学':'你',16)));
+   art+=many(4,k=>g(56+k*96,70,pie(0,0,39,4,0,4,orange),k?(1-take)*seq(0,k,4):1-take));
+   art+=g(56+144*take,67,pie(0,0,44,4,0,4,orange,7*divide),take*(1-f(2,.03,.38)));
+   art+=many(4,k=>g(56+96*k,68,pie(0,0,40,4,0,1,k?lemon:orange),seq(2,k,4)));
+   break
+  }
+ }
+ return `<svg viewBox="0 0 400 220" role="img" aria-label="${esc(bcStories[id][0]+'，'+bcStories[id][s+1])}" xmlns="http://www.w3.org/2000/svg">${art}</svg>`
+}
+// One spoken explanation in the child's own words, without recording or scoring.
+const bcRetell={
+ '1':['“3x”和“3x＝12”分别告诉你什么？','3x 表示三本的总价。等号又告诉我们，这笔总价正好是 12 元。'],
+ '2':['零度不算正温度，为什么还能算进非负数？','非负就是没有低于 0。零正好在分界线上，所以也算。'],
+ '3':['为什么 0 找不到自己的倒数？','倒数要和原数相乘得 1。0 乘任何数都得 0，没法拼出 1。'],
+ '4':['织两条围巾，只把零头乘 2，会少算什么？','还少算了第二条的两整团。每条都得用 9 小份，两条就是 18 小份。'],
+ '5':['三个 3 连乘只有两个乘号，指数为什么写 3？','指数数的是因数。盒数、每盒的袋数、每袋的糖数各用一个 3，共有三个 3。'],
+ '6':['空了两把椅子，为什么人数要加 2？','求排数要数全场的座位。有人坐的 14 把，加上空的 2 把，才是所有椅子。'],
+ '7':['只知道离门口 3 格，能确定在哪块砖上吗？','还得知道方向。左边第 3 格是 −3，右边第 3 格是 3，都符合。'],
+ '8':['12 颗和 18 颗糖都能分成 3 包，为什么还能再分？','每包有 4 颗和 6 颗，还能各分一半。分成 6 包后，每包的 2 颗和 3 颗再也分不匀了。'],
+ '9':['如果第一步就向右走 4 格，怎样走回原地？','往左走 4 格。两次走的格数一样，方向相反，合起来就是 0。'],
+ '9b':['两块半披萨的倒数，为什么要先数清一共有几个半块？','一共有 5 个半块，取其中 2 个才是一整块。所以要取总量的 2/5。'],
+ '10':['0.4 小时到底有多少分钟？怎么检验？','把 60 分钟平均分成 10 份，每份 6 分钟。取 4 份是 24 分钟。'],
+ '11':['账本上的 −2 元，能告诉你罐里还剩多少钱吗？','它只告诉你取走了 2 元。还要知道原来有多少，才能求出余额。'],
+ '12':['同样叫“一份”，为什么半块和三分之一块不能直接抵消？','两份大小不同。把它们都切成六分之一，就能看出 3 份比 2 份多 1 份。'],
+ '12b':['−3² 和 (−3)² 里，负号各出现几次？','前一个只把 3 复制两份，负号留在外面。后一个复制整个 −3，两个负号相乘得正。'],
+ '12c':['多配一对半价券和负的翻倍卡，什么变了？','每一对的积是 −1。乘它，大小不变，方向掉一次头，所以只要数奇偶。'],
+ '13':['看到“相反数”和“倒数”，各用什么办法检查？','把相反数加起来，和应为 0。把互为倒数的两个数乘起来，积应为 1。'],
+ '14':['同样是数字 3，放在十位和个位各代表多少根？','十位是 3 捆，每捆 10 根，共 30 根。个位是散放的 3 根。'],
+ '15':['两人站在家的两边，为什么路程不能抵消？','距离只数还要走几格，最小是 0。只要还有一个人没到家，总距离就大于 0。'],
+ '15b':['把“清早减傍晚”换成“傍晚减清早”，哪一点变了？','前者从 −2 往左走 3 格，后者从 3 往右走 2 格。答案从 −5 变成了 5。'],
+ '16':['−5 离水面更远，为什么反而比 −2 小？','水面以下，越往下位置越低。−5 在 −2 下方，所以 −5 小。'],
+ '17':['拼 4 张桌子，为什么只算 3 次新增？换成小棒呢？','第 1 个已经在了，只添 3 次。拼桌每次多 2 个座位，拼方格每次只添 3 根小棒。'],
+ '18':['小卖部再往校外挪 1 格，为什么路线会多出 2 格？','去的时候多走 1 格，回到校门还得多走 1 格。两个方向都要计入路程。'],
+ '18b':['规定“不满 10 岁”，过 10 岁生日当天还能进去吗？','当天就满 10 岁了，不能进。数轴上把 10 画成空心点，表示取不到。'],
+ '19':['撤销一笔扣款，为什么余额会增加？','扣款把钱拿走，撤销就要把钱放回去。减去 −4 元，余额就增加 4 元。'],
+ '20':['20 − 3² × 2 里，为什么最后才做减法？','先算出一盒彩笔的支数，再算两盒共要多少钱，才能从 20 元里扣掉这笔钱。'],
+ '21':['扣 9 分和撤销一次扣 9 分，方向有什么不同？','扣分是减少，撤销是把分加回来。撤销两笔就加回 9＋9，也就是 18 分。'],
+ '21b':['除以 2/3 时，乘 3 和除以 2 各在数什么？','每升有 3 小份，先乘 3 数出总份数。每杯要 2 小份，再除以 2 数出杯数。'],
+ '21c':['吃掉 3 份披萨，为什么分母还是 8？','切法没变，每份还是整块的 1/8。变的是手里有几份，所以只减分子。'],
+ '22':['买三盒，写成 3 × 5 ＋ 2，漏算了什么？','每盒都有一支笔。只加 2 元就漏了两支笔，还要把 2 元也乘 3。'],
+ '23':['5 − (2 − 1) 里的“少拿一个”，为什么变成加 1？','先拿走 2 个就拿多了。要做到少拿 1 个，就得再放回 1 个。'],
+ '23b':['把 −2 填进 −3x，两个负号各表示什么？','−2 是一张牌扣的分。前面的负号表示撤销，撤销三张牌，正好加回 6 分。'],
+ '24':['为什么把三角形的底乘高，最后还要除以 2？','底乘高算出了整个长方形。它由两个完全一样的三角形拼成，一个只占一半。'],
+ '24b':['贴纸再高 1 格，空白部分的面积会怎样变？','空白三角形的底仍是 4 格，高少 1 格。面积就少了 4 × 1 ÷ 2，也就是 2 平方格。'],
+ '25':['表里写着“＋5”，能说书架上只有 5 本吗？','＋5 代表还回来 5 本。要把这 5 本加到前一天剩下的 7 本上。'],
+ '25c':['只拿赚到的差价算服务费，漏了什么？','买进和卖出都要收费。两次分别按 2000 元、3000 元算，共收 5 元。'],
+ '26':['第二段向东走 3 格，为什么停在 5，不在 3？','这一段从车站的 2 出发，接着往右数三格，依次是 3、4、5。'],
+ '26c':['小车回到家，里程表为什么没有回到 0？','位置看停在哪里，里程看一共开过多少路。来回的每一段路都要加进去。'],
+ '26d':['油表上用掉了 20 小格，为什么是 0.2 升？','一升有 100 小格，每格 0.01 升。20 格就是 20/100 升，写作 0.2 升。'],
+ '27':['第二次分饼，为什么从 1 块开始分？','第一次已经分完，你只拿到 1 块。第二次只分手里的这 1 块，所以每人得 1/4 块。']
+};
+// A single media clock drives the illustration, subtitles, equation and playhead.
+// The quiz stays mounted so opening a story never discards a student's draft.
+let bcSession=null,bcMuted=false;
+const bcTime=t=>Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0');
+function stopBasicFilm(restore=false){
+ const old=bcSession;
+ if(!old)return;
+ bcSession=null;old.release();
+ if(restore&&$('basicPane'))$('basicPane').querySelector('[data-bc-open]')?.focus({preventScroll:true})
+}
+function playBasicFilm(run=true){
+ const pane=$('basicPane');if(!pane)return;
+ stopBasicFilm();if(playing||preAudio)stop(false);
+ const id=basicKey(pageNo,subPart),story=bcStories[id],[duration,beats]=bcAudio[id],step=+pane.dataset.step;
+ const root=document.createElement('section');
+ root.className='bc-film';root.id='bcRoot';root.setAttribute('aria-label',story[0]+'，动画和语音讲解');
+ root.innerHTML=`<div class="bc-heading"><span>举例</span><b>${esc(story[0])}</b><button type="button" data-bc="close">${ico('close')}收起</button></div>
+ <div class="bc-stage"><div class="bc-art"></div><div class="bc-equation" aria-live="off"></div></div>
+ <div class="bc-moments" aria-label="选择讲解步骤">${['看情境','想一想','算一算','找规律'].map((v,k)=>`<button type="button" data-bc="beat${k}" aria-label="第 ${k+1} 步，${v}" title="${esc(beats[k][1])}">${v}</button>`).join('')}</div>
+ <p class="bc-subtitle" aria-live="polite"></p>
+ <div class="bc-reflect" hidden><button type="button" data-bc="explain" aria-expanded="false">看思路</button><span aria-live="polite"></span></div>
+ <div class="bc-bottom"><div class="bc-progress"><input type="range" min="0" step="0.05" max="${Math.ceil(duration*20)/20}" value="0" aria-label="动画讲解进度"><output></output></div>
+ <div class="bc-controls"><button class="btn primary" type="button" data-bc="toggle"></button>
+ <button type="button" data-bc="again" title="重听这一步" aria-label="重听这一步">重听</button>
+ <button type="button" data-bc="mute"></button>${ratePick()}</div>
+ <small class="bc-alert" role="status"></small>
+ <div class="bc-tail"><span>${esc(basicsBank[id][0])}</span><button type="button" data-bc="quiz">${basicLabels[step]} ${ico('arrow')}</button></div></div>`;
+ pane.classList.add('bc-live');pane.append(root);pane.scrollTop=0;
+ const get=q=>root.querySelector(q),key=n=>get('[data-bc="'+n+'"]'),r=get('input'),art=get('.bc-art'),caption=get('.bc-subtitle');
+ const a=new Audio(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
+ let at=0,phase=-1,lastTick=-1,raf=0,on=false,finished=false,silent=false,stamp=0,offset=0,serial=0,pending=null;
+ const live=()=>bcSession?.root===root;
+ function reflect(show){
+  const button=key('explain');
+  button.setAttribute('aria-expanded',String(show));
+  button.textContent=show?'再想想':'看思路';
+  get('.bc-reflect span').textContent=(show?'':'说说看　')+bcRetell[id][show?1:0]
+ }
+ function controls(){
+  key('toggle').innerHTML=ico(on?'pause':'play')+(on?'暂停':finished?'再看一遍':at?'继续':'播放');
+  key('mute').innerHTML=ico(bcMuted||silent?'mute':'sound');
+  key('mute').disabled=silent;key('mute').ariaLabel=bcMuted?'打开声音':'静音';
+  key('mute').title=silent?'当前为字幕模式':key('mute').ariaLabel;
+  root.classList.toggle('bc-finished',finished);
+  const note=get('.bc-reflect');
+  if(finished&&note.hidden)reflect(false);
+  note.hidden=!finished;caption.hidden=finished;
+  key('quiz').innerHTML=(finished?'现在试一试':'回到练习')+ico('arrow')
+ }
+ function paint(time,force=false){
+  at=Math.max(0,Math.min(time,duration));
+  const j=beats.reduce((idx,v,k)=>v[0]<=at?k:idx,0);
+  const progress=(at-beats[j][0])/((beats[j+1]?.[0]??duration)-beats[j][0]);
+  const tick=Math.floor(at*24),changed=j!==phase;
+  if(changed){
+   phase=j;caption.textContent=beats[j][1];get('.bc-equation').textContent=story[j+1];
+   root.querySelectorAll('.bc-moments button').forEach((b,k)=>b.setAttribute('aria-pressed',String(j===k)))
+  }
+  if(force||changed||(!reduce.matches&&tick!==lastTick)){
+   art.innerHTML=bcFrame(id,j,reduce.matches||finished?1:progress);lastTick=tick
+  }
+  r.value=finished?r.max:String(at);get('output').textContent=bcTime(at)+' / '+bcTime(duration)
+ }
+ function end(){
+  on=false;finished=true;cancelAnimationFrame(raf);paint(duration,true);controls()
+ }
+ function loop(now){
+  if(!live()||!on)return;
+  if(silent){paint(offset+(now-stamp)*deskSpeed/1000);if(at>=duration){end();return}}
+  else if(a.readyState>=1&&!a.seeking&&pending===null)paint(a.currentTime);
+  raf=requestAnimationFrame(loop)
+ }
+ function startClock(){
+  cancelAnimationFrame(raf);stamp=performance.now();offset=at;
+  if(on)raf=requestAnimationFrame(loop)
+ }
+ function fallback(){
+  if(!live()||silent)return;
+  silent=true;a.pause();get('.bc-alert').textContent='声音暂时加载失败，先看动画和字幕。';controls();startClock()
+ }
+ function play(){
+  if(finished)seek(0);
+  if(!at)paint(0,true);
+  const token=++serial;on=true;controls();
+  if(!silent){
+   get('.bc-alert').textContent='';a.playbackRate=deskSpeed;
+   a.play().catch(err=>{
+    if(!live()||token!==serial||!on)return;
+    if(err.name==='NotAllowedError'){pause();get('.bc-alert').textContent='点一下播放，就能听到讲解。'}
+    else fallback()
+   })
+  }
+  startClock()
+ }
+ function pause(){
+  serial++;on=false;a.pause();cancelAnimationFrame(raf);controls()
+ }
+ function seek(t){
+  const target=Math.max(0,Math.min(t,duration));
+  finished=target>=duration;
+  if(!silent){if(a.readyState>=1){a.currentTime=target;pending=null}else pending=target}
+  paint(target,true);if(finished)pause();else{controls();startClock()}
+ }
+ function release(){
+  pause();a.onended=a.onloadedmetadata=a.onerror=null;a.removeAttribute('src');a.load();
+  root.remove();pane.classList.remove('bc-live')
+ }
+ root.onclick=e=>{
+  const cmd=e.target.closest('[data-bc]')?.dataset.bc;
+  if(!cmd)return;
+  if(cmd==='close'||cmd==='quiz'){
+   stopBasicFilm(true);
+   if(cmd==='quiz')pane.querySelector('#basicForm input,.bs-options button:not(:disabled),.bs-actions .primary')?.focus({preventScroll:true});
+   return
+  }
+  if(cmd==='explain')reflect(key('explain').getAttribute('aria-expanded')!=='true');
+  if(cmd==='toggle')on?pause():play();
+  if(cmd==='mute'){bcMuted=!bcMuted;a.muted=bcMuted;controls()}
+  if(cmd==='again'||cmd.startsWith('beat')){
+   const j=cmd==='again'?phase:+cmd.at(-1);
+   seek(beats[j][0]);if(cmd==='again'&&!on)play()
+  }
+ };
+ r.oninput=()=>seek(r.value===r.max?duration:+r.value);
+ root.onchange=e=>{if(e.target.matches('select')){a.playbackRate=+e.target.value;startClock()}};
+ bcSession={root,release,pause};
+ a.onloadedmetadata=()=>{if(pending!==null){a.currentTime=pending;pending=null}a.playbackRate=deskSpeed};
+ a.onended=()=>{if(live()&&!silent)end()};a.onerror=fallback;
+ a.muted=bcMuted;a.preload='metadata';a.src=bcSource(id);
+ paint(0,true);controls();key('toggle').focus({preventScroll:true});
+ if(run)play();
+ else if(['1','5','8','11','13','14','20'].includes(id))art.innerHTML=bcFrame(id,0,1)
+}
+window.addEventListener('pagehide',()=>stopBasicFilm());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)bcSession?.pause()});
+
 const basicLabels=['辨概念','算一步','换题练'];
 const basicTries=(id,k)=>state.basics?.[id]?.[k]||[];
 const basicPass=(id,k)=>basicTries(id,k).at(-1)?.ok;
@@ -3086,6 +3575,7 @@ function switchBasicTab(open){
  })
 }
 function closeBasics(returnToQuestion=false){
+ stopBasicFilm();
  $('basicPane')?.remove();switchBasicTab(false);
  if(returnToQuestion){
   if(deskFull)expandDesk(false);
@@ -3106,6 +3596,7 @@ function openBasics(k){
  showBasicStep(k??(start<0?0:start))
 }
 function showBasicStep(k,peek=false,repeat=false){
+ stopBasicFilm();
  const pane=$('basicPane'),id=basicKey(pageNo,subPart),topic=basicsBank[id];
  const [title,rule,concept]=topic,task=topic[k+2],tries=basicTries(id,k),last=repeat?null:tries.at(-1),done=last?.ok;
  const position=(pageNo+id.charCodeAt(id.length-1)+2)%3;
@@ -3125,7 +3616,7 @@ function showBasicStep(k,peek=false,repeat=false){
  const action=done&&next!==-1?`<button class="btn primary" data-basic-step="${next}">${next===0?'辨一辨概念':next===1?'动手算一步':'换道题试试'}${ico('arrow')}</button>`:
    last&&!done&&k&&!peek?'<button class="btn flat" data-basic-help>看计算过程</button>':'';
  pane.dataset.step=String(k);
- pane.innerHTML=`<div class="bs-head"><span>第 ${pageNo} 题${rqs(pageNo).length>1?' · '+esc(label):''}</span>${done?'<button type="button" class="bs-repeat" data-basic-repeat>再练一次</button>':'<small>单独记录</small>'}</div>
+ pane.innerHTML=`<div class="bs-head"><span>第 ${pageNo} 题${rqs(pageNo).length>1?' · '+esc(label):''}</span><button type="button" class="bc-open" data-bc-open title="${esc(bcStories[id][0])} · ${Math.round(bcAudio[id][0])} 秒">${ico('play')}听动画讲解</button>${done?'<button type="button" class="bs-repeat" data-basic-repeat>再练一次</button>':''}</div>
  <h3>${esc(title)}</h3><div class="bs-rule">${esc(rule)}</div>
  <div class="bs-nav" role="group" aria-label="练习步骤">${progress}</div>
  <p class="bs-question" id="bsQuestion">${esc(task[0])}</p>
@@ -3143,6 +3634,7 @@ function showBasicStep(k,peek=false,repeat=false){
  }
  pane.onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-bc-open')){playBasicFilm();return}
   if(b.hasAttribute('data-basic-repeat')){showBasicStep(k,false,true);pane.querySelector('#basicForm input,.bs-options button')?.focus({preventScroll:true});return}
   if(b.hasAttribute('data-basic-back')){closeBasics(true);return}
   if(b.hasAttribute('data-basic-pick')){submit(concept[1][+b.dataset.basicPick]);return}
@@ -3183,7 +3675,7 @@ function basicReport(){
  const catalog=topics.map(id=>{
   const i=parseInt(id,10),parts=rqs(i).map((_,j)=>j).filter(j=>basicKey(i,j)===id);
   const part=parts.find(j=>focusIndices(i).includes(j))??parts[0];
-  return `<div><span>${i}</span><b>${esc(basicsBank[id][0])}</b>${[0,1].map(k=>`<a href="#paper/${i}/base-${part}-${k}" aria-label="第 ${i} 题 ${esc(basicsBank[id][0])} ${basicLabels[k]}">${basicPass(id,k)?'✓ ':''}${k===0?'概念':'计算'}</a>`).join('')}</div>`
+  return `<div><span>${i}</span><b>${esc(basicsBank[id][0])}</b><a class="bc-link" href="#paper/${i}/film-${part}" aria-label="第 ${i} 题动画，${esc(bcStories[id][0])}">${ico('play')}动画</a>${[0,1].map(k=>`<a href="#paper/${i}/base-${part}-${k}" aria-label="第 ${i} 题 ${esc(basicsBank[id][0])} ${basicLabels[k]}">${basicPass(id,k)?'✓ ':''}${k===0?'概念':'计算'}</a>`).join('')}</div>`
  }).join('');
  const count=g=>g.length?'首答正确 '+g.filter(Boolean).length+' / '+g.length:'还没练';
  return `<section class="dc-digest bs-report"><div class="spread"><h2>基础概念与计算</h2>${go('paper/21/base-0-0','第 21 题 · 补基础 '+ico('next'),'flat')}</div>
@@ -3387,6 +3879,7 @@ function coverArt(i){
  return `<svg class="dc-art" viewBox="0 0 326 150" role="img" aria-label="${coverText(i)}">${g}</svg>`
 }
 function drawCoach(){
+ stopBasicFilm();
  const i=pageNo,m=marked.includes(i),g=guide[i],r=recFor(i);
  const tabs=[m?['video','动画讲解']:['think','方法提示'],['basics','补基础'],['steps','分步解析'],['note','陪练记录']];
  $('dcCoach').innerHTML=`<div class="dc-tabs dc-side-tabs">${tabs.map(([a,t])=>dcBtn('aid-'+a,t,a===aidTab?'active':'','aria-pressed="'+(a===aidTab)+'"')).join('')}${dcBtn('big',ico(deskFull?'close':'wide'),'dc-big','aria-label="'+(deskFull?'收起讲解':'放大讲解')+'" title="'+(deskFull?'收起讲解':'放大讲解')+'"')}</div>
@@ -3466,7 +3959,7 @@ function tapDesk(a){
   return
  }
  if($('basicPane')&&a==='aid-'+aidTab){closeBasics();return}
- if(a==='print'){if(playing)stop(false);if(preAudio)preAudio.pause();openPaperPrint(core.slice().sort((x,y)=>x-y))}
+ if(a==='print'){bcSession?.pause();if(playing)stop(false);if(preAudio)preAudio.pause();openPaperPrint(core.slice().sort((x,y)=>x-y))}
  if(a==='focus'){const on=$('paperdesk').classList.toggle('dc-focused');keepFocus=on;app.querySelector('[data-dc="focus"]').innerHTML=ico(on?'close':'wide')+(on?'退出专注':'专注模式')}
  if(a.startsWith('filter-')){dd().filter=a.slice(7);save();if(dd().filter==='marked'&&!marked.includes(i))location.hash='paper/'+(nums.find(n=>n>i&&marked.includes(n))||17);else{drawNav();drawCenter()}}
  if(a==='tab-gap'){location.hash='gap/'+i;return}if(a.startsWith('tab-')||a==='photo'){
@@ -3513,7 +4006,8 @@ app.addEventListener('change',e=>{
 document.addEventListener('keydown',e=>{
  if(!onDesk()||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
  if(e.key==='Escape'){
- if($('basicPane'))closeBasics();
+ if(bcSession)stopBasicFilm(true);
+ else if($('basicPane'))closeBasics();
  else if($('dcSide').classList.contains('dc-more-open'))toggleDeskExtra(false);
  else if(deskFull)expandDesk(false);else if($('paperdesk').classList.contains('dc-focused'))tapDesk('focus');return}
  if(deskFull||e.target.closest('input,select,textarea,[contenteditable],#liveLab,#learnbody,#basicPane'))return;
@@ -5461,7 +5955,7 @@ function filmLibrary(key){
 
 let pageNo=0;
 function render(){
- stopScene();stopGapVoice();if(onDesk()&&deskFull)expandDesk(false);stop();const [r,f,id]=(location.hash.slice(1)||'paper').split('/');pick=-1;inGate=false;step=0;pageNo=marked.includes(+f)?+f: r==='story'&&marked.includes(state.dec26?.cursor)?state.dec26.cursor:17;
+ stopBasicFilm();stopScene();stopGapVoice();if(onDesk()&&deskFull)expandDesk(false);stop();const [r,f,id]=(location.hash.slice(1)||'paper').split('/');pick=-1;inGate=false;step=0;pageNo=marked.includes(+f)?+f: r==='story'&&marked.includes(state.dec26?.cursor)?state.dec26.cursor:17;
  routeNow=routes.some(v=>v[0]===r)?r:r==='scope'?'plan':['overview','gap','gaps','story'].includes(r)?'paper':'learn';
  document.querySelector('nav').innerHTML=routes.map(([dest,k,title])=>`<a href="#${dest}" ${dest===routeNow?'aria-current="page"':''}>${ico(k)}${title}</a>`).join('');
  window.scrollTo(0,0);storageLabel();
@@ -5470,6 +5964,8 @@ function render(){
  if(r==='films')filmLibrary(f);else if(r==='story')scGuide(pageNo,(handTopics[pageNo]?[0,1,2,3,4]:[0,1,2]).includes(+id)?+id:0);else if(desk){paperDesk(f);if(id==='lab'&&deskLabs.includes(pageNo))tapDesk('tab-lab');
   const basic=/^base-(\d+)-([012])$/.exec(id||'');
   if(basic&&rqs(pageNo)[+basic[1]]){subPart=+basic[1];drawAnswer();openBasics(+basic[2])}
+  const film=/^film-([0-9]+)$/.exec(id||'');
+  if(film&&rqs(pageNo)[+film[1]]){subPart=+film[1];drawAnswer();openBasics();playBasicFilm(!!navigator.userActivation?.isActive)}
  }else if(r==='gap')gapPractice(pageNo,+id);else if(r==='gaps')drawGapHub();
  else if(r==='paper'||r==='overview'){paper(f);app.querySelector('.insight').insertAdjacentHTML('afterend',basicReport()+gapReport()+redoSummary());
   if(f==='basics'){

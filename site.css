@@ -961,3 +961,104 @@ header .user{white-space:nowrap;flex:none}body:not(.in-paper) header .page{gap:3
   #paperdesk:not(.dc-expanded) #breakpoint .feedback .btn { margin-top: 1px; }
   #paperdesk:not(.dc-expanded) .dc-lesson .reasonline { padding-block: 0; }
 }
+
+/* Prerequisite checks share the coach's space, leaving the original answer in place. */
+#paperdesk #dcSide[hidden] { display: none!important; }
+#paperdesk .dc-side-tabs { gap: 4px; padding-inline: clamp(10px,1vw,22px); }
+#paperdesk .dc-side-tabs .dc-big { width: 22px; }
+#paperdesk .dc-side-tabs button { font-size: clamp(13px,1.06vw,22px); }
+#paperdesk.dc-expanded .dc-side-tabs { gap: 28px; }
+#basicPane {
+  --bs-gap: clamp(8px,1.26dvh,18px);
+  --bs-font: clamp(15px,min(1.13vw,2.1dvh),23px);
+  --bs-note: clamp(13px,min(1vw,1.85dvh),20px);
+  display: flex; flex-direction: column; min-height: 0; flex: 1; overflow: auto;
+  padding: var(--bs-gap) clamp(12px,1.12vw,28px);
+  font-size: var(--bs-font); line-height: 1.55; color: #173c35;
+  gap: var(--bs-gap); overscroll-behavior: contain;
+}
+#basicPane > * { flex-shrink: 0; }
+#basicPane :is(.bs-head,.bs-actions,#basicForm,.bs-nav,.bs-nav button,.bs-options button) {
+  display: flex; gap: 6px; align-items: center;
+}
+#basicPane .bs-head { justify-content: space-between; color: #52726b; font-size: var(--bs-note); }
+#basicPane .bs-head small { font-size: inherit; color: #58766c; }
+#basicPane h3 { font-size: 1.26em; line-height: 1.35; }
+#basicPane .bs-rule { background: #edf7f1; border-left: 3px solid #248873; padding: .64em .8em; border-radius: 0 10px 10px 0; }
+#basicPane .bs-nav { background: #f1f5f2; border-radius: 10px; padding: 4px; gap: 2px; }
+#basicPane .bs-nav button {
+  padding: .44em 2px; flex: 1; border-radius: 7px; justify-content: center;
+  font-size: var(--bs-note); font-weight: 600; color: #526d65; white-space: nowrap;
+}
+#basicPane .bs-nav [aria-pressed=true] { background: white; color: #006353; box-shadow: 0 1px 4px #20544421; }
+#basicPane .bs-nav .bs-done span { color: #006353; }
+#basicPane .bs-question { font-weight: 650; font-size: 1.06em; max-width: none; }
+#basicPane .bs-options { display: grid; gap: calc(.66 * var(--bs-gap)); }
+#basicPane .bs-options button {
+  text-align: left; border: 1px solid #d3e2da; border-radius: 10px; background: #fff;
+  padding: .54em .8em; font-size: inherit; line-height: 1.4; color: #214c42; gap: .64em;
+}
+#basicPane .bs-options button span {
+  font: 600 .92em/1.7 "Segoe UI",sans-serif; text-align: center;
+  border-radius: 6px; background: #edf3ef; width: 1.7em; flex-shrink: 0;
+}
+#basicPane :is(.bs-options button:hover:not(:disabled),.bs-options .bs-yes) { background: #edf9f3; border-color: #07856f; }
+#basicPane .bs-options .bs-yes { opacity: 1; font-weight: 600; }
+#basicPane .bs-options .bs-no { background: #fff6ea; border-color: #e3ad6c; }
+#basicPane .bs-feedback { border-radius: 10px; padding: .62em .8em; overflow-wrap: anywhere; }
+#basicPane .bs-right { color: #145d4b; background: #eaf6ef; }
+#basicPane .bs-again { color: #764313; background: #fff3de; }
+#basicForm input {
+  flex: 1; width: 0; min-width: 0; border: 1px solid #a5c8ba; padding: .54em;
+  font-size: inherit; border-radius: 8px; background: #fdfffe; color: #183b34;
+}
+#basicPane .bs-value { overflow-wrap: anywhere; }
+#basicPane .bs-value b { font-size: 1.16em; }
+#basicPane .btn { font-size: inherit; min-height: 2.5em; padding: .44em .85em; white-space: nowrap; }
+#basicPane .bs-actions { margin-top: auto; justify-content: space-between; border-top: 1px dashed #d6e5df; padding-top: calc(.65 * var(--bs-gap)); }
+#basicPane .bs-actions .flat { color: #126456; }
+#basicPane .bs-actions .primary:only-child { margin-left: auto; }
+#basicPane .bs-actions .ico { width: 16px; height: 16px; }
+#paperdesk.dc-expanded #basicPane { min-height: min(75vh,630px); padding: 18px 32px; font-size: 19px; }
+.bs-count,.bs-links { display: flex; flex-wrap: wrap; gap: 12px; }
+.bs-count { margin-top: 14px; gap: 14px 32px; }
+.bs-count b { color: #07614e; }
+.bs-report :is(h3,details) { margin-top: 14px; }
+.bs-report summary { cursor: pointer; }
+.bs-links a { display: inline-flex; align-items: center; gap: 4px; font-size: .93em; padding: 6px 10px; background: #f1f7f2; border-radius: 8px; margin-top: 8px; }
+.bs-links .ico { width: 16px; }
+@media screen and (max-height:800px), screen and (max-width:1150px) {
+  #basicPane { --bs-gap: 8px; }
+  #basicPane :is(.bs-rule,.bs-feedback,.bs-options button) { padding: 6px 9px; }
+  #basicPane :is(.bs-rule,.bs-feedback) { line-height: 1.48; }
+  #basicPane .bs-options button { min-height: 36px; }
+  #basicPane .bs-head { line-height: 1.25; }
+  #basicPane .bs-nav button { padding-block: 3px; }
+}
+@media screen and (max-height:690px) {
+  #basicPane { --bs-gap: 6px; }
+  #basicPane :is(.bs-rule,.bs-feedback) { font-size: 14px; padding-block: 5px; }
+  #basicPane .bs-actions .btn { min-height: 32px; padding-block: 3px; }
+}
+
+
+#basicPane .bs-repeat { font-size: inherit; color: #006b5c; padding: 0; line-height: inherit; }
+#basicPane .bs-repeat:hover { text-decoration: underline; }
+.bs-catalog { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(395px,100%),1fr)); column-gap: 26px; margin-top: 12px; }
+.bs-catalog > div { display: flex; align-items: center; border-top: 1px solid var(--line); padding: 8px 0; gap: 10px; }
+.bs-catalog span { color: #45655e; font-variant-numeric: tabular-nums; text-align: center; min-width: 1.6em; }
+.bs-catalog b { font-weight: 550; margin-right: auto; }
+.bs-catalog a { white-space: nowrap; background: #edf7f1; font-size: .9em; padding: 3px 8px; border-radius: 6px; }
+@media screen and (max-height:630px) {
+  #basicPane { --bs-gap: 5px; }
+  #basicPane .bs-options button { min-height: 30px; padding-block: 3px; }
+  #basicPane .bs-options button span { line-height: 1.45; }
+  #basicPane .bs-nav { padding: 2px; }
+  #basicPane .bs-nav button { padding-block: 2px; }
+  #basicPane .bs-question { font-size: 15px; line-height: 1.36; }
+  #basicPane h3 { font-size: 17px; }
+  #basicPane .bs-actions { padding-top: 1px; }
+  #basicPane .bs-actions .btn { min-height: 28px; font-size: 14px; }
+}
+
+.bs-report { scroll-margin-top: 12px; }

@@ -2175,7 +2175,7 @@ function archive(f, id) {
         safeTree(v,depth+1);
       }
     }
-    const {extra,dec26,gaps,reel,...other} = parsed;validateReel(reel,check,nat,obj,validDate);validateGap(gaps,check,nat,obj,validDate);validateDesk(dec26,check,nat,obj,validDate);
+    const {extra,dec26,gaps,reel,...other} = parsed;validateReel(reel,check,nat,obj,validDate);validateGap(gaps,check,nat,obj,validDate);validateDesk(dec26,check,nat,obj,validDate);validateBasics(parsed.basics,check,obj,validDate);
     safeTree(other);
     const stage = a=>nat(a.phase) && a.phase<=2 && nat(a.seed);
     function attempt(a,mixed=false) {
@@ -2887,6 +2887,313 @@ function openPaperPrint(selected){
   return dialog;
 }
 
+// Each topic has a rule, a concept check with option-specific explanations,
+// a short computation and a second example with different numbers.
+const basicsBank={
+ 1:['代数式和等式','一个数、一个字母或用运算符号连起来的式子都能表示一个量。等号把两边的量连成等式。',
+  ['每本书 x 元。哪一项表示买 3 本书的总价？',['3x','3x＝18','x＋3'],'3x 就是 3 个 x 相加，表示总价。','等号还说了总价是 18 元，整个式子已成为等式。','买 3 本要把单价加 3 次。加 3 元只算了一本再加 3 元。'],
+  ['每本书 6 元，买 4 本共多少元？','24','把 4x 里的 x 换成单价。','4x＝4×6＝24 元。'],
+  ['每支笔 a 元，买 2 支再买 5 元的本子。a＝4 时共多少元？','13','先算两支笔的价钱。','2a＋5＝2×4＋5＝13 元。']],
+ 2:['非负数包括零','数轴上，0 右边是正数，左边是负数。非负数包括正数和 0。',
+  ['哪一组全是非负数？',['0，2，|−3|','−1，0，3','1，−|2|，3'],'|−3| 是 3，0 也符合条件。','−1 在 0 的左边。','绝对值外的负号还在，−|2|＝−2。'],
+  ['−3，0，−(−4)，1，−|5| 中有几个非负数？','3','先化简括号和绝对值。','化简后是 −3，0，4，1，−5。符合的有 0、4、1。'],
+  ['0，−0.2，|−1|，−|−2| 中有几个非负数？','2','看清负号在竖线里面还是外面。','|−1|＝1，−|−2|＝−2。只有 0 和 1。']],
+ 3:['倒数的检验','两个数相乘得 1，就互为倒数。负数的倒数也带负号，0 没有倒数。',
+  ['哪个数乘 (−5) 得 1？',['−1/5','1/5','5'],'(−1/5)×(−5)＝1，积的符号和大小都对。','正数乘负数会得到负数。','5 和 −5 相加得 0，这是一对相反数。'],
+  ['写出 −8 的倒数。','-1/8','把 −8 看作 −8/1。','交换分子、分母，保留负号。用 (−8)×(−1/8)＝1 验证。'],
+  ['□ × (−2/7)＝1，□ 填几？','-7/2','先看积是正还是负，再交换分子和分母。','(−7/2)×(−2/7)＝14/14＝1。']],
+ 4:['带分数与字母相乘','带分数由整数部分和分数部分相加组成。和字母相乘时，先化成假分数，再写到字母前面。',
+  ['2又1/3 与 y 相乘，写成哪一项？',['(7/3)y','2＋(1/3)y','(2/3)y'],'2 个整的有 6 个三分之一，添 1 份共 7 份。','整个带分数都要乘 y，整数 2 也要乘。','先算 2×3，再加原来的分子 1。'],
+  ['把 3又2/5 化成假分数。','17/5','每个整的都有 5 个五分之一。','(3×5＋2)/5＝17/5。'],
+  ['1又3/4 乘 8 等于几？','14','一个整的等于 4 个四分之一。','1又3/4＝7/4，(7/4)×8＝14。']],
+ 5:['乘方数的是因数','相同的数连乘，可以写成乘方。右上角的指数告诉你这个数出现了几次。',
+  ['3×3×3×3 写成什么？',['3⁴','3³','4³'],'4 个 3 相乘，底数是 3，指数是 4。','三个乘号把四个数连了起来。','反复出现的数是 3，要写在下面。'],
+  ['2⁵ 等于几？','32','一共写 5 个 2，依次相乘。','2×2×2×2×2＝4×4×2＝32。'],
+  ['4 个盒子，每盒 4 袋，每袋 4 颗糖，共多少颗？','64','分别数盒、袋、糖这三层。','4×4×4＝4³＝64 颗。']],
+ 6:['空位和余数','把座位想成小方格。坐了多少人，就占了多少格。把占用的格子和空位加起来，才是座位总数。',
+  ['每桌坐 4 人，只有一桌空 1 位。共有 m 人，总座位数是多少？',['m＋1','m−1','4m'],'一个空位也算一个座位，补上它，桌数不变。','有 1 个位置没人坐，位置比人多。','m 表示人数。只有知道桌数，才用桌数乘 4。'],
+  ['每桌 5 人，18 人入座后只空 2 位。共有几桌？','4','先把 2 个空位也算进去。','(18＋2)÷5＝20÷5＝4 桌。'],
+  ['32 本书，每 6 本捆一捆，还剩 2 本散放。捆好了几捆？','5','这两本在捆外面，先拿开。','(32−2)÷6＝30÷6＝5 捆。']],
+ 7:['位置有方向，距离看格数','在数轴上，从 0 往左走得到负数，往右走得到正数。离 0 同样远的两个点分居两侧。',
+  ['哪两个数都离 0 有 3 格？',['−3 和 3','0 和 3','−3 和 −2'],'从 0 向左或向右走 3 格，都走了 3 格。','0 到自己的距离是 0。','−2 只离 0 两格。'],
+  ['从 0 往左走 8 个单位，到哪个数？','-8','向左走，坐标要带负号。','0−8＝−8。'],
+  ['点 −6 离原点几个单位？','6','现在问的是距离。','|−6|＝6，距离是 6 个单位。']],
+ 8:['最大公因数','把两个数拆成质因数，两行相同的配成对。每对只拿一个，把拿到的全部相乘。',
+  ['12＝2×2×3，20＝2×2×5。能配上的质因数有哪些？',['2 和 2','只有一个 2','2、3 和 5'],'两行各有两个 2，恰好配成两对。','第二个 2 在两行里也都有。','3 只在第一行，5 只在第二行，不能配对。'],
+  ['18 和 24 的最大公因数是多少？','6','把 18 和 24 分别拆成质因数。','18＝2×3×3，24＝2×2×2×3。共同的 2×3＝6。'],
+  ['16 和 24 的最大公因数是多少？','8','两行中都有几个 2？','16＝2×2×2×2，24＝2×2×2×3。能配三对，2×2×2＝8。']],
+ 9:['相反数看和','互为相反数的两个数相加得 0。0 的相反数还是 0。看见“相反数”，先想怎样抵消。',
+  ['−6 和哪个数互为相反数？',['6','−1/6','−6'],'−6＋6＝0，刚好抵消。','−1/6 和 −6 相乘得 1，它们互为倒数。','两个 −6 相加得 −12。'],
+  ['−2.5 的相反数是多少？','2.5','在 0 的另一侧找同样远的点。','−2.5＋2.5＝0。'],
+  ['3/7 的相反数是多少？','-3/7','大小不动，改变符号。','3/7＋(−3/7)＝0。']],
+ '9b':['带分数的倒数','先把整个带分数化成一个分数，再把分子和分母交换。最后用相乘得 1 来检查。',
+  ['求 2又1/4 的倒数，第一步怎样改写？',['9/4','4/9','3/4'],'2 个整的是 8 个四分之一，再添 1 份。','4/9 已是倒数，题目先问带分数本身怎样改写。','2 个整的要算成 8 份。'],
+  ['求 1又1/2 的倒数。','2/3','先把一个整的换成两个半。','1又1/2＝3/2，倒数为 2/3。'],
+  ['求 2又2/5 的倒数。','5/12','先算 2×5＋2。','2又2/5＝12/5，倒数为 5/12。']],
+ 10:['分钟换小时','时钟走一整圈是 60 分钟。每分钟就是一小时的 1/60，把分钟数除以 60 就得到小时数。',
+  ['为什么 30 分钟等于半小时？',['30 占 60 的一半','30 分钟就是 0.30 小时','一小时有 100 分钟'],'半圈是 30 格，整圈是 60 格，所以 30/60＝1/2。','0.30 小时是 60×0.3＝18 分钟。','表盘上的分针转一圈走了 60 小格。'],
+  ['把 35 分钟换成小时，写成最简分数。','7/12','35/60 的分子和分母可以同时除以几？','35/60＝(35÷5)/(60÷5)＝7/12。'],
+  ['1 小时 20 分是多少小时？用最简分数表示。','4/3','先把整段换成分钟。','60＋20＝80，80/60＝4/3，也可以写 1又1/3。']],
+ 11:['正负号表示相反的方向','先约定哪种变化记作正。向相反方向变化，就在数量前写负号。',
+  ['存入 5 元记作 ＋5 元，取出 3 元怎样记？',['−3 元','＋3 元','−5 元'],'取钱和存钱方向相反，取出的数量是 3 元。','正号表示存入。','负号对了，实际取出的金额是 3 元。'],
+  ['升温记为正。降温 7 ℃，温度变化记作几？','-7','降温与升温方向相反。','下降 7 ℃，记作 −7。'],
+  ['东为正。先向东 4 米，再向西 9 米，最后的位置是几米？','-5','以出发点为 0，向西记负。','4＋(−9)＝−5，在起点以西 5 米。']],
+ 12:['分数加减先通分','半块和三分之一块，切法不同。先把它们切成一样大的小份，再把带符号的份数相加。',
+  ['计算 −1/4＋1/6，最小公分母是多少？',['12','10','24'],'4 和 6 的最小公倍数是 12。','4＋6＝10，但 10 不能被 4 或 6 整除。','24 可以通分，还能找到更小的公倍数。'],
+  ['−1/4＋1/6 等于几？','-1/12','换成十二分之几，保留负号。','−3/12＋2/12＝−1/12。'],
+  ['5/6−3/4 等于几？','1/12','两个分数都换成分母为 12 的分数。','10/12−9/12＝1/12。']],
+ '12b':['平方的范围','指数紧跟在谁的右上角，谁就要相乘两次。括号把里面的数和符号合在一起。',
+  ['−3² 展开后是哪一个？',['−(3×3)','(−3)×(−3)','−3×2'],'只有 3 参与平方，外面的负号留到最后。','这样展开对应的是 (−3)²。','指数 2 表示有两个相同因数。'],
+  ['计算 −(−2)²。','-4','先算括号里的负数自乘，最外面还有一个负号。','−[(−2)×(−2)]＝−4。'],
+  ['计算 (−5)²−5²。','0','两个平方分别算，最后相减。','(−5)²＝25，5²＝25，所以 25−25＝0。']],
+ '12c':['先配对，再看负号','乘法里可以换顺序。两个乘方有同样多个因数，就能一个对一个地配。两个负号相乘得到正号。',
+  ['0.25³×(−4)³ 可以配成几对 0.25×(−4)？',['3 对','6 对','1 对'],'有 3 个 0.25 和 3 个 −4，正好一一配成 3 对。','6 是因数总数，每对要用两个因数。','指数 3 表示两种因数都出现 3 次。'],
+  ['计算 0.25³×(−4)³。','-1','0.25 是 1/4，每对的积是多少？','每对得 −1，三对相乘是 (−1)×(−1)×(−1)＝−1。'],
+  ['计算 0.5⁶×(−2)⁶。','1','数一数一共有几个负号。','每对得 −1，6 个 −1 两两配成 3 个正 1。']],
+ 13:['先认出和与积','一对相反数的和是 0，一对互为倒数的数的积是 1。看到字母先找它们成对出现的地方。',
+  ['m 和 n 互为倒数，一定有哪条关系？',['mn＝1','m＋n＝0','mn＝0'],'写在一起的 mn 表示 m×n。','和为 0 是相反数的关系。','互为倒数的两个数都不能为 0。'],
+  ['a 和 b 互为相反数，求 5＋(a＋b)²。','5','先把 a＋b 整体替换。','5＋0²＝5。'],
+  ['m 和 n 互为倒数，求 7−3mn。','4','mn 可以换成一个数。','7−3×1＝4。']],
+ 14:['十位与个位','十位上的数字表示有几个十，个位上的数字表示有几个一。数字和字母写在一起表示相乘。',
+  ['十位是 a、个位是 7，怎样表示这个两位数？',['10a＋7','7a','70＋a'],'a 个十是 10a，添 7 个一。','7a 表示 7 乘 a。','这里把十位和个位放反了。'],
+  ['十位是 6，个位是 3，写出这个数。','63','六个十加三个一。','6×10＋3＝63。'],
+  ['十位和个位都是 8，写出这个数。','88','两个 8 所在的位置不同。','8×10＋8＝88。']],
+ 15:['绝对值是距离','|a| 表示 a 到 0 的距离，所以它最小是 0。两段距离加起来等于 0，只能两段都为 0。',
+  ['|x−2|＋|y＋1|＝0 时，哪种情况才可能？',['两项都是 0','一项是 1，另一项是 −1','只需第一项是 0'],'两段距离都不能小于 0，任何一段大于 0，总和就大于 0。','绝对值不能等于 −1。','如果另一段还有长度，总和就大于 0。'],
+  ['|x−5|＋|y＋2|＝0，求 x。','5','什么数减 5 刚好为 0？','|x−5|＝0，所以 x−5＝0，x＝5。'],
+  ['|a＋4|＋|b−2|＝0，求 a。','-4','让 a＋4 等于 0。','−4＋4＝0，所以 a＝−4。']],
+ '15b':['代入时保留负号','把每个字母当成一个空格。往里填负数时加一对括号，原来的运算符号保留。',
+  ['y＝−2，x＝3，y−x 应写成什么？',['(−2)−3','3−(−2)','(−2)＋3'],'先填 y，再填 x，中间保留减号。','这个顺序算的是 x−y。','x 的值是正 3，原式要求减去它。'],
+  ['y＝−2，x＝3，求 y−x−1/2。','-11/2','先算 (−2)−3，再往左走半格。','−5−1/2＝−10/2−1/2＝−11/2。'],
+  ['y＝1，x＝−2，求 y−x−1/2。','5/2','减去负数等于加上它的相反数。','1−(−2)−1/2＝3−1/2＝5/2。']],
+ 16:['负数比大小','绝对值只管两条竖线里面。比两个负数时，画在数轴上，靠右的数较大，也更接近 0。',
+  ['−|−5| 和 −3，哪一个大？',['−3','−|−5|','一样大'],'右边的 −3 比 −5 更接近 0。','竖线里的 −5 变成 5，外面的负号还在。','它们离 0 分别有 5 格和 3 格。'],
+  ['计算 −|−2又1/4|。','-9/4','从竖线里面往外算。','里面的绝对值是 9/4，添回外面的负号得 −9/4。'],
+  ['−2/3 和 −3/4 中，较大的数是多少？','-2/3','通分成十二分之几。','−8/12 在 −9/12 右边，较大的是 −2/3。']],
+ 17:['总数和新增次数','第一格已经摆好。之后每摆一格，共用一条边，只添 3 根。总格数减去已有的 1 格，才是新增次数。',
+  ['已有 1 格，摆到 5 格还要添几次？',['4 次','5 次','3 次'],'添的是第 2、3、4、5 格，一共 4 次。','把第 1 格也当作后来添的，就多算了一次。','3 是每次添的小棒根数，题目问动作次数。'],
+  ['摆成一排 4 个共边正方形，需要几根小棒？','13','第一格用 4 根，余下每格添 3 根。','4＋3×(4−1)＝4＋9＝13 根。'],
+  ['第一节车厢坐 8 人，后面每节坐 6 人。5 节坐满共多少人？','32','第一节只算一次。','8＋6×(5−1)＝8＋24＝32 人。']],
+ 18:['两段距离拼起来','从 A 经 Q 到 B，沿直线一路走就刚好是 AB。Q 在外面时，要多走一段出去再折返。',
+  ['A 在 −2，B 在 3。Q 在哪里时，路程会超过 5 格？',['Q 在 4','Q 在 0','Q 在 −2'],'到 4 要越过 3 再返回，多走 2 格。','0 位于两点之间，可以顺路经过。','从起点出发，第一段是 0，另一段正好 5 格。'],
+  ['A 在 −2，B 在 3，Q 在 1。两段距离的和是几格？','5','在数轴上分别数到两个端点的格数。','从 1 到 −2 有 3 格，到 3 有 2 格，3＋2＝5。'],
+  ['A 在 −2，B 在 3，Q 在 −4。两段距离的和是几格？','9','从 −4 到 3 时会经过 −2。','到 −2 是 2 格，到 3 是 7 格，合起来是 9 格。']],
+ '18b':['端点能不能取到','端点本身也满足条件时，不等号下面要有等号。把端点代进去检验最可靠。',
+  ['从 −2 到 4，两个端点都能取到，怎么写？',['−2 ≤ x ≤ 4','−2 < x < 4','−2 ≤ x < 4'],'两边都能取等号，才包括两个端点。','严格小于会去掉两个端点。','右边没写等号，4 被漏掉了。'],
+  ['满足 −2 ≤ x ≤ 2 的整数有几个？','5','从 −2 开始列，别漏了 0。','−2、−1、0、1、2，共 5 个。'],
+  ['满足 −2 < x ≤ 2 的整数有几个？','4','先判断 −2 本身能不能取到。','去掉 −2，还剩 −1、0、1、2，共 4 个。']],
+ 19:['减负数和凑整','减去一个数，可以加上它的相反数。改成加法后，每个加数连同自己的符号一起移动。',
+  ['−6−(−4) 等于哪个算式？',['−6＋4','−6−4','6＋4'],'减去 −4，就像取消一笔欠款，数值增加 4。','减号后面原本是负数，去掉括号要注意变号。','最前面的 −6 没有变。'],
+  ['计算 −1.8＋3−(−0.8)。','2','先把最后一项变成加法。','−1.8＋0.8＝−1，再加 3 得 2。'],
+  ['计算 −2.4＋1又1/3＋(−0.6)＋2/3。','-1','小数和小数放一起，两个分数也能凑整。','两个负小数的和是 −3，另外两项的和是 2，总和为 −1。']],
+ 20:['混合运算的顺序','先算括号里的内容，再算乘方，接着算乘除，最后算加减。同一级运算从左到右进行。',
+  ['在 8−2²×3 中先算哪一步？',['2²','8−2','2×3'],'2 右上角有指数，先算出平方。','减法要等乘方和乘法算完。','先弄清 2 的平方是多少，再乘 3。'],
+  ['计算 10−2²×3。','-2','先算平方，再算乘法。','10−4×3＝10−12＝−2。'],
+  ['计算 8÷(−1/2)−2²×(−2)³。','16','先算两边，最后相减。','左边是 −16，右边是 4×(−8)＝−32。−16−(−32)＝16。']],
+ 21:['看底数，定符号','先盯住平方符号。−4² 只有 4 自乘，(−4)² 才是两个 −4 相乘。乘法中，两个负数的积为正。',
+  ['(−2)×(−3²) 的结果是什么符号？',['正号','负号','等于 0'],'−3²＝−9，负数乘负数得正数。','先算 3²，前面的负号仍然保留。','两个因数都不为 0。'],
+  ['计算 (−1/2＋1/4)×(−2²)。','1','先通分算左边，再确定右边的负号。','左边是 −2/4＋1/4＝−1/4。右边是 −4，积为 1。'],
+  ['计算 (−5/6＋1/2)×(−3²)。','3','把 1/2 改写成 3/6。','−5/6＋3/6＝−1/3，−3²＝−9，两数相乘得 3。']],
+ '21b':['除以分数','除以一个非零数，等于乘它的倒数。只把除数翻过来，它原来的正负号要保留。',
+  ['2/3 ÷ (−4/5) 可以改写成哪一项？',['2/3 × (−5/4)','3/2 × (−4/5)','2/3 × 5/4'],'被除数 2/3 不动，除数变成它的倒数 −5/4。','要翻转的是除号后面的数。','负数的倒数仍然是负数。'],
+  ['计算 2/3 ÷ (−4/5)。','-5/6','乘倒数，再约分。','2/3 × (−5/4)＝−10/12＝−5/6。'],
+  ['计算 1又1/2 ÷ (−2又1/4)。','-2/3','先把两个带分数化成假分数。','3/2 ÷ (−9/4)＝3/2 × (−4/9)＝−2/3。']],
+ '21c':['同分母分数相加','分母相同，每一份就一样大。把分子连同符号相加，分母保持不变，最后约分。',
+  ['7/5＋(−2/5) 的分子应该怎样算？',['7−2','7＋2','7×2'],'原来有 7 份，拿走 2 份，剩 5 份。','第二个分数带负号。','相加时数份数，分子不用相乘。'],
+  ['计算 11/4＋(−3/4)。','2','先算 11−3。','(11−3)/4＝8/4＝2。'],
+  ['计算 −7/6＋1/6。','-1','看清第一个分数的负号。','(−7＋1)/6＝−6/6＝−1。']],
+ 22:['乘法分配律','括号外的数要和里面的每一项相乘。把减法看作加负数，符号也跟着每一项走。',
+  ['−6×(a−b) 展开后是哪一项？',['−6a＋6b','−6a−6b','−6a−b'],'第二项是 (−6)×(−b)，两个负号得到正号。','留意括号里的第二项是 −b。','括号外的 −6 也要乘第二项。'],
+  ['计算 (−12)×(1/3−1/4)。','-1','用 −12 分别乘 1/3 和 −1/4。','−4＋3＝−1。'],
+  ['计算 (−8)×(3/4−1＋1/2)。','-2','中间的 −1 也要乘 −8。','−6＋8−4＝−2。']],
+ 23:['去括号与合并同类项','括号前面是减号，去括号时里面每项都变号。字母相同、相同字母的指数也相同，才能把系数相加。',
+  ['5a−(2a−b) 化简后是哪一项？',['3a＋b','3a−b','4a'],'5a−2a＋b＝3a＋b。','括号里的 −b 也要变号。','b 和 a 是不同字母，不能合成一项。'],
+  ['化简 7x−(3x＋2)，x 的系数是多少？','4','只看带 x 的项。','7x−3x−2＝4x−2，x 的系数为 4。'],
+  ['化简 2a−(5a−1)，a 的系数是多少？','-3','用 2 减去 5，记得保留符号。','2a−5a＋1＝−3a＋1，系数是 −3。']],
+ '23b':['负数代入代数式','先抄下运算符号，再用带括号的数换掉字母。字母前面省略的乘号也要算。',
+  ['a＝−2 时，−3a 应怎样计算？',['(−3)×(−2)','−3−2','−3×2'],'−3 和 a 相乘，把 a 换成 (−2)。','数字紧挨字母表示乘法。','a 的值带负号。'],
+  ['a＝−2，求 −3a＋1。','7','先算乘法。','(−3)×(−2)＋1＝6＋1＝7。'],
+  ['x＝−1/2，y＝−2，求 4x−3y。','4','每个负数都带着括号代进去。','4×(−1/2)−3×(−2)＝−2＋6＝4。']],
+ 24:['三角形的底和高','高要和底垂直。整条边被分成两段，知道其中一段，用总长减去它就能找到另一段。三角形面积＝底×高÷2。',
+  ['长方形右边长 8，下段长 x。上段长多少？',['8−x','x','8＋x'],'上段加下段等于 8，所以剩下 8−x。','x 标在下段，题目问上段。','上段比整条边短。'],
+  ['右边长 8，下段长 3。用上段当高，底是 6，三角形面积是多少？','15','先求上段，再套用面积公式。','高为 8−3＝5，面积为 6×5÷2＝15。'],
+  ['一块三角形纸板底 10、高 6，剪去面积为 8 的小三角形，还剩多少面积？','22','先算整块纸板的面积。','10×6÷2−8＝30−8＝22。']],
+ '24b':['把长度代回面积式','先找出字母代表哪条线段，再把长度放进式子。可以再用图形分割算一遍，看看是否相同。',
+  ['S＝12＋2x，x＝3，应该怎么计算？',['12＋2×3','12＋23','(12＋2)×3'],'2x 表示 2 乘 x，先乘再加。','字母换成数字时，要补上乘号。','只有 2 乘 x，12 不用乘。'],
+  ['S＝12＋2x，x＝4，求 S。','20','先算 2×4。','12＋2×4＝12＋8＝20。'],
+  ['S＝30−3(8−x)，x＝5，求 S。','21','先算括号里的剩余长度。','30−3×(8−5)＝30−9＝21。']],
+ 25:['变化量与当前值','表里每个带正负号的数只表示当天的变化。把它加到前一天的数上，算到题目指定的那天就停。',
+  ['周一有 12 本书，周二变化为 −3。−3 表示什么？',['周二少了 3 本','周二还剩 −3 本','周二多了 3 本'],'负号表示减少，3 表示少了多少。','要把变化加到原来的 12 本上，才能得到剩余数量。','增加 3 本应记作 ＋3。'],
+  ['周一有 12 本，周二 −3、周三 ＋5、周四 −2。周三结束有几本？','14','先把周四的变化遮住。','12−3＋5＝14 本。'],
+  ['周初有 16 元，依次变化 ＋2.5、−4、＋1。最后有多少元？','15.5','按顺序把变化加到 16 上。','16＋2.5＝18.5，18.5−4＋1＝15.5 元。']],
+ '25c':['自选 · 千分之一','千分之一写作 1‰，表示每 1000 份里取 1 份。按成交金额收取费用时，买入和卖出要分别算。',
+  ['每 1000 元收 1 元，买入 3000 元收多少元？',['3 元','30 元','1 元'],'3000 元里有 3 个 1000 元。','30 元对应每 100 元收 1 元。','这里有 3 个 1000 元。'],
+  ['买入 4000 元，卖出 5000 元，两次各收 1‰。一共收费多少元？','9','两次费用分开算，再相加。','4000÷1000＋5000÷1000＝4＋5＝9 元。'],
+  ['买入 2000 元，卖出 3000 元，两次各收 1‰。最终赚多少元？','995','先算差价，再减去两次费用。','3000−2000−2−3＝995 元。']],
+ 26:['方向决定正负','先把出发点记作 0。向东为正时，向西就是负。每次都从刚刚到达的位置接着走。',
+  ['起点以东 2 千米处，再向西走 5 千米，怎样算新位置？',['2−5','2＋5','0−5'],'从 2 出发，向左走 5 格。','向西要减去 5。','第二段从 2 开始。'],
+  ['从 0 向东 3 千米，再向西 7 千米，最后的坐标是几？','-4','向西记作负方向。','3−7＝−4，终点在起点以西 4 千米。'],
+  ['先向西 6 千米，再向东 8 千米，最后的坐标是几？','2','第一段在负方向。','−6＋8＝2，终点在起点以东 2 千米。']],
+ '26c':['路程要算每一段','位置告诉你停在哪里，路程告诉你走了多远。用里程表来看，掉头后走过的路也要加进去。',
+  ['从家到书店 3 千米，原路回家后里程表增加多少？',['6 千米','0 千米','3 千米'],'去程 3 千米，回程又走了 3 千米。','回到原点，位置是 0，车轮仍然走过了路。','只算了去程。'],
+  ['向东走 4 千米，再往西走 7 千米，一共走几千米？','11','两段路都是实际走过的。','4＋7＝11 千米。'],
+  ['向西 5 千米，再向东 2 千米，最后回到原点。全程几千米？','10','先找出最后一段还需要走多远。','还在原点以西 3 千米。全程 5＋2＋3＝10 千米。']],
+ '26d':['每千米用量和总量','每千米的耗油量乘总路程，得到全程耗油量。再和出发时的油量比较。',
+  ['每千米用油 0.05 升，走 8 千米，怎样求耗油量？',['0.05×8','8÷0.05','0.05＋8'],'8 千米要把 8 个 0.05 升加起来。','已知每份的大小和份数，求总量用乘法。','升和千米不能直接相加。'],
+  ['每千米用油 0.05 升，骑 12 千米共用多少升？','0.6','先算 5×12，再看小数点。','0.05×12＝0.60 升。'],
+  ['出发时有 1 升油，每千米用 0.04 升。骑 15 千米后还剩几升？','0.4','先算用掉的，再从 1 升里减。','1−0.04×15＝1−0.6＝0.4 升。']],
+ 27:['自选 · 连除的顺序','按本题的规定，相同的非零数从左往右连除。每两个相邻的数之间有一个除号，除号比数少一个。',
+  ['4÷4÷4 的第一步是什么？',['先算左边的 4÷4','先算右边的 4÷4','把三个 4 相乘'],'从左算起，第一步得到 1，还要再除以 4。','这样做相当于给后两个数加了括号。','这里的运算符号是除号。'],
+  ['计算 5÷5÷5。','1/5','左边两个 5 先相除。','5÷5＝1，接着 1÷5＝1/5。'],
+  ['计算 (−3)÷(−3)÷(−3)÷(−3)。','1/9','每算完一次，把刚得到的结果往下带。','先得 1，再除以 −3 得 −1/3，最后再除以 −3 得 1/9。']]
+};
+const basicsByPart={
+ 9:['9','9b'],12:['12','12b','12c'],15:['15','15','15b'],18:['18','18b'],
+ 21:['21','21b','21c'],23:['23','23b'],24:['24','24b'],25:['25','25','25c'],
+ 26:['26','26','26c','26d']
+};
+const basicKey=(i,j)=>basicsByPart[i]?.[j]||String(i);
+const basicLabels=['辨概念','算一步','换题练'];
+const basicTries=(id,k)=>state.basics?.[id]?.[k]||[];
+const basicPass=(id,k)=>basicTries(id,k).at(-1)?.ok;
+function basicMatch(id,k,val){
+ const answer=basicsBank[id][k+2][1];
+ if(k===0)return val===answer[0];
+ if(!exactNumber(val,answer))return false;
+ // Question 10 asks explicitly for a fraction in lowest terms.
+ return id!=='10'||drillNormalize(val).split('/').at(-1).trim().replace(/^0+/,'')===answer.split('/')[1]
+}
+function validateBasics(data,valid,obj,date){
+ if(data==null)return;
+ const natPart=(id,j)=>Number.isInteger(j)&&j>=0&&j<rqs(parseInt(id,10)).length&&basicKey(parseInt(id,10),j)===id;
+ valid(obj(data));
+ for(const [id,record] of Object.entries(data)){
+  valid(Object.hasOwn(basicsBank,id)&&obj(record));
+  for(const [part,tries] of Object.entries(record)){
+   valid(['0','1','2'].includes(part)&&Array.isArray(tries));
+   for(const a of tries)valid(obj(a)&&typeof a.value==='string'&&a.value.length<=48&&date(a.date)&&natPart(id,a.part)&&
+    (part==='0'?basicsBank[id][2][1].includes(a.value):exactNumber(a.value,a.value))&&a.ok===basicMatch(id,+part,a.value))
+  }
+ }
+}
+
+// The lesson stays mounted and paused while the student practises a prerequisite.
+function switchBasicTab(open){
+ $('dcSide').hidden=open;
+ $('dcCoach').querySelectorAll('.dc-side-tabs button[data-dc^="aid-"]').forEach(b=>{
+  const on=b.dataset.dc==='aid-'+(open?'basics':aidTab);
+  b.setAttribute('aria-pressed',String(on));b.classList.toggle('active',on)
+ })
+}
+function closeBasics(returnToQuestion=false){
+ $('basicPane')?.remove();switchBasicTab(false);
+ if(returnToQuestion){
+  if(deskFull)expandDesk(false);
+  if(photoMode||deskTab!=='redo')tapDesk('tab-redo');
+  const target=document.querySelector('#dcForm input:checked')||document.querySelector('#dcForm input,#dcAnswer .primary');
+  target?.focus({preventScroll:true})
+ }
+}
+function openBasics(k){
+ if(playing||preAudio)stop(false);
+ if($('dcSide').classList.contains('dc-more-open'))toggleDeskExtra(false);
+ const id=basicKey(pageNo,subPart);
+ const part=partOf(pageNo,subPart);
+ if(!part.help&&!part.tries.length){part.help=true;save();if($('dcAnswer'))drawAnswer()}
+ if(!$('basicPane'))$('dcCoach').insertAdjacentHTML('beforeend','<section id="basicPane" aria-label="基础概念和计算"></section>');
+ switchBasicTab(true);
+ const start=basicLabels.findIndex((_,j)=>!basicPass(id,j));
+ showBasicStep(k??(start<0?0:start))
+}
+function showBasicStep(k,peek=false,repeat=false){
+ const pane=$('basicPane'),id=basicKey(pageNo,subPart),topic=basicsBank[id];
+ const [title,rule,concept]=topic,task=topic[k+2],tries=basicTries(id,k),last=repeat?null:tries.at(-1),done=last?.ok;
+ const position=(pageNo+id.charCodeAt(id.length-1)+2)%3;
+ const options=[0,1,2].map(j=>(j+position)%3);
+ const progress=basicLabels.map((label,j)=>`<button type="button" data-basic-step="${j}" aria-pressed="${k===j}" class="${basicPass(id,j)?'bs-done':''}"><span>${basicPass(id,j)?'✓':j+1}</span>${label}</button>`).join('');
+ const choices=options.map((index,j)=>{
+  const selected=last&&last.value===concept[1][index];
+  return `<button type="button" data-basic-pick="${index}" class="${selected?(done?'bs-yes':'bs-no'):''}" ${done?'disabled':''}><span>${'ABC'[j]}</span>${esc(concept[1][index])}${selected?(done?' ✓':' ✕'):''}</button>`
+ }).join('');
+ let note='';
+ if(last){
+  const msg=k===0?concept[2+concept[1].indexOf(last.value)]:done||peek?task[3]:task[2];
+  note=`<div class="bs-feedback ${done?'bs-right':'bs-again'}" role="status"><b>${done?(tries.length===1||tries.at(-2).ok?'答对了':'已订正'):k===0?'再选一次':peek?'看完自己算一遍':'再算一次'}</b> ${esc(msg)}</div>`
+ }
+ const label=rqs(pageNo)[subPart].label.replace(' · 圈记','');
+ const next=basicLabels.findIndex((_,j)=>!basicPass(id,j));
+ const action=done&&next!==-1?`<button class="btn primary" data-basic-step="${next}">${next===0?'辨一辨概念':next===1?'动手算一步':'换道题试试'}${ico('arrow')}</button>`:
+   last&&!done&&k&&!peek?'<button class="btn flat" data-basic-help>看计算过程</button>':'';
+ pane.dataset.step=String(k);
+ pane.innerHTML=`<div class="bs-head"><span>第 ${pageNo} 题${rqs(pageNo).length>1?' · '+esc(label):''}</span>${done?'<button type="button" class="bs-repeat" data-basic-repeat>再练一次</button>':'<small>单独记录</small>'}</div>
+ <h3>${esc(title)}</h3><div class="bs-rule">${esc(rule)}</div>
+ <div class="bs-nav" role="group" aria-label="练习步骤">${progress}</div>
+ <p class="bs-question" id="bsQuestion">${esc(task[0])}</p>
+ ${k===0?`<div class="bs-options">${choices}</div>`:done?`<div class="bs-value">我的答案　<b>${esc(last.value)}</b></div>`:
+ `<form id="basicForm"><input type="text" autocomplete="off" maxlength="32" name="number" aria-labelledby="bsQuestion" placeholder="${task[1].includes('/')?'可填分数，如 3/5':'填数字，不写单位'}" required><button class="btn primary">核对</button></form>`}
+ ${note}<div class="bs-actions"><button data-basic-back class="btn ${done&&next<0?'primary':'flat'}">${done&&next<0?'回原题验证':'回原题'}</button>${action}</div>`;
+ pane.scrollTop=0;
+ function submit(value){
+  const ok=basicMatch(id,k,value);
+  const record=(state.basics??={})[id]??={};
+  (record[k]??=[]).push({date:day(),value,ok,part:subPart});
+  save();showBasicStep(k);
+  const target=ok?pane.querySelector('.bs-actions .primary'):pane.querySelector('#basicForm input,.bs-no');
+  target?.focus({preventScroll:true})
+ }
+ pane.onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.hasAttribute('data-basic-repeat')){showBasicStep(k,false,true);pane.querySelector('#basicForm input,.bs-options button')?.focus({preventScroll:true});return}
+  if(b.hasAttribute('data-basic-back')){closeBasics(true);return}
+  if(b.hasAttribute('data-basic-pick')){submit(concept[1][+b.dataset.basicPick]);return}
+  if(b.hasAttribute('data-basic-step')){
+   showBasicStep(+b.dataset.basicStep);
+   pane.querySelector('#basicForm input,.bs-nav [aria-pressed=true]')?.focus({preventScroll:true});return
+  }
+  if(b.hasAttribute('data-basic-help')){showBasicStep(k,true);$('basicForm').elements.number.focus({preventScroll:true})}
+ };
+ const form=$('basicForm');
+ if(form){
+  const input=form.elements.number;
+  if(last){input.value=last.value;input.select()}
+  input.oninput=()=>input.setCustomValidity('');
+  form.onsubmit=e=>{
+   e.preventDefault();const val=input.value.trim();
+   let msg=exactNumber(val,val)?'':'请填一个数字或分数，分母不能为 0。';
+   if(!msg&&id==='10'&&exactNumber(val,task[1])&&!basicMatch(id,k,val))msg='数值对了，请把分数约到最简。';
+   if(msg){input.setCustomValidity(msg);input.reportValidity();return}
+   submit(val)
+  }
+ }
+}
+function basicReport(){
+ const groups=[[],[]],follow=[],fixed=[];
+ for(const [id,record] of Object.entries(state.basics||{})){
+  if(!Object.hasOwn(basicsBank,id))continue;
+  const i=parseInt(id,10);
+  for(const [step,tries] of Object.entries(record)){
+   if(!tries.length)continue;
+   const k=Number(step),part=tries.at(-1).part;groups[k===0?0:1].push(tries[0].ok);
+   if(tries[0].ok&&tries.at(-1).ok)continue;
+   const label='第 '+i+' 题 · '+(rqs(i).length>1?rqs(i)[part].label.replace(' · 圈记','')+' · ':'')+basicsBank[id][0]+' · '+basicLabels[k];
+   (tries.at(-1).ok?fixed:follow).push(`<a href="#paper/${i}/base-${part}-${k}">${esc(label)}${ico('next')}</a>`)
+  }
+ }
+ const topics=Object.keys(basicsBank).sort((a,b)=>parseInt(a,10)-parseInt(b,10)||a.localeCompare(b));
+ const catalog=topics.map(id=>{
+  const i=parseInt(id,10),parts=rqs(i).map((_,j)=>j).filter(j=>basicKey(i,j)===id);
+  const part=parts.find(j=>focusIndices(i).includes(j))??parts[0];
+  return `<div><span>${i}</span><b>${esc(basicsBank[id][0])}</b>${[0,1].map(k=>`<a href="#paper/${i}/base-${part}-${k}" aria-label="第 ${i} 题 ${esc(basicsBank[id][0])} ${basicLabels[k]}">${basicPass(id,k)?'✓ ':''}${k===0?'概念':'计算'}</a>`).join('')}</div>`
+ }).join('');
+ const count=g=>g.length?'首答正确 '+g.filter(Boolean).length+' / '+g.length:'还没练';
+ return `<section class="dc-digest bs-report"><div class="spread"><h2>基础概念与计算</h2>${go('paper/21/base-0-0','第 21 题 · 补基础 '+ico('next'),'flat')}</div>
+ <p class="sub">只看“补基础”里的已答练习。换题练计入计算，订正保留首答，不计入月考得分。</p>
+ <div class="bs-count"><span>概念辨析　<b>${count(groups[0])}</b></span><span>基础计算　<b>${count(groups[1])}</b></span></div>
+ ${follow.length?`<h3>还需再练</h3><div class="bs-links">${follow.join('')}</div>`:''}
+ ${fixed.length?`<details><summary>已订正的基础题（${fixed.length}）</summary><div class="bs-links">${fixed.join('')}</div></details>`:''}
+ <details class="bs-index"><summary>按题号选基础练习（${topics.length} 组）</summary><div class="bs-catalog">${catalog}</div></details></section>`
+}
+
 const paperKey='dec26';
 const paperGroups=[['选择题',1,6],['填空题',7,18],['计算题',19,22],['简答题',23,27]];
 
@@ -3031,7 +3338,7 @@ function drawAnswer(){
    }
    const right=writing?linearMatch(val,originalAnswer):q.choices?val===q.answer:exactNumber(val,q.answer);
    part.tries.push({value:val,ok:right,help:part.help||part.tries.length>0,date:day()});part.draft='';part.repeat=false;save();drawAnswer();drawNav();
-   if(aidTab==='video'&&part.tries.length===1&&((i===17&&subPart===1)||(i===18&&subPart===0))){stop();inGate=false;drawCoach()}
+   if(!$('basicPane')&&aidTab==='video'&&part.tries.length===1&&((i===17&&subPart===1)||(i===18&&subPart===0))){stop();inGate=false;drawCoach()}
    $('dcAnswer').scrollIntoView({block:'nearest'})
   }
  }
@@ -3081,7 +3388,7 @@ function coverArt(i){
 }
 function drawCoach(){
  const i=pageNo,m=marked.includes(i),g=guide[i],r=recFor(i);
- const tabs=[m?['video','动画讲解']:['think','方法提示'],['steps','分步解析'],['note','陪练记录']];
+ const tabs=[m?['video','动画讲解']:['think','方法提示'],['basics','补基础'],['steps','分步解析'],['note','陪练记录']];
  $('dcCoach').innerHTML=`<div class="dc-tabs dc-side-tabs">${tabs.map(([a,t])=>dcBtn('aid-'+a,t,a===aidTab?'active':'','aria-pressed="'+(a===aidTab)+'"')).join('')}${dcBtn('big',ico(deskFull?'close':'wide'),'dc-big','aria-label="'+(deskFull?'收起讲解':'放大讲解')+'" title="'+(deskFull?'收起讲解':'放大讲解')+'"')}</div>
  <div class="dc-help" id="dcSide"></div>`;
  const el=$('dcSide'),from=deskPeers[i],links=`<section class="dc-peers"><h3>举一反三</h3><p>${deskBridge[i]}</p>${from.map(n=>`<a href="#paper/${n}"><span>第 ${n} 题</span>${nameOf(n)}${ico('next')}</a>`).join('')}</section>`;
@@ -3154,6 +3461,11 @@ function toggleDeskExtra(open){
 function tapDesk(a){
  if(a==='more')toggleDeskExtra(!$('dcSide').classList.contains('dc-more-open'));
  const i=pageNo;
+ if(a==='aid-basics'){
+  if($('basicPane'))closeBasics();else openBasics();
+  return
+ }
+ if($('basicPane')&&a==='aid-'+aidTab){closeBasics();return}
  if(a==='print'){if(playing)stop(false);if(preAudio)preAudio.pause();openPaperPrint(core.slice().sort((x,y)=>x-y))}
  if(a==='focus'){const on=$('paperdesk').classList.toggle('dc-focused');keepFocus=on;app.querySelector('[data-dc="focus"]').innerHTML=ico(on?'close':'wide')+(on?'退出专注':'专注模式')}
  if(a.startsWith('filter-')){dd().filter=a.slice(7);save();if(dd().filter==='marked'&&!marked.includes(i))location.hash='paper/'+(nums.find(n=>n>i&&marked.includes(n))||17);else{drawNav();drawCenter()}}
@@ -3165,7 +3477,10 @@ function tapDesk(a){
   drawCenter();
  }
  if(a==='zoom')zoomPhoto();
- if(a.startsWith('part-')){subPart=+a.slice(5);drawAnswer()}
+ if(a.startsWith('part-')){
+  subPart=+a.slice(5);drawAnswer();
+  if($('basicPane'))openBasics()
+ }
  if(a==='hint'){
   const p=partOf(i,subPart);
   if(!p.hint){p.help=true;p.hint=true;save();drawAnswer();$('dcClue').scrollIntoView({block:'nearest'})}
@@ -3198,9 +3513,10 @@ app.addEventListener('change',e=>{
 document.addEventListener('keydown',e=>{
  if(!onDesk()||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
  if(e.key==='Escape'){
- if($('dcSide').classList.contains('dc-more-open'))toggleDeskExtra(false);
+ if($('basicPane'))closeBasics();
+ else if($('dcSide').classList.contains('dc-more-open'))toggleDeskExtra(false);
  else if(deskFull)expandDesk(false);else if($('paperdesk').classList.contains('dc-focused'))tapDesk('focus');return}
- if(deskFull||e.target.closest('input,select,textarea,[contenteditable],#liveLab,#learnbody'))return;
+ if(deskFull||e.target.closest('input,select,textarea,[contenteditable],#liveLab,#learnbody,#basicPane'))return;
  if(['ArrowLeft','ArrowRight'].includes(e.key)){let n=deskLink(e.key==='ArrowLeft'?-1:1);if(n){e.preventDefault();location.hash='paper/'+n}}
  if(!e.target.closest('button,a')&&$('dcForm')){
   if(/^[1-4]$/.test(e.key))$('dcForm').querySelectorAll('input[type=radio]')[Number(e.key)-1]?.click();
@@ -3727,7 +4043,7 @@ function drawGapHub(){
  const show=next||xs.find(s=>s.done!==4),id=show?.i,ind=xs.filter(s=>s.transfer===2).length;
  app.innerHTML=`<section class="gt-page">
  <div class="gt-crumb"><a href="#paper">${ico('prev')} 返回试卷</a><span>12 月数学月考</span><span>上海预初 · 六年级上</span></div>
- <div class="gt-heading"><h1>查缺补漏</h1><div class="row wrap">${go('overview','全卷诊断','flat')}${more.length?gapPrintBtn('weak','打印待巩固题（'+more.length*2+' 道）'):''}${gapPrintBtn('all','打印 24 道新题')}</div></div>
+ <div class="gt-heading"><h1>查缺补漏</h1><div class="row wrap">${go('overview/basics','基础概念与计算','flat')}${go('overview','全卷诊断','flat')}${more.length?gapPrintBtn('weak','打印待巩固题（'+more.length*2+' 道）'):''}${gapPrintBtn('all','打印 24 道新题')}</div></div>
  <div class="gt-spot"><div>${show?`<div class="gt-cap">${show.stuck?'优先订正':show.n?'接着练':'建议先看'}　/　第 ${id} 题</div><h2>${gapBank[id].focus}</h2><p>${gapSpeakStatus(show)}</p><div class="row">${gapLink(id,show.stuck?'回到这一步':show.n?'继续练习':'试一组 · 4 小题')}${go(scTo(id),ico('play')+'动画课堂','flat')}${go('paper/'+id,'看原题','flat')}</div>`:`<h2>12 组练习都已完成</h2><p>隔几天再独立做一道新题，看看还能不能讲清楚。</p>${go('learn','查看复测安排','primary')}`}</div>
  <div class="gt-metrics">${[[n,'完成整组'],[wait.length,'有待订正'],[ind,'两道新题均首答正确']].map(([v,l])=>`<div><strong>${v}<small> / 12</small></strong><span>${l}</span></div>`).join('')}<p>只统计下面 12 组基础练习。首答正确要求本小题未用辅助。<br>原卷不估分，隔周复测单独记录。</p></div></div>
  <div class="gt-hline"><h2>逐题检查</h2><span>每格代表一道练习，点击可直接进入</span><div class="gt-legend"><i class="first"></i>首答正确<i class="fixed"></i>提示或订正<i class="error"></i>待订正<i></i>待练</div></div>
@@ -5151,8 +5467,16 @@ function render(){
  window.scrollTo(0,0);storageLabel();
  const desk=r==='paper'&&(!f||nums.includes(+f));
  document.body.classList.toggle('in-paper',desk||r==='gap'||r==='gaps'||r==='story');
- if(r==='films')filmLibrary(f);else if(r==='story')scGuide(pageNo,(handTopics[pageNo]?[0,1,2,3,4]:[0,1,2]).includes(+id)?+id:0);else if(desk){paperDesk(f);if(id==='lab'&&deskLabs.includes(pageNo))tapDesk('tab-lab')}else if(r==='gap')gapPractice(pageNo,+id);else if(r==='gaps')drawGapHub();
- else if(r==='paper'||r==='overview'){paper(f);app.querySelector('.insight').insertAdjacentHTML('afterend',gapReport()+redoSummary())}else if(r==='plan')planning();else if(r==='log')archive(f,id);else if(r==='scope')scopeView();else if(r==='report'){report();tuneReport();app.querySelector('.call').insertAdjacentHTML('afterend',scFamily()+gapReport()+redoSummary())}else if(r==='lesson'){lesson(pageNo);app.insertAdjacentHTML('beforeend',scStart(pageNo))}else if(r==='train')showTraining(pageNo);else if(r==='fee')showTraining(25,true);else if(r==='mix')mixed();else home();
+ if(r==='films')filmLibrary(f);else if(r==='story')scGuide(pageNo,(handTopics[pageNo]?[0,1,2,3,4]:[0,1,2]).includes(+id)?+id:0);else if(desk){paperDesk(f);if(id==='lab'&&deskLabs.includes(pageNo))tapDesk('tab-lab');
+  const basic=/^base-(\d+)-([012])$/.exec(id||'');
+  if(basic&&rqs(pageNo)[+basic[1]]){subPart=+basic[1];drawAnswer();openBasics(+basic[2])}
+ }else if(r==='gap')gapPractice(pageNo,+id);else if(r==='gaps')drawGapHub();
+ else if(r==='paper'||r==='overview'){paper(f);app.querySelector('.insight').insertAdjacentHTML('afterend',basicReport()+gapReport()+redoSummary());
+  if(f==='basics'){
+   const index=app.querySelector('.bs-index');index.open=true;
+   app.querySelector('.bs-report').scrollIntoView({block:'start'})
+  }
+ }else if(r==='plan')planning();else if(r==='log')archive(f,id);else if(r==='scope')scopeView();else if(r==='report'){report();tuneReport();app.querySelector('.call').insertAdjacentHTML('afterend',scFamily()+basicReport()+gapReport()+redoSummary())}else if(r==='lesson'){lesson(pageNo);app.insertAdjacentHTML('beforeend',scStart(pageNo))}else if(r==='train')showTraining(pageNo);else if(r==='fee')showTraining(25,true);else if(r==='mix')mixed();else home();
  document.title='知新 · '+(app.querySelector('h1')?.textContent||'上海预初学习站')
 }
 app.addEventListener('change',e=>{let n=Number(e.target.dataset.reason);if([26,27].includes(n)){state.reasons[n]=Number(e.target.value);save();$('reco'+n).textContent=reasonTip(n)}});

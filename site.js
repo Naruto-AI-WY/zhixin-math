@@ -1843,7 +1843,7 @@ function gapRetell(i,seed,fee){
   12:['一对的积是多少？有几对？最后是正还是负？','用两种卡片配成一对。你是怎样判断所有卡片相乘的正负号的？','把两组因数交换顺序，乘积的符号会变吗？为什么？'],
   15:['为什么两个绝对值都必须为零？','两段距离之和为零，这两个点分别停在哪里？','减去一个负数时，为什么要给它加括号？'],
   16:['右边绝对值外的负号怎么处理？','在零度以下，为什么离零度近的温度反而高？','左边绝对值外的负号怎么处理？'],
-  17:['只摆一个时，有几次新增？哪个式子能通过这个检验？','把灯画成点，间隔画成线。为什么线段数比点数少一？','第一个图形和后来每个图形，用的小棒数为什么差一根？'],
+  17:['只摆一个时，有几次新增？哪些式子都算得对？改成摆两个，哪一个还对？','把灯画成点，间隔画成线。为什么线段数比点数少一？','第一个图形和后来每个图形，用的小棒数为什么差一根？'],
   18:['让 P 与 A 重合时，距离和是多少？再往外走一格呢？','多出的路为什么要分成两段？车站为什么有两个可能的位置？','整数个数为什么比间隔数多一？'],
   21:['哪部分被平方？除以分数时，把哪一个数换成倒数？','把负号移到平方的外面，前一项的正负号会怎样变？','分别判断乘法项、除法项的正负号，怎样检查最后的和？'],
   24:['哪一段是右上角小三角形的高？怎么用 x 表示？','短边剩下的一段能直接拿来算剪掉的面积吗？为什么？','沿 AC 画一条线，你用哪两个三角形的面积相减？'],
@@ -1902,9 +1902,10 @@ function markAnswer(form,c,key='v'){
  if(!c.choices){
   for(let [j,x] of values.entries()){
    const parsed=sheetMath.inputNumber(x);
-   const reduce=!parsed.error&&!parsed.lowest&&c.q.includes('最简分数')&&exactNumber(x,c.answers[j]);
+   // Validate the requested notation before grading, without revealing correctness.
+   const reduce=!parsed.error&&!parsed.lowest&&c.q.includes('最简分数');
    if(parsed.error||reduce){
-    let input=form.elements[key+j];input.setCustomValidity(parsed.error||sheetMath.reduceTip(parsed));input.reportValidity();input.oninput=()=>input.setCustomValidity('');return null
+    let input=form.elements[key+j];input.setCustomValidity(parsed.error||'请用整数或最简分数作答。带分数的分数部分也要约到最简。');input.reportValidity();input.oninput=()=>input.setCustomValidity('');return null
    }
   }
  }
@@ -4008,7 +4009,7 @@ function pathChoice(i){
  const j=i===17?findExpr(ans):rqs(18)[0].choices.indexOf(ans);
  return (i===17?[0,1,3,2]:[0,1,2,3])[j]??4
 }
-const coverText=i=>({1:'等号前后有什么不同？',6:'少两人，为什么要加二？',10:'一分钟占一小时的几分之几？',12:'把相同的因数配成对',15:'两段距离的和为什么是零？',16:'负号在绝对值外面怎么办？',17:'每添一格，要几根小棒？',18:'走出线段，为什么多了两格？',21:'平方算到了谁？',24:'空白三角形的高在哪里？',25:'价格是怎么变化的？',26:'骑回原点，路程是零吗？',27:'四个数，要除几次？'})[i];
+const coverText=i=>({1:'等号前后有什么不同？',6:'少两人，为什么要加二？',10:'一分钟占一小时的几分之几？',12:'0.125 和 −8，怎样配对？',15:'两段距离的和为什么是零？',16:'负号在绝对值外面怎么办？',17:'每添一格，要几根小棒？',18:'越过端点 1 格，为什么多走 2 格？',21:'平方算到了谁？',24:'空白三角形的高在哪里？',25:'价格是怎么变化的？',26:'骑回原点，路程是零吗？',27:'四个数，要除几次？'})[i];
 function coverArt(i){
  let g='',cream='#fcfbdf',gold='#ffc277',sea='#89dfc3';
  const line=(x,y,a,b,c,w=4,d='')=>seg(x,y,a,b,c,w,'stroke-linecap="round" '+d);
@@ -5900,7 +5901,7 @@ function scGuide(i,k){
  <div class="sc-strip">${order.map(tab).join('')}<a href="#gaps" class="sc-supp">查缺补漏 ${ico('next')}</a></div>
  <div id="scBody"></div></section>`;
  $('scCh').onchange=e=>location.hash=scTo(+e.target.value);
- if(k===3)handPanel(i);else if(k===4)handCheck(i);else if(k===2)scChallenge(i);else{if(k===1)pauseForHelp(i);scLesson(i,k)}
+ if(k===3){pauseForHelp(i);handPanel(i)}else if(k===4)handCheck(i);else if(k===2)scChallenge(i);else{if(k===1)pauseForHelp(i);scLesson(i,k)}
 }
 let scStopper=null;
 function stopScene(){if(scStopper)scStopper();scStopper=null}
@@ -6506,6 +6507,6 @@ window.addEventListener('hashchange',()=>{
   const heading=app.querySelector('#dcCenter .dc-tit h2');
   if(heading){heading.tabIndex=-1;heading.focus({preventScroll:true});return}
  }
- app.focus({preventScroll:true})
+ (app.querySelector('.en-records h2')||app).focus({preventScroll:true})
 });window.addEventListener('pagehide',()=>stop());
 render();

@@ -192,6 +192,7 @@ const englishDesk=(()=>{
   return `<section class="en-family sheet"><div class="spread"><div><h2>六上英语</h2><p class="small">${intro}</p></div><div class="row">${sheetsLink(1)}${entry()}${go('english/1/review','复习记录 '+ico('next'),'flat')}</div></div>
    ${started.length?`<div class="en-stats">${Object.keys(count).map(mode=>{const rows=started.filter(k=>k.includes('-'+mode+'-')),own=rows.filter(k=>hist(k)[0].ok&&!hist(k)[0].help).length;return `<div><b>${names[mode]}</b><span>${rows.length?'首答独立 '+own+' / '+rows.length:'未开始'}</span></div>`}).join('')}</div>`:''}
     ${due.slice(0,3).map(s=>{const q=forKey(s.key);return `<a class="en-frow" href="#${retryRoute(s.key)}">Unit ${q.n} · ${names[q.mode]}　${esc(q.title)}<span>${s.label} ${ico('next')}</span></a>`}).join('')}
+    ${familyMisses(started)}
     ${started.length?`<details><summary>家长核对首答（请在练习后查看）</summary>${started.map(k=>{
      const first=hist(k)[0],[n,mode,j]=k.split('-'),q=detail(+n,mode,+j,first.variant);
      return `<p>Unit ${n} · ${names[mode]} · ${esc(q.title)}　${md(first.date)} · ${first.ok?(first.help?'借助提示':'独立答对'):'答错'}　${en(first.value)}</p>`
@@ -225,7 +226,7 @@ const englishDesk=(()=>{
  function menu(n){
   return `<aside class="en-units"><div><h2>六上英语</h2><p>沪教版 · 五四学制</p></div>${units.map((u,j)=>{
      const k=j+1,done=progress(k);
-    return `<a ${chosen(n===k)} href="#english/${k}/read-0"><span>${k}</span><div><b lang="en">${u.name}</b><small>${u.cn}　${done?'已答对 '+done+' / '+total:'未完成'}</small></div></a>`
+    return `<a ${chosen(n===k)} href="#english/${k}/read-0"><span>${k}</span><div><b lang="en">${u.name}</b><small>${u.cn}　${done?'答对 '+done+'/'+total:'未完成'}</small></div></a>`
    }).join('')}<a class="en-guide-link" href="#english/${n}/guide">${ico('book')} 教材与学习方法</a></aside>`
  }
  function tabs(n,mode){
@@ -305,11 +306,16 @@ const englishDesk=(()=>{
   return {back,next:item?hash(n,item.mode,item.j)+'/'+code+'/'+date+'/'+next:back,
    action:item?'练第 '+(next+1)+' 题':'回到本卷',number:+idx+1}
  }
- function exercise(q,review=false,sheetTask=null){
+ function exercise(q,round=null,sheetTask=null){
   const {mode,n,j,u,key}=q,last=summary(key);
   let hint=!!db().help?.[key],steps=[],solved=null,finished=false,attempt=last.wrong&&!last.ready?last.last:null;
   const word=mode==='word',phrase=mode==='phrase',sentence=mode==='order',read=mode==='read';
   const opts=q.opts||[],wrap=$('enExercise');
+  // Only restore feedback on the history entry where this exact attempt was completed.
+  const previous=history.state?.enSolved;
+  if(previous?.key===key&&last.last?.ok&&last.date===day()&&previous.at===last.last.at&&
+     q.variant===last.last.variant&&!hint&&!db().drafts?.[key])solved=last.last;
+  const rememberAnswer=row=>history.replaceState({...history.state,enSolved:row?{key,at:row.at}:null},'');
   const isOldClue=mode==='cloze'&&[3,4,5].includes(n)&&attempt?.variant===1&&attempt?.revision!==2;
   if(isOldClue)attempt=null;
   function answerFocus(){
@@ -331,7 +337,7 @@ const englishDesk=(()=>{
    const help=mode==='cloze'?'只填横线处的第 '+(j+1)+' 空。提示词（'+q.word+'）':sentence?'点词块排成句子，首字母和句末标点会自动调整。':read?'从短文中找到依据。':word?'先听发音，再写出这个单词。':phrase?'用本课的搭配表示“'+q.prompt+'”。':'选词填空，再说说你的理由。';
    const optionText=opts.map((s,k)=>`<label class="${attempt&&attempt.value===s?'en-retry':''}"><input type="radio" name="v" value="${esc(s)}" required><i>${'ABC'[k]}</i>${en(s)}</label>`).join('');
    const notice=attempt?`<div class="en-feedback en-bad" role="status"><b>刚才写的是 ${en(attempt.value)}</b><p>${esc(correction(q,attempt))}</p></div>`:'';
-   const before=`<div class="en-taskhead"><strong>${names[mode]}　${sheetTask?'纸卷第 '+sheetTask.number+' 题':(j+1)+' / '+count[mode]}</strong><small>${current.last?current.label:read?'先读后答':'自己试一试'}</small></div>
+   const before=`<div class="en-taskhead"><strong>${names[mode]}　${sheetTask?'纸卷第 '+sheetTask.number+' 题':round?round.place:(j+1)+' / '+count[mode]}</strong><small>${current.last?current.label:read?'先读后答':'自己试一试'}</small></div>
    <p class="en-instruct">${help} ${peek}</p><h2 class="en-problem">${question}</h2>`;
    const tiles=sentence?`<div id="enBuilt" aria-live="polite" class="en-built"></div><div class="en-bits">${tileOrder(q).map(([k,t])=>button('piece-'+k,en(t),'en-piece')).join('')}</div>`:'';
    const hintText=word||phrase?`<div class="en-hint">${en(q.answer.split(' ').map(x=>x[0]+'·'.repeat(x.length-1)).join('　'))}${phrase?speakBtn(q.answer,'听搭配'):''}</div>`:sentence?`<div class="en-hint">试着从 ${en(q.raw[0].split('/')[0])} 开始。</div>`:
@@ -341,7 +347,7 @@ const englishDesk=(()=>{
    <div class="en-foot"><button type="submit" class="btn primary">${attempt?'再核对一次':'核对答案'} ${ico('arrow')}</button>
     ${hint||attempt&&(mode==='fill'||mode==='cloze')?'':button('hint',ico('hint')+(read?'找线索':'提示'),'btn flat')}${attempt||hint?button('show','看解析','btn flat'):''}${sentence?button('clear','重排','btn flat'):''}</div></form>`;
    const alternate=sentence&&solved?.ok&&solved.value!==q.answer;
-   const reason=word||phrase?q.example:null;
+   const reason=word||phrase?q.example:null,miss=solved?.ok?latestMiss(key):null;
    const success=`<div class="en-feedback ${solved?.ok?'':'en-bad'}" role="status">
     <b>${!solved?.ok?'对照答案，再合上试一次':solved.help?'借助提示答对了，明天再独立试一次':!current.stage?'这次答对了，明天再独立试一次':current.stage===3?'隔周独立答对':'答对了'}</b>
     ${alternate?`<p>你的排法也正确　${en(solved.value)}</p><small>再听另一种排法</small>`:''}
@@ -349,7 +355,8 @@ const englishDesk=(()=>{
     <p>${esc(q.why)}</p>${reason?`<p class="en-example">${en(reason)}${source[reason]?speakBtn(reason):''}</p>`:''}
     ${['fill','order','cloze'].includes(mode)?`<details class="en-reason"><summary>再想想怎样判断</summary><p>${esc(q.tip||q.u.why)}</p></details>`:''}
     ${solved?.ok&&current.due?`<small>下次复习　${md(current.due)}</small>`:''}</div>
-    <div class="en-foot">${button('next',(!solved?.ok?'合上重做':sheetTask?sheetTask.action:review?'继续复习':j+1<count[mode]?'下一题':kinds[Object.keys(kinds)[Object.keys(kinds).indexOf(mode)+1]])+ico('arrow'),'btn primary')}${solved?.ok?button('again','再做一次','btn flat'):''}</div>`;
+    <div class="en-foot">${button('next',(!solved?.ok?'合上重做':sheetTask?sheetTask.action:round?round.action:j+1<count[mode]?'下一题':kinds[Object.keys(kinds)[Object.keys(kinds).indexOf(mode)+1]])+ico('arrow'),'btn primary')}${solved?.ok?button('again','再做一次','btn flat'):''}${miss?button('compare','对比错答','btn flat','aria-controls="enCompare" aria-expanded="false"'):''}</div>
+    ${miss?`<div class="en-compare" id="enCompare" hidden>${miss.text}</div>`:''}`;
    wrap.classList.toggle('en-context',mode==='cloze');wrap.innerHTML=before+(show?success:answer);
    function rebuild(){
     if(!sentence||show)return;
@@ -362,7 +369,7 @@ const englishDesk=(()=>{
    function move(){
     if(!solved?.ok){finished=false;attempt=null;steps=[];if(db().drafts)delete db().drafts[key];view();answerFocus();return}
     if(sheetTask){location.hash=sheetTask.next;return}
-    if(review){const k=needs()[0]?.key;location.hash=k?'english/'+k.split('-')[0]+'/retry-'+k.split('-').slice(1).join('-'):'english/'+n+'/review';return}
+    if(round){location.hash=round.next;return}
     if(j+1<count[mode])location.hash=hash(n,mode,j+1);
     else location.hash=hash(n,Object.keys(kinds)[Object.keys(kinds).indexOf(mode)+1])
    }
@@ -382,7 +389,12 @@ const englishDesk=(()=>{
      answerFocus();return}
     if(op==='show'){markHelp();finished=true;view();answerFocus();return}
     if(op==='next'){move();return}
-    if(op==='again'){solved=null;finished=false;attempt=null;steps=[];view();answerFocus()}
+    if(op==='compare'){
+     const box=$('enCompare');box.hidden=!box.hidden;
+     b.textContent=box.hidden?'对比错答':'收起错答';b.setAttribute('aria-expanded',String(!box.hidden));
+     if(!box.hidden)box.scrollIntoView({block:'nearest'});return
+    }
+    if(op==='again'){rememberAnswer(null);solved=null;finished=false;attempt=null;steps=[];view();answerFocus()}
    };
    if(show)return;
    const form=$('enTry'),field=form.querySelector('input[type=text]');
@@ -408,7 +420,7 @@ const englishDesk=(()=>{
     const rows=edit().log??={};(rows[key]??=[]).push(row);
     if(db().drafts)delete db().drafts[key];
     if(db().help)delete db().help[key];
-    if(ok)solved=row;else attempt=row;
+    if(ok){solved=row;rememberAnswer(row)}else attempt=row;
     save();steps=[];view();
     const box=$('enTasks');if(box)box.innerHTML=practiceList(n,mode,j);
     updateHeader(n);document.querySelector('.en-tabs').outerHTML=tabs(n,mode);
@@ -416,7 +428,7 @@ const englishDesk=(()=>{
     wrap.querySelector('.en-foot')?.scrollIntoView({block:'nearest'})
    }
   }
-  if(sentence&&db().drafts?.[key])steps=[...new Set(db().drafts[key].split('-').map(Number))].filter(i=>Number.isInteger(i)&&i>=0&&i<q.raw[0].split('/').length);
+  if(!solved&&sentence&&db().drafts?.[key])steps=[...new Set(db().drafts[key].split('-').map(Number))].filter(i=>Number.isInteger(i)&&i>=0&&i<q.raw[0].split('/').length);
   view()
  }
  function writing(n,u){
@@ -425,20 +437,86 @@ const englishDesk=(()=>{
    <details><summary>看一个例子</summary><p lang="en">${esc(u.model)}</p>${speakBtn(u.model,'听范例')}</details><small>这段表达由家长陪练，不计入自动判分。</small></aside>`
  }
  function updateHeader(n){
-  const sel=document.querySelector('.en-units a[aria-current] small');if(sel)sel.textContent=units[n-1].cn+'　答对 '+progress(n)+' / '+total;
+  const sel=document.querySelector('.en-units a[aria-current] small');if(sel)sel.textContent=units[n-1].cn+'　答对 '+progress(n)+'/'+total;
   if($('enReviewCount'))$('enReviewCount').textContent='复习记录'+(needs().length?' · '+needs().length:'')
+ }
+ const roundSize=5;
+ const filterPattern=/^([0-6])-(any|read|word|phrase|fill|order|cloze)-(due|wrong|ready|done)-([0-9]{1,2})$/;
+ function roundRoute(list,n,filter,here=list[0]){
+  const code=list.map(k=>all.indexOf(k)).join('.');
+  return retryRoute(here)+'/round/'+n+'/'+filter+'/'+code
+ }
+ function roundContext(q){
+  const [flag,n,filter,items]=location.hash.split('/').slice(3);
+  const todo=needs().map(s=>s.key);
+  let list=[];
+  if(flag==='round'&&/^[1-6]$/.test(n)&&filterPattern.test(filter)&&/^\d{1,3}(?:\.\d{1,3}){0,4}$/.test(items)){
+   list=items.split('.').map(i=>all[+i]);
+   if(!list.includes(q.key)||new Set(list).size!==list.length||!list.every(k=>validKeys.has(k)))list=[];
+  }
+  if(!list.length){
+   const at=todo.indexOf(q.key);
+   list=at<0?[q.key]:todo.slice(at,at+roundSize);
+   history.replaceState(history.state,'','#'+roundRoute(list,q.n,'0-any-due-0'));
+   return roundContext(q)
+  }
+  const at=list.indexOf(q.key),next=list.slice(at+1).find(k=>todo.includes(k)),back='english/'+n+'/review/'+filter;
+  return {back,place:'本轮 '+(at+1)+' / '+list.length,next:next?roundRoute(list,n,filter,next):back,action:next?'下一项':'本轮完成，回记录'}
+ }
+ function latestMiss(key){
+  const row=hist(key).findLast(r=>!r.ok);if(!row)return null;
+  const [n,mode,j]=key.split('-'),q=detail(+n,mode,+j,row.variant);
+  const changed=mode==='cloze'&&[3,4,5].includes(+n)&&row.variant===1&&row.revision!==2;
+  const prompt=q.sentence||q.prompt;
+  const text=`<small>${md(row.date)} · 最近一次错答</small>${changed?'':`<p>${en(prompt)}</p>`}
+   <p>当时填了　${en(row.value)}</p>${changed?'<p>这道题已更新，保留当时的作答。</p>':`<p>参考答案　${en(q.answer)}</p>`}`;
+  return {key,row,q,text}
+ }
+ function familyMisses(started){
+  const misses=started.map(latestMiss).filter(Boolean).sort((a,b)=>b.row.at-a.row.at);
+  if(!misses.length)return '';
+  return `<details class="en-missed"><summary>对照最近的错答（${misses.length} 项）</summary>
+   ${misses.map(({key,q,text})=>`<details><summary>Unit ${q.n} · ${names[q.mode]} · ${esc(q.title)}　${summary(key).label}</summary>${text}</details>`).join('')}</details>`
  }
  function records(n){
   const due=needs(),done=all.map(summary).filter(s=>s.last&&!s.ready&&!s.wrong).sort((a,b)=>(a.due||'z').localeCompare(b.due||'z'));
-  const row=(s,review)=>{
-    const q=forKey(s.key),first=hist(s.key)[0],to=review?retryRoute(s.key):routeFor(s.key);
-    return `<div class="en-record"><span>Unit ${q.n} · ${names[q.mode]}</span><div><b>${esc(q.title)}</b><small>${md(first.date)} 首答　${first.ok?(first.help?'借助提示':'独立答对'):'答错'}　·　共 ${hist(s.key).length} 次</small></div><span>${s.label}${!review&&s.due?' · '+md(s.due):''}</span>${go(to,review?'练这一项':'再练','flat')}</div>`
+  const raw=location.hash.split('/')[3],fallback=!due.length&&done.length?'0-any-done-0':'0-any-due-0';
+  const [,unit,kind,group,number]=filterPattern.exec(raw)||filterPattern.exec(fallback);
+  const fits=s=>(unit==='0'||s.key[0]===unit)&&(kind==='any'||s.key.split('-')[1]===kind);
+  const rows=due.filter(fits),past=done.filter(fits),groups={due:rows,wrong:rows.filter(s=>s.wrong),ready:rows.filter(s=>!s.wrong),done:past};
+  const list=groups[group],pages=Math.ceil(list.length/roundSize),page=Math.max(0,Math.min(+number,pages-1)),offset=page*roundSize;
+  const part=page=>[unit,kind,group,page].join('-'),route=page=>'english/'+n+'/review/'+part(page);
+  const run=ix=>roundRoute(list.slice(ix,ix+roundSize).map(s=>s.key),n,part(page));
+  const options=(a,v)=>a.map(([k,label])=>`<option value="${k}" ${v===k?'selected':''}>${label}</option>`).join('');
+  const groupsText={due:'待复习',wrong:'待订正',ready:'到期复习',done:'已答对'};
+  const row=(s,i)=>{
+   const q=forKey(s.key),first=hist(s.key)[0],review=group!=='done',to=review?run(offset+i):routeFor(s.key);
+   return `<div class="en-record"><span>Unit ${q.n} · ${names[q.mode]}</span><div><b>${esc(q.title)}</b><small>${md(first.date)} 首答　${first.ok?(first.help?'借助提示':'独立答对'):'答错'}　·　共 ${hist(s.key).length} 次</small></div><span>${s.label}${!review&&s.due?' · '+md(s.due):''}</span>${go(to,review?'从这里练':'再练','flat')}</div>`
   };
-  return `<section class="en-records"><div class="spread"><h2>六个单元的复习记录</h2>${sheetsLink(n)}${go(hash(n),'回到单元','flat')}</div>
-   <p>答错的先订正，借助提示后答对的隔天再做。独立答对后隔 2 天、再隔 7 天换题复习。同一天多答几次，进度仍按一次算。</p>
-   <h3>今天先练　${due.length} 项</h3>${due.map(s=>row(s,true)).join('')||`<div class="en-empty">今天没有待订正或到期的练习。${go(hash(n,'word'),'去听写单词 '+ico('next'),'flat')}</div>`}
-   ${done.length?`<h3>已答对　${done.length} 项</h3>${done.map(s=>row(s,false)).join('')}`:''}</section>`
+  const filters=`<div class="en-filters">
+   <select id="enUnit" aria-label="筛选单元">${options([['0','全部单元'],...units.map((u,i)=>[String(i+1),'Unit '+(i+1)])],unit)}</select>
+   <select id="enKind" aria-label="筛选题型">${options([['any','全部题型'],...Object.entries(names)],kind)}</select>
+   <select id="enGroup" aria-label="筛选复习状态">${options(Object.entries(groupsText).map(([k,v])=>[k,v+' · '+groups[k].length]),group)}</select>
+   ${group!=='done'&&list.length?go(run(offset),'开始这 '+Math.min(list.length-offset,roundSize)+' 项 '+ico('arrow'),'primary'):''}</div>`;
+  const nav=pages>1?`<div class="en-paging">${page?go(route(page-1),'上一页','flat'):''}<span>第 ${page+1} / ${pages} 页</span>${page+1<pages?go(route(page+1),'下一页','flat'):''}</div>`:'';
+  const empty=!due.length&&!done.length?'从听一个单词开始吧。':'这里没有符合条件的练习。';
+  return `<section class="en-records"><div class="spread"><h2 tabindex="-1">英语复习记录</h2><div class="row">${sheetsLink(n)}${go(hash(n),'回到单元','flat')}</div></div>
+   <div class="en-queue"><span>${due.length?'共 '+due.length+' 项待复习，其中 '+due.filter(s=>s.wrong).length+' 项待订正。每轮最多 5 项。':'今天没有待订正或到期的练习。'}</span>${nav}</div>
+   ${filters}
+   ${list.slice(offset,offset+roundSize).map(row).join('')||`<div class="en-empty">${empty}${unit!=='0'||kind!=='any'||group!=='due'?go('english/'+n+'/review','清除筛选','flat'):go(hash(n,'word'),'去听写单词 '+ico('next'),'flat')}</div>`}
+   <details class="en-schedule"><summary>什么时候再练？</summary>做错的先订正，借助提示答对的隔天再做。独立答对后隔 2 天，再隔 7 天换题复习。一天多做几次也只前进一步。</details></section>`
  }
+ function wireRecords(n){
+  const root=app.querySelector('.en-records');if(!root)return;
+  root.onchange=e=>{
+   const name=e.target.id;
+   if(!['enUnit','enKind','enGroup'].includes(name))return;
+   const filter=[$('enUnit').value,$('enKind').value,$('enGroup').value,0].join('-');
+   history.replaceState(null,'','#english/'+n+'/review/'+filter);
+   root.outerHTML=records(n);wireRecords(n);$(name).focus({preventScroll:true})
+  }
+ }
+
  function guide(n){
   return `<section class="en-records"><div class="spread"><h2>从听懂一句话，到自己用出来</h2>${go(hash(n),'回到单元','flat')}</div>
   <p>对应沪教版五四学制六年级上册 6 个正式单元。先读课本 C 部分，再用本站原创短文和配套题练习。以下是精选词句，学校课本和教师要求仍是复习依据。</p>
@@ -642,7 +720,7 @@ const englishDesk=(()=>{
   };draw();document.body.append(dialog);dialog.showModal()
  }
  function page(f,part){
-  if(!f)[,f,part]=resume().split('/');
+  if(!f){const path=resume();[,f,part]=path.split('/');history.replaceState(null,'','#'+path)}
   const n=Number(f)>=1&&Number(f)<=6&&Number.isInteger(+f)?+f:1,u=units[n-1];
   const value=part||'read-0',review=value.startsWith('retry-');
   const [requested,num]=value.replace(/^retry-/,'').split('-');
@@ -650,13 +728,13 @@ const englishDesk=(()=>{
   const mode=sheet&&decodeSheet(sheet)&&+sheet[0]===n?'sheet':requested==='sheet'?'sheets':Object.hasOwn(kinds,requested)||['review','guide','sheets'].includes(requested)?requested:'read';
   const j=Number.isInteger(+num)&&+num>=0&&+num<count[mode]?+num:0;
   const read=mode==='read',scored=Object.hasOwn(count,mode),q=scored?forKey(id(n,mode,j)):null;
-  const sheetTask=sheetContext(q),selectedDate=location.hash.split('/')[3];
+  const round=q&&review?roundContext(q):null,sheetTask=!round&&sheetContext(q),selectedDate=location.hash.split('/')[3];
   const backDate=mode==='sheet'&&/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)&&!db().sheets?.[sheet]?.draft&&db().sheets?.[sheet]?.grades?.[selectedDate]?selectedDate:'';
   logSpeed=db().speed||1;
   if(scored||mode==='write'){edit().last=id(n,mode,j);save()}
   app.innerHTML=`<div class="en-page">${menu(n)}<div class="en-main">
   <div class="en-head"><div><h1 lang="en">Unit ${n}　${u.name}</h1><p>${u.cn}　·　配合课本 <span lang="en">${u.ref}</span>　·　${u.rule}</p></div>
-  <div class="en-actions">${speed()}${sheetTask?go(sheetTask.back,'回到本卷','flat'):go('english/'+n+'/review',ico('time')+'<span id="enReviewCount">复习记录</span>','flat')}${button('print',ico('print')+'打印练习','btn')}</div></div>
+  <div class="en-actions">${speed()}${sheetTask?go(sheetTask.back,'回到本卷','flat'):go(round?.back||'english/'+n+'/review',ico('time')+'<span id="enReviewCount">复习记录</span>','flat')}${button('print',ico('print')+'打印练习','btn')}</div></div>
   ${tabs(n,mode)}
   <p role="status" id="enError"></p>
   ${mode==='sheets'?shelf(n):mode==='sheet'?markSheet(sheet,backDate):mode==='review'?records(n):mode==='guide'?guide(n):
@@ -664,7 +742,8 @@ const englishDesk=(()=>{
   <div class="en-tail"><span>原创配套练习　·　英文合成朗读</span>${go('log','学习档案','flat')}${go('report/english','家长报告','flat')}</div>
   </div></div>`;
   updateHeader(n);
-  if(q)exercise(q,review,sheetTask);
+  if(q)exercise(q,round,sheetTask);
+  if(mode==='review')wireRecords(n);
   if($('enWrite'))$('enWrite').oninput=e=>{
    (edit().writing??={})[n]=e.target.value;
    $('enSaved').textContent=save()?'已保存到本机':'暂时无法保存，请复制文字后再离开。'

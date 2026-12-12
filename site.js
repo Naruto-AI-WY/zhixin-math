@@ -3750,9 +3750,9 @@ function playBasicFilm(run=true,pane=$('basicPane'),id=basicKey(pageNo,subPart),
  }
  function controls(){
   key('toggle').innerHTML=ico(on?'pause':'play')+(on?'暂停':finished?'再看一遍':at?'继续':'播放');
-  key('mute').innerHTML=ico(bcMuted||silent?'mute':'sound');
-  key('mute').disabled=silent;key('mute').ariaLabel=bcMuted?'打开声音':'静音';
-  key('mute').title=silent?'当前为字幕模式':key('mute').ariaLabel;
+  key('mute').innerHTML=silent?'重试声音':ico(bcMuted?'mute':'sound');
+  key('mute').ariaLabel=silent?'重试声音':bcMuted?'打开声音':'静音';
+  key('mute').title=key('mute').ariaLabel;
   root.classList.toggle('bc-finished',finished);
   const note=get('.bc-reflect');
   if(finished&&note.hidden)reflect(false);
@@ -3774,7 +3774,7 @@ function playBasicFilm(run=true,pane=$('basicPane'),id=basicKey(pageNo,subPart),
   r.value=finished?r.max:String(at);get('output').textContent=bcTime(at)+' / '+bcTime(duration)
  }
  function end(){
-  on=false;finished=true;cancelAnimationFrame(raf);paint(duration,true);controls()
+  disarm();on=false;finished=true;cancelAnimationFrame(raf);paint(duration,true);controls()
  }
  function loop(now){
   if(!live()||!on)return;
@@ -3786,9 +3786,25 @@ function playBasicFilm(run=true,pane=$('basicPane'),id=basicKey(pageNo,subPart),
   cancelAnimationFrame(raf);stamp=performance.now();offset=at;
   if(on)raf=requestAnimationFrame(loop)
  }
+ let retried=false,watch=0;
+ function disarm(){clearTimeout(watch);watch=0}
+ function watchAudio(){
+  disarm();
+  if(on&&!silent)watch=setTimeout(()=>{if(on&&!a.ended)fallback()},8000)
+ }
+ function retryVoice(){
+  if(!live())return;
+  serial++;disarm();
+  if(finished)seek(0);
+  silent=false;pending=at;a.load();play()
+ }
  function fallback(){
   if(!live()||silent)return;
-  silent=true;a.pause();get('.bc-alert').textContent='声音暂时加载失败，先看动画和字幕。';controls();startClock()
+  disarm();serial++;
+  if(on&&!retried){
+   retried=true;retryVoice();return
+  }
+  silent=true;a.pause();get('.bc-alert').textContent='声音没连上，可以继续看字幕。';controls();startClock()
  }
  function play(){
   paperReader.pause();
@@ -3796,7 +3812,7 @@ function playBasicFilm(run=true,pane=$('basicPane'),id=basicKey(pageNo,subPart),
   if(!at)paint(0,true);
   const token=++serial;on=true;controls();
   if(!silent){
-   get('.bc-alert').textContent='';a.playbackRate=deskSpeed;
+   get('.bc-alert').textContent='';a.playbackRate=deskSpeed;watchAudio();
    a.play().catch(err=>{
     if(!live()||token!==serial||!on)return;
     if(err.name==='NotAllowedError'){pause();get('.bc-alert').textContent='点一下播放，就能听到讲解。'}
@@ -3806,7 +3822,7 @@ function playBasicFilm(run=true,pane=$('basicPane'),id=basicKey(pageNo,subPart),
   startClock()
  }
  function pause(){
-  serial++;on=false;a.pause();cancelAnimationFrame(raf);controls()
+  disarm();serial++;on=false;a.pause();cancelAnimationFrame(raf);controls()
  }
  function seek(t){
   const target=Math.max(0,Math.min(t,duration));
@@ -3815,7 +3831,7 @@ function playBasicFilm(run=true,pane=$('basicPane'),id=basicKey(pageNo,subPart),
   paint(target,true);if(finished)pause();else{controls();startClock()}
  }
  function release(){
-  pause();a.onended=a.onloadedmetadata=a.onerror=null;a.removeAttribute('src');a.load();
+  pause();a.onwaiting=a.onplaying=a.onended=a.onloadedmetadata=a.onerror=null;a.removeAttribute('src');a.load();
   root.remove();pane.classList.remove('bc-live')
  }
  root.onclick=e=>{
@@ -3829,7 +3845,10 @@ function playBasicFilm(run=true,pane=$('basicPane'),id=basicKey(pageNo,subPart),
   }
   if(cmd==='explain')reflect(key('explain').getAttribute('aria-expanded')!=='true');
   if(cmd==='toggle')on?pause():play();
-  if(cmd==='mute'){bcMuted=!bcMuted;a.muted=bcMuted;controls()}
+  if(cmd==='mute'){
+   if(silent){bcMuted=a.muted=false;retryVoice();return}
+   bcMuted=!bcMuted;a.muted=bcMuted;controls()
+  }
   if(cmd==='again'||cmd.startsWith('beat')){
    const j=cmd==='again'?phase:+cmd.at(-1);
    seek(beats[j][0]);if(cmd==='again'&&!on)play()
@@ -3839,6 +3858,7 @@ function playBasicFilm(run=true,pane=$('basicPane'),id=basicKey(pageNo,subPart),
  root.onchange=e=>{if(e.target.matches('select')){if(onQuiz)deskSpeed=+e.target.value;a.playbackRate=+e.target.value;startClock()}};
  bcSession={root,release,pause};
  a.onloadedmetadata=()=>{if(pending!==null){a.currentTime=pending;pending=null}a.playbackRate=deskSpeed};
+ a.onplaying=disarm;a.onwaiting=watchAudio;
  a.onended=()=>{if(live()&&!silent)end()};a.onerror=fallback;
  a.muted=bcMuted;a.preload='metadata';a.src=bcSource(id);
  paint(0,true);controls();key('toggle').focus({preventScroll:true});

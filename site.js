@@ -5953,7 +5953,7 @@ function filmLibrary(key){
 let pageNo=0;
 function render(){
  paperReader.close();
- if(['#exam','#exam/sample','#exam/short','#exam/second','#exam/guided','#exam/plan'].includes(location.hash)){
+ if(['#exam','#exam/sample','#exam/short','#exam/second','#exam/guided','#exam/transfer','#exam/plan'].includes(location.hash)){
   const sample=location.hash.split('/')[1];
   history.replaceState(null,'','#paper');render();practiceExam.open(sample);return
  }

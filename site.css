@@ -1612,3 +1612,115 @@ body.ex-open{overflow:hidden}
  .ex-list[aria-label="月考考点"]:has(>.ex-row:nth-child(12):last-child) .ex-row{min-height:0;padding-block:0;line-height:1.3}
  .ex-list[aria-label="月考考点"]:has(>.ex-row:nth-child(12):last-child) .ex-row b{padding-block:0;font-size:15px}
 }
+
+
+
+/* The grading desk is separate from the printable student and family pages. */
+.xd-duo,.xd-switch,.xd-heading,.xd-footer,.xd-bottom,.xd-totals,.xd-prompt,.xd-date,.xd-bar{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.xd-duo .xf-open{flex:1;padding-inline:10px}
+.xd-weight{color:#546a64;font-size:13px;font-weight:400;white-space:nowrap;margin-left:auto;padding-left:7px}
+.xf-sheet.ex-key .xf-parts>div>span{min-width:0}
+.xd-bar{justify-content:flex-start}
+.xd-date{margin-left:auto;color:#46665d;font-size:14px}
+.xd-date input{background:white;border:1px solid #c6d8d1;border-radius:7px;font:inherit;color:#163d37;padding:5px 10px}
+.xd-grid,.xd-summary{flex:1;min-height:0;overflow:auto}
+.xd-grid{display:grid;grid-template-columns:clamp(286px,28%,364px) minmax(0,1fr);background:#f5f8f6}
+.xd-left,.xd-main,.xd-summary,.xd-left nav,.xd-items,.xd-table,.xd-band>div:first-child{display:flex;flex-direction:column}
+.xd-left{border-right:1px solid #d3e2dc;gap:15px;padding:24px 22px}
+.xd-left progress{width:100%;height:7px;appearance:none;border:0;border-radius:5px;background:#dce9e3;color:#007665;overflow:hidden}
+.xd-left progress::-webkit-progress-bar{background:#dce9e3}
+.xd-left progress::-webkit-progress-value{background:#007665}
+.xd-left progress::-moz-progress-bar{background:#007665}
+.xd-totals{font-size:13px;color:#436058;gap:6px}
+.xd-totals b{color:#122d28;font-size:16px;margin-left:3px}
+.xd-left nav{flex:1;gap:6px;justify-content:center}
+.xd-left .xd-link{margin:0;width:100%;flex:1;max-height:75px;min-height:40px;text-align:left;gap:5px;padding:8px 10px;border-color:transparent;background:transparent;color:#264c44}
+.xd-left .xd-link[aria-current=true]{background:#fff;border-color:#83b9ac;box-shadow:0 2px 5px #193c3410;color:#006857}
+.xd-link b{font:600 17px Cambria,serif;width:23px}
+.xd-link span{flex:1;font-size:15px;font-weight:600}
+.xd-link i,.xd-badge{font:600 12px/22px "Microsoft YaHei",sans-serif;border-radius:5px;text-align:center}
+.xd-link i{width:22px;display:block}
+.xd-none{background:#e6eeeb;color:#647672}
+.xd-pass,.xd-options .xd-pass[aria-pressed=true]{background:#d9f3e8;color:#00624e;border-color:#94caba}
+.xd-help,.xd-options .xd-help[aria-pressed=true]{background:#fff0cb;color:#80500b;border-color:#eac471}
+.xd-miss,.xd-options .xd-miss[aria-pressed=true]{background:#ffe3dc;color:#9b341a;border-color:#eba38f}
+.xd-left .xd-note,.xd-save,.xd-bottom p{color:#506b64;font-size:13px;line-height:1.65;margin:0}
+.xd-left .xd-save{color:#076757}
+.xd-main{padding:24px clamp(18px,2.45vw,46px) 18px;gap:14px;min-width:0;background:white}
+.xd-heading h3{font-size:21px;font-weight:650;line-height:1.5;margin:0;color:#133732}
+.xd-heading span{color:#4e6e66;font-size:14px}
+.xd-heading strong,.xd-heading b{color:#00604f}
+.xd-given{font-size:17px;color:#152f2b;line-height:1.8;display:flow-root}
+.xd-given .ex-axis{margin:4px auto 0}
+.xd-items{flex:1}
+.xd-item{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:17px;border-top:1px solid #dce6e1;padding-block:12px;line-height:1.65;font-size:16px}
+.xd-prompt{align-items:baseline;gap:5px;font-weight:600}
+.xd-prompt b{white-space:nowrap}
+.xd-prompt small{font-size:13px;font-weight:400;color:#516c65;white-space:nowrap;margin-left:auto}
+.xd-solution{margin:6px 0 0 8px;font-size:15px;color:#236154}
+.xd-main .zx-math{font-size:1.16em;math-style:normal}
+.xd-main .zx-math mfrac>mrow{font-size:.82em}
+.xd-options{display:flex;gap:5px}
+.xd-options button{min-height:40px;padding:6px 10px;font-size:14px;border-color:#d3e2dc}
+.xd-options button[aria-pressed=true]{font-weight:650;box-shadow:inset 0 0 0 1px currentColor}
+.xd-footer,.xd-bottom{padding-top:13px;border-top:1px solid #dce6e1}
+.xd-footer button:not(.ex-link){min-width:106px}
+.xd-summary{padding:19px 28px;gap:14px}
+.xd-table{flex:1}
+.xd-band{flex:1;display:grid;grid-template-columns:1.02fr repeat(3,minmax(0,1.65fr));gap:12px;padding:8px 0;border-top:1px solid #dce6e1;align-items:stretch}
+.xd-band>div:first-child{justify-content:center;gap:4px;font-size:15px}
+.xd-band small{font-size:13px;color:#58716b}
+.xd-band .xd-box{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;text-align:left;gap:4px;font-size:14px;border-radius:7px;padding:6px 11px}
+.xd-band div.xd-box{background:#f3f7f5}
+.xd-band button.xd-box{background:#fffcf5;border-color:#ecd9b4}
+.xd-band button.xd-box:hover{background:#fff6e2;border-color:#bf9e5f}
+.xd-box>span{display:flex;align-items:center;gap:4px;width:100%}
+.xd-badge{padding-inline:7px}
+.xd-box .ico{height:13px;width:13px}
+.xd-box em{margin-left:auto;display:inline-flex;gap:1px;align-items:center;color:#006455;font:600 13px/1.4 "Microsoft YaHei",sans-serif}
+.xd-bottom p{margin-right:auto}
+@media screen and (max-height:820px),screen and (max-width:1160px){
+ .xd-left{gap:9px;padding:15px 17px}
+ .xd-main{padding:15px 22px 12px;gap:9px}
+ .xd-heading h3{font-size:19px}
+ .xd-left nav{gap:3px}
+ .xd-left .xd-link{padding:5px 8px}
+ .xd-item{font-size:15px;gap:12px;padding-block:7px;line-height:1.48}
+ .xd-solution{font-size:14px;margin-top:4px}
+ .xd-given{font-size:16px;line-height:1.62}
+ .xd-given .ex-geo{height:87px;width:148px}
+ .xd-options button{min-height:35px;font-size:13px;padding:5px 8px}
+ .xd-footer,.xd-bottom{padding-top:9px}
+ .xd-summary{padding:12px 22px;gap:8px}
+ .xd-band{gap:8px;padding:5px 0}
+ .xd-band .xd-box{font-size:14px;padding-block:4px}
+ .xd-band>div:first-child{font-size:14px}
+}
+@media screen and (max-width:1160px){
+ .xd-grid{grid-template-columns:262px minmax(0,1fr)}
+ .xd-link i{width:18px}
+ .xd-left{padding-inline:10px}
+ .xd-main{padding-inline:13px}
+ .xd-item{font-size:14px;gap:7px}
+ .xd-options button{padding-inline:5px}
+ .xd-badge{padding-inline:3px}
+ .xd-summary{padding-inline:12px}
+ .xd-band .xd-box{padding-inline:6px}
+ .xd-band>div:first-child{font-size:13px}
+ .xd-box em{font-size:12px}
+}
+
+
+.xd-save-line{display:flex;justify-content:space-between;gap:6px;align-items:center}
+.xd-save-line .ex-link{font-size:12px;color:#556a65;padding:0}
+.xd-save-line .xd-save{font-size:12px}
+.xd-heading span{min-width:0}
+.xd-switch .ex-note{margin:0;font-size:12px}
+.xd-main .ex-link:disabled{color:#89a29a;opacity:1}
+
+
+.xd-oral{font-size:.94em;line-height:1.6;margin-top:10px}
+.xd-oral summary{color:#22584c;font-weight:550}
+.xr-task:has(.xd-oral){padding-block:5px}
+.xr-task:has(.xd-oral) .xr-good{margin-top:10px;padding-block:8px}
+.xr-task:has(.xd-oral) .xr-actions{margin-top:12px}

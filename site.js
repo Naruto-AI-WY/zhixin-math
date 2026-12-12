@@ -988,7 +988,7 @@ function draw(){
  $('eq').textContent=d[2];$('caption').textContent=d[3];
  if(current){pt=({e1:-4,e2:-4,f1:-5,f2:-5,n3:1,n4:1})[k]??0;setSlider()}
  controls();
- $('explainzone').innerHTML=step===track.length-1?explain():`<div class="lessoncta"><span class="sub">听完后，用自己的话讲给家长听。</span>${btn('testnow','我来试一试 '+ico('arrow'),'flat')}</div>`
+ $('explainzone').innerHTML=step===track.length-1?deskPractice():`<div class="lessoncta"><span class="sub">听完后，用自己的话讲给家长听。</span>${btn('testnow','我来试一试 '+ico('arrow'),'flat')}</div>`
 }
 function setSlider(){if($('slider')){$('slider').value=pt;$('minus').disabled=pt<=-6;$('plus').disabled=pt>=4}}
 function activeBtn(){
@@ -1055,7 +1055,10 @@ function move(p){
  $('graph').innerHTML=numberline('free',1,pt);$('frameTitle').textContent='自己试一试';$('which').textContent='自由探索';
  $('eq').textContent=Math.abs(pt+4)+' + '+Math.abs(1-pt)+' = '+(Math.abs(pt+4)+Math.abs(1-pt))+' 格';
  $('caption').textContent=pt< -4||pt>1?'看重叠的那一段，去两个端点的路都要经过它。':pt===1||pt===-4?'一段为 0，另一段是 5，端点也满足条件。':'左边多多少，右边就少多少。两段合起来正好是 5。';
- $('explainzone').innerHTML=step===track.length-1?explain():btn('testnow','我来试一试 '+ico('arrow'),'flat');
+ $('explainzone').innerHTML=step===track.length-1?deskPractice():btn('testnow','我来试一试 '+ico('arrow'),'flat');
+}
+function deskPractice(){
+ return onDesk()?`<details class="dc-practice"><summary>我来试一试</summary>${explain()}</details>`:explain()
 }
 function explain(){
  const v=variants[current],h=histories[current],prev=h.tries.at(-1);
@@ -1105,7 +1108,10 @@ function teachAction(a){
  else if(a.startsWith('checkpoint'))check(+a.at(-1));
  else if(a==='continue')jump(step+1,true);
  else if(a==='backtwo'){gateSeen=false;jump(0,true)}
- else if(a==='testnow'){jump(track.length-1,false);$('explainzone').scrollIntoView({block:'nearest'})}
+ else if(a==='testnow'){jump(track.length-1,false);
+ const practice=$('explainzone').querySelector('.dc-practice');
+ if(practice){practice.open=true;practice.querySelector('summary').focus({preventScroll:true})}
+ $('explainzone').scrollIntoView({block:'nearest'})}
  else if(a==='exhint'){histories[current].help=true;save();$('numfeed').innerHTML='<div class="feedback help">'+variants[current].hint+'</div>'}
  else if(a.startsWith('review')){histories[current].review=['独立讲清','提醒后讲清','还需要再讲'][+a.at(-1)];save();$('reflections').innerHTML=reasonPanel();$('proof').scrollIntoView({block:'nearest'})}
  else return false;
@@ -2912,6 +2918,22 @@ function startPart(i){
  return f.find(j=>!gotPart(i,j))??f[0]??rqs(i).findIndex((_,j)=>!gotPart(i,j))??0
 }
 const partOf=(i,j)=>recFor(i).parts[j]??={tries:[],draft:'',help:false};
+// Keep the shared stem and diagram visible as the student changes subquestions.
+function deskPrompt(i){
+ const full=originalPrint(i);
+ if(i<25)return full;
+ const brief={
+  25:'上周五收盘时，每股 20 元。下表记录了本周各交易日每股的涨跌额，单位为元。',
+  26:'快递员从 C 出发，向东骑 1 千米到 D，再向东骑 4 千米到 B，然后向西骑 10 千米到 A，最后返回 C。',
+  27:'把若干个相同的非零有理数从左到右依次相除，叫作除方。例如，2 ÷ 2 ÷ 2 读作“2 的圈 3 次方”。'
+ };
+ const extra={
+  25:'小李按上周五收盘价买入，本周五卖出。买进、卖出各收成交额的 1‰ 作为手续费。',
+  26:'数轴上每格表示 1 千米。',
+  27:'原卷部分上标待核，下面用新例子练习这条规则。'
+ };
+ return `<div class="dc-brief">${brief[i]}</div>${full}<div class="dc-condition">${extra[i]}</div>`
+}
 function paperDesk(no){
  const d=dd(),i=nums.includes(+no)?Number(no):nums.includes(d.cursor)?d.cursor:17;
  if(!marked.includes(i))d.filter='all';
@@ -2921,7 +2943,7 @@ function paperDesk(no){
  <div class="dc-actions"><a href="#gaps" class="btn gt-main">${ico("flag")}查缺补漏</a><a class="btn flat" href="#overview">${ico('chart')}全卷诊断</a>${dcBtn('print',ico('print')+'打印错题','btn')}${dcBtn('focus',keepFocus?ico('close')+'退出专注':ico('wide')+'专注模式','btn','title="专注模式，按 Esc 退出"')}</div></div>
  <div class="dc-layout"><aside class="dc-card dc-nav" id="dcNav" aria-label="试卷题号"></aside>
  <section class="dc-card dc-center" id="dcCenter"></section><aside class="dc-card dc-coach" id="dcCoach" aria-label="讲解与家长陪练"></aside></div>
- <div class="dc-shortcuts">${ico('keyboard')}<span><kbd>←</kbd><kbd>→</kbd> 切换题目</span><span><kbd>1</kbd> – <kbd>4</kbd> 选择答案</span><span><kbd>Enter</kbd> 核对答案</span><span><kbd>Esc</kbd> 退出放大</span><a href="#scope">教学范围与依据 ${ico('next')}</a></div></div>`;
+ <div class="dc-shortcuts">${ico('keyboard')}<span><kbd>←</kbd><kbd>→</kbd> 切换题目</span><span><kbd>1</kbd> – <kbd>4</kbd> 选择答案</span><span><kbd>Enter</kbd> 核对答案</span><span><kbd>Esc</kbd> 退出放大</span><span class="dc-save">${esc($('storage').textContent)}</span><a href="#scope">教学范围与依据 ${ico('next')}</a></div></div>`;
  drawNav();drawCenter();drawCoach();save()
 }
 function drawNav(){
@@ -2941,14 +2963,24 @@ function drawCenter(){
  let tabs=[['redo','edit','重做原题'],...(marked.includes(i)?[['gap','flag','找错因']]:[]),...(canLab?[['lab','hand','动手试试']]:[]),...(marked.includes(i)?[['similar','book',i===27?'自选挑战':'同类练习']]:[])];
  const arr=(id,v)=>id?`<a class="dc-turn" href="#paper/${id}" title="${v==='prev'?'上一题':'下一题'} · 第 ${id} 题" aria-label="${v==='prev'?'上一题':'下一题'}">${ico(v)}</a>`:`<button class="dc-turn" disabled aria-label="${v==='prev'?'上一题':'下一题'}">${ico(v)}</button>`;
  $('dcCenter').innerHTML=`<div class="dc-head"><div class="dc-tit"><span class="dc-number">${i}</span><h2>${nameOf(i)}</h2>${tag(dotLabel(i),marked.includes(i))}</div><div class="dc-prevnext">${arr(p,'prev')}${arr(n,'next')}</div></div>
- <div class="dc-tabs dc-maintabs">${tabs.map(([a,k,t])=>dcBtn('tab-'+a,ico(k)+t,deskTab===a?'active':'','aria-pressed="'+(a===deskTab)+'"')).join('')}${dcBtn('photo',ico('scan')+(photoMode?'返回题目':'原题排版'),'dc-photo-link '+(photoMode?'active':''),'aria-pressed="'+photoMode+'"')}</div><div id="dcWorkspace"></div>`;
+ <div class="dc-tabs dc-maintabs">${tabs.map(([a,k,t])=>dcBtn('tab-'+a,ico(k)+t,deskTab===a?'active':'','aria-pressed="'+(a===deskTab)+'"')).join('')}${dcBtn('photo',ico('scan')+(photoMode?'返回题目':'完整原题'),'dc-photo-link '+(photoMode?'active':''),'aria-pressed="'+photoMode+'"')}</div><div id="dcWorkspace"></div>`;
  let el=$('dcWorkspace');
  if(photoMode){
   el.innerHTML=`<section class="dc-reading"><div class="spread"><h3>第 ${i} 题 · 排版原题</h3>${dcBtn('zoom',ico('wide')+'放大','btn flat')}</div>${photo(i)}<p>${esc(g.seen)}</p><p class="small">公开版只展示排版题目，圈题表示本套练习的重点。</p>${i>=26?dcBtn('aid-note','核对空白原因','btn flat'):''}${dcBtn('photo',ico('prev')+'返回'+tabs.find(x=>x[0]===deskTab)[2],'btn topspace')}</section>`;return
  }
  if(deskTab==='lab'){el.innerHTML='<div id="liveLab"></div><div class="dc-lab-foot">'+dcBtn('tab-redo','回原题验证 '+ico('arrow'),'btn primary')+dcBtn('tab-similar','换题试试','btn flat')+'</div>';([17,18,24,26].includes(i)?mountLab:mountMoreLab)($('liveLab'),i);return}
- if(deskTab==='similar'){showTraining(i,false,el);return}
- el.innerHTML=`<div class="dc-problem">${originalPrint(i)}</div><section class="dc-answer" id="dcAnswer"></section>`;
+ if(deskTab==='similar'){
+  showTraining(i,false,el);
+  const aside=el.querySelector('.aside');
+  if(aside){
+   const details=document.createElement('details'),summary=document.createElement('summary');
+   details.className='dc-review';
+   summary.textContent=aside.querySelector('h2').textContent;
+   aside.replaceWith(details);details.append(summary,aside)
+  }
+  return
+ }
+ el.innerHTML=`<div class="dc-problem">${deskPrompt(i)}</div><section class="dc-answer" id="dcAnswer"></section>`;
  drawAnswer()
 }
 function photo(i){return originalPrint(i)}
@@ -2963,10 +2995,11 @@ function pauseForHelp(i=pageNo){
 }
 function drawAnswer(){
  const i=pageNo,qs=rqs(i),q=qs[subPart],part=partOf(i,subPart),last=part.repeat?undefined:part.tries.at(-1),ok=last?.ok,first=part.tries[0],at=[...focusIndices(i),...qs.map((_,j)=>j)].find(j=>!gotPart(i,j)&&(!qs[j].optional||i===27)&&j!==subPart)??-1;
+ $('dcAnswer').dataset.part=String(subPart);
  const originalAnswer=({14:'50+a',17:'4+3(n-1)',23:'4a-6b+3c',24:'18+3x'})[i];
  const canWrite=!!originalAnswer&&!!q.choices,writing=canWrite&&part.write;
  const full=qs.length===1&&i<7&&i!==4;
- const switcher=qs.length>1?`<div class="dc-slot">${qs.map((p,j)=>dcBtn('part-'+j,(gotPart(i,j)?ico('check'):'')+esc(i===27?['列式 · 自选','连除 · 自选'][j]:p.label.replace(' · 圈记',''))+(p.optional&&!p.label.includes('自选')?' · 自选':''),j===subPart?'sel':'','aria-pressed="'+(subPart===j)+'"')).join('')}</div>`:'';
+ const switcher=qs.length>1?`<div class="dc-slot">${qs.map((p,j)=>dcBtn('part-'+j,(gotPart(i,j)?ico('check'):'')+esc(i===27?['列式 · 自选','连除 · 自选'][j]:i===26?['1 · 标位置','2 · 方位','3 · 路程','3 · 用油'][j]:p.label.replace(' · 圈记',''))+(p.optional&&!p.label.includes('自选')?' · 自选':''),j===subPart?'sel':'','aria-pressed="'+(subPart===j)+'"')).join('')}</div>`:'';
  const control=writing?`<input type="text" maxlength="60" required name="response" aria-label="自己列式" autocomplete="off" value="${esc(part.draft)}" placeholder="输入算式，乘号可用 ×、* 或省略"><div class="dc-formtip">支持括号与整数系数，用英文字母 ${i===23?'a、b、c':i===14?'a':i===17?'n':'x'} 表示未知量。</div>`:q.choices?`<div class="dc-choices ${full?'dc-short':''}">${q.choices.map((c,j)=>`<label class="${last&&!ok&&c===last.value?'mistaken':''}"><input type="radio" name="response" value="${esc(c)}" ${part.draft===c?'checked':''} required><b>${'ABCD'[j]}</b>${full?'':'<span>'+esc(c)+'</span>'}</label>`).join('')}</div>`:
  `<input type="text" autocomplete="off" name="response" maxlength="32" value="${esc(part.draft)}" placeholder="${q.answer.includes('/')?'输入分数，如 7/11':'在这里填写答案'}" aria-label="填写第 ${i} 题答案" required>`;
  const next=deskLink(1);
@@ -3055,8 +3088,9 @@ function drawCoach(){
  if(aidTab==='video'){
   const v=i===17||i===18,path=v?pathChoice(i):0;
   el.innerHTML=`<div id="learnbody" class="dc-lesson"><button type="button" data-dc="play" class="dc-cover" aria-label="播放第 ${i} 题动画讲解"><span class="dc-cover-head">${ico('soundwave')} <span>语音微课</span><span>${v?ideas[i-17][path][1].split(' ').length:4} 步</span></span>${coverArt(i)}<strong>${coverText(i)}</strong><span class="dc-playcap">${ico('play')}${v&&path!==4?'按我的首答听讲解':'播放讲解'}</span></button></div>
- <div class="dc-now"><div class="spread"><span>${ico('sound')} 温柔女声</span>${ratePick()}</div></div>${v?dcBtn('different','换个想法听讲解 '+ico('next'),'dc-branch'):''}
- ${storyPreview(i)}<div class="dc-watch"><h3>${ico('hint')} 想一想</h3><p>${oral[i]}</p></div>${links}`
+ <div class="dc-now"><div class="spread"><span>${ico('sound')} 温柔女声</span>${ratePick()}
+  <button type="button" class="dc-more" data-dc="more" aria-expanded="false" aria-controls="dcExtra">想一想 · 举一反三</button></div></div>${v?dcBtn('different','换个想法听讲解 '+ico('next'),'dc-branch'):''}
+ <div id="dcExtra">${storyPreview(i)}<div class="dc-watch"><h3>${ico('hint')} 想一想</h3><p>${oral[i]}</p></div>${links}</div>`
  }else if(aidTab==='think')el.innerHTML=`<section class="dc-watch"><h3>${ico('hint')} 从哪儿下手</h3><p>${rqs(i)[0].hint}</p></section>${links}`;
  else if(aidTab==='steps'){
   el.innerHTML=`<article class="dc-solution"><h3>${g.name}</h3><p class="sub">${scope(i)}</p><p class="dc-solvelead">${esc(rqs(i)[i===12?2:i===17?1:0].hint)}</p>${g.steps.map((t,k)=>`<div class="dc-how" hidden><b>${k+1}</b><p>${esc(t)}</p></div>`).join('')}
@@ -3086,6 +3120,11 @@ function startDeskVoice(alternative=false){
  }else{
   track=shortScenes(i).map((_,j)=>'m'+i+'_'+stepOrder(i,j));
   $('learnbody').innerHTML=smallLesson(i)+`<div class="dc-subtitles">${shortScenes(i).map(([t],k)=>`<button id="side${k}" type="button" data-act="jump${k}"><b>${k+1}</b>${esc(i===25&&k?'自选 · '+t:t)}</button>`).join('')}</div>`;
+  // These two lists share the secondary panel with the related lessons.
+  const chapters=document.createElement('details');
+  chapters.innerHTML='<summary>按步骤回听</summary>';
+  chapters.append($('learnbody').querySelector('.dc-subtitles'));
+  $('dcExtra').prepend($('learnbody').querySelector('details'),chapters);
   smallDraw(i);smallPlay(i)
  }
 }
@@ -3097,13 +3136,23 @@ function showNextStep(all){
  if(remaining.length===1||all)b.parentNode.innerHTML=dcBtn('aid-steps','从头看','btn')+dcBtn('tab-redo','重新作答','btn flat')
 }
 function expandDesk(val){
- deskFull=val;$('paperdesk').classList.toggle('dc-expanded',val);
+ toggleDeskExtra(false);deskFull=val;$('paperdesk').classList.toggle('dc-expanded',val);
  const b=$('dcCoach').querySelector('.dc-big');
  [document.querySelector('header'),$('dcCenter'),$('dcNav'),app.querySelector('.dc-heading'),app.querySelector('.dc-shortcuts'),document.querySelector('footer')].filter(Boolean).forEach(el=>el.inert=val);
  b.innerHTML=ico(val?'close':'wide');b.title=val?'收起讲解':'放大讲解';b.setAttribute('aria-label',b.title);
  if(val)b.focus()
 }
+function toggleDeskExtra(open){
+ const side=$('dcSide'),b=side.querySelector('.dc-more');
+ if(!b)return;
+ if(open&&playing)stop(false);
+ side.classList.toggle('dc-more-open',open);
+ b.setAttribute('aria-expanded',String(open));
+ b.textContent=open?'返回讲解':'想一想 · 举一反三';
+ side.scrollTop=0
+}
 function tapDesk(a){
+ if(a==='more')toggleDeskExtra(!$('dcSide').classList.contains('dc-more-open'));
  const i=pageNo;
  if(a==='print'){if(playing)stop(false);if(preAudio)preAudio.pause();openPaperPrint(core.slice().sort((x,y)=>x-y))}
  if(a==='focus'){const on=$('paperdesk').classList.toggle('dc-focused');keepFocus=on;app.querySelector('[data-dc="focus"]').innerHTML=ico(on?'close':'wide')+(on?'退出专注':'专注模式')}
@@ -3134,6 +3183,10 @@ function tapDesk(a){
  if(a==='play'||a==='different')startDeskVoice(a==='different')
 }
 app.addEventListener('click',e=>{
+ if(e.target.closest('#dcExtra .dc-subtitles button')&&$('dcSide').classList.contains('dc-more-open')){
+  toggleDeskExtra(false);$('play')?.focus({preventScroll:true})
+ }
+ if(e.target.closest('.dc-practice summary')&&playing)stop(false);
  const hit=e.target.closest('[data-dc]');if(hit&&onDesk())tapDesk(hit.dataset.dc);
  if(onDesk()&&e.target.closest('.dc-lesson [data-act^=think]'))pauseForHelp()
 });
@@ -3145,7 +3198,8 @@ app.addEventListener('change',e=>{
 document.addEventListener('keydown',e=>{
  if(!onDesk()||document.querySelector('dialog[open]')||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return;
  if(e.key==='Escape'){
- if(deskFull)expandDesk(false);else if($('paperdesk').classList.contains('dc-focused'))tapDesk('focus');return}
+ if($('dcSide').classList.contains('dc-more-open'))toggleDeskExtra(false);
+ else if(deskFull)expandDesk(false);else if($('paperdesk').classList.contains('dc-focused'))tapDesk('focus');return}
  if(deskFull||e.target.closest('input,select,textarea,[contenteditable],#liveLab,#learnbody'))return;
  if(['ArrowLeft','ArrowRight'].includes(e.key)){let n=deskLink(e.key==='ArrowLeft'?-1:1);if(n){e.preventDefault();location.hash='paper/'+n}}
  if(!e.target.closest('button,a')&&$('dcForm')){

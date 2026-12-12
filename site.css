@@ -666,3 +666,298 @@ header .user{white-space:nowrap;flex:none}body:not(.in-paper) header .page{gap:3
   .movie-head p { margin: 0; }
   .movie-layout video { max-height: max(325px, calc(100dvh - 193px)); }
 }
+
+/* Desktop paper workspace. Only the optional reading and review panes may grow. */
+.dc-save, .dc-more, .dc-condition { display: none; }
+.dc-practice summary { cursor: pointer; color: var(--teal); padding-block: 7px; font-weight: 600; }
+.dc-practice[open] summary::after { content: " · 收起练习"; font-size: .88em; }
+@media screen and (min-width: 1000px) {
+  body:has(#paperdesk) {
+    --bar: clamp(46px, 6.8dvh, 86px);
+    --desk-font: clamp(15px, min(1.14vw, 2.08dvh), 24px);
+    --desk-note: clamp(13px, min(.97vw, 1.84dvh), 20px);
+    --rhythm: clamp(6px, 2dvh - 6px, 24px);
+    --desk-btn: clamp(34px, 5.4dvh, 60px);
+    --desk-tab: clamp(34px, 5.1dvh, 64px);
+    --pad: clamp(14px, 1.65vw, 44px);
+    height: 100vh;
+    height: 100dvh;
+    min-height: 590px;
+    display: grid;
+    grid-template-rows: auto minmax(0,1fr);
+    font-size: var(--desk-font);
+  }
+  body:has(#paperdesk) header :is(.page,nav a) { height: var(--bar); min-height: 0; }
+  body:has(#paperdesk) header nav a { font-size: clamp(14px, min(1.13vw, 2.1dvh), 23px); }
+  body:has(#paperdesk) footer.page { display: none; }
+  body:has(#paperdesk) main.page { height: 100%; margin-block: 0; }
+  #paperdesk {
+    display: grid; height: 100%; grid-template-rows: auto minmax(0,1fr) auto;
+    grid-template-columns: minmax(0,1fr);
+  }
+  #paperdesk .dc-heading { padding-block: var(--rhythm); }
+  #paperdesk .dc-title h1 { font-size: clamp(22px,min(1.8vw,3.15dvh),42px); }
+  #paperdesk .dc-actions .btn { min-height: clamp(32px, 4.5dvh, 50px); padding-block: 3px; font-size: var(--desk-note); }
+  #paperdesk .dc-shortcuts { margin: 0; line-height: 1.24; height: clamp(27px, 4.3dvh, 52px); gap: clamp(10px,1.4vw,32px); font-size: clamp(12px, min(.9vw,1.95dvh), 17px); }
+  #paperdesk .dc-shortcuts .dc-save { display: block; margin-left: auto; }
+  #paperdesk .dc-shortcuts a { margin: 0; }
+  #paperdesk .dc-layout { align-items: stretch; grid-template-rows: minmax(0,1fr); }
+  #paperdesk:not(.dc-focused) .dc-layout {
+    grid-template-columns: max(184px,16.5%) minmax(0,1fr) max(292px,30%);
+    gap: clamp(10px,1.1vw,28px);
+  }
+  #paperdesk.dc-focused .dc-layout { width: 100%; height: 100%; margin: 0; }
+  #paperdesk .dc-card { min-height: 0; }
+  #paperdesk .dc-nav {
+    position: static; padding: calc(1.45 * var(--rhythm)) clamp(10px,1.08vw,30px);
+    overflow: auto; flex-direction: column; justify-content: space-between;
+  }
+  #paperdesk:not(.dc-focused) .dc-nav { display: flex; }
+  #paperdesk .dc-nav-h b { font-size: clamp(17px,1.28vw,26px); }
+  #paperdesk .dc-filters { margin-block: var(--rhythm); }
+  #paperdesk .dc-filters button { font-size: var(--desk-note); padding: clamp(3px, .56dvh, 9px) 0; }
+  #paperdesk .dc-group { margin-bottom: var(--rhythm); }
+  #paperdesk .dc-group h3 { margin-bottom: calc(.6 * var(--rhythm)); font-size: var(--desk-note); }
+  #paperdesk .dc-numbers { gap: clamp(4px,.41vw,12px); }
+  #paperdesk .dc-numbers a { min-height: 0; aspect-ratio: auto; height: clamp(25px, 4.25dvh, 74px); font-size: clamp(13px, 1.05vw, 23px); }
+  #paperdesk .dc-key { font-size: clamp(12px,.86vw,17px); margin: 0 0 var(--rhythm); }
+  #paperdesk .dc-progress { padding-top: var(--rhythm); font-size: var(--desk-note); }
+  #paperdesk .dc-progress progress { margin: calc(.7 * var(--rhythm)) 0; }
+  #paperdesk .dc-progress small { font-size: clamp(12px,.85vw,18px); }
+
+  /* A fixed heading and flexible question and response rows. */
+  #paperdesk .dc-center, #paperdesk:not(.dc-expanded) .dc-coach { display: flex; flex-direction: column; }
+  #paperdesk .dc-head { padding-block: var(--rhythm) 0; }
+  #paperdesk .dc-tit { min-height: 0; }
+  #paperdesk .dc-tit h2 { font-size: clamp(18px,min(1.5vw,2.7dvh),32px); }
+  #paperdesk .dc-number { min-width: 32px; height: 32px; font-size: 19px; }
+  #paperdesk .dc-tabs { min-height: 0; flex-shrink: 0; }
+  #paperdesk .dc-tabs button { min-height: var(--desk-tab); font-size: var(--desk-font); }
+  #paperdesk .dc-maintabs { gap: clamp(9px,1.23vw,30px); }
+  #paperdesk .dc-maintabs .dc-photo-link { font-size: var(--desk-note); }
+  #paperdesk #dcWorkspace, #paperdesk:not(.dc-expanded) #dcSide { flex: 1; min-height: 0; overflow: auto; overscroll-behavior: contain; }
+  #dcWorkspace:has(.dc-answer) { display: flex; flex-direction: column; }
+  #dcWorkspace .dc-problem {
+    display: flex; flex-direction: column; justify-content: center;
+    padding-block: var(--rhythm); flex: 1 0 auto;
+  }
+  #dcWorkspace .rp-sheet { flex-shrink: 0; }
+  #dcWorkspace .dc-problem .rp-sheet { font-size: clamp(17px,min(1.31vw,2.46dvh),32px); line-height: 1.65; }
+  #dcWorkspace .rp-opts { margin-top: var(--rhythm); }
+  #dcWorkspace .rp-layout { display: grid; grid-template-columns: 1.12fr 1fr; gap: 12px; }
+  #dcWorkspace .rp-area { width: 100%; max-height: clamp(110px, 22dvh, 360px); margin-top: 0; }
+  #dcWorkspace .rp-sticks { margin: var(--rhythm) auto 0; width: min(90%, 61dvh); }
+  #dcWorkspace .rp-axis { margin: 4px auto 0; width: min(96%, 65dvh); }
+  #dcWorkspace .rp-table { margin: var(--rhythm) auto 0; font-size: inherit; max-width: 95%; }
+  #dcWorkspace :is(.rp-th,.rp-td) { padding: 2px; font-size: inherit; }
+  #dcWorkspace .dc-answer {
+    padding-block: var(--rhythm); flex: 1.2 0 auto; display: flex; flex-direction: column; justify-content: center;
+  }
+  #dcAnswer .spread { gap: 6px; }
+  #dcAnswer h3 { font-size: clamp(16px,1.15vw,25px); }
+  #dcAnswer .dc-slot { gap: 4px; }
+  #dcAnswer .dc-slot button { padding: 4px clamp(5px,.55vw,15px); font-size: var(--desk-note); }
+  #dcAnswer .dc-ask { margin: var(--rhythm) 0 0; font-size: var(--desk-font); line-height: 1.56; }
+  #dcAnswer input[type=text] { margin: var(--rhythm) 0 0; padding-block: 5px; min-height: var(--desk-btn); }
+  #dcAnswer .dc-choices { margin-top: var(--rhythm); gap: var(--rhythm); }
+  #dcAnswer .dc-choices label {
+    font-size: clamp(16px,min(1.22vw,2.35dvh),26px); padding: 5px clamp(7px,.76vw,18px); gap: clamp(6px,.64vw,15px);
+    min-height: clamp(38px,6.35dvh,76px); line-height: 1.35;
+  }
+  #dcAnswer .dc-choices b { width: 1.62em; height: 1.62em; }
+  #dcAnswer .dc-buttons { gap: 6px; margin-top: calc(1.25 * var(--rhythm)); }
+  #dcAnswer .dc-buttons .btn { min-height: var(--desk-btn); padding-block: 4px; font-size: var(--desk-note); }
+  #dcAnswer .dc-buttons .primary { padding-inline: 1.15em; font-size: var(--desk-font); }
+  #dcAnswer :is(.dc-clue,.dc-good,.dc-gt-jump,.dc-formtip) { margin-top: var(--rhythm); line-height: 1.5; font-size: var(--desk-note); }
+  #dcAnswer :is(.dc-clue,.dc-good) { padding: 6px 12px; font-size: max(14px,var(--desk-note)); }
+  #dcAnswer .dc-good p { margin-top: 2px; }
+  #dcAnswer .dc-good small { overflow-wrap: anywhere; }
+  #dcAnswer .dc-gt-jump { padding-top: calc(.6 * var(--rhythm)); }
+
+  /* Long problems use the active prompt under the shared data. Print retains all parts. */
+  .dc-problem :is(.rp-q25,.rp-q26,.rp-q27) > .rp-sub,
+  .dc-problem .rp-q25 .rp-line:last-child, .dc-problem .rp-q27 :is(.rp-opts,.rp-check) { display: none; }
+  .dc-problem .rp-q27 { font: inherit; }
+  #dcWorkspace:has([data-part="2"]) .rp-q25,
+  #dcWorkspace:has([data-part="0"]) .rp-q26, #dcWorkspace .rp-q27 { margin-bottom: 4px; }
+  #dcWorkspace:has([data-part="2"]) .dc-problem:has(.rp-q25) .dc-condition,
+  #dcWorkspace:has([data-part="0"]) .dc-problem:has(.rp-q26) .dc-condition,
+  .dc-problem:has(.rp-q27) .dc-condition {
+    display: block; font-size: var(--desk-note); color: #49655f; line-height: 1.48;
+  }
+
+
+  /* Keep the diagram flexible. Subtitles, timeline and controls use their natural height. */
+  #paperdesk:not(.dc-expanded) #dcSide { padding: var(--rhythm) clamp(10px,1vw,24px); }
+  #paperdesk:not(.dc-expanded) #dcSide:has(.dc-lesson) {
+    display: flex; flex-direction: column; gap: var(--rhythm);
+  }
+  #paperdesk:not(.dc-expanded) #dcSide > * { flex-shrink: 0; }
+  #paperdesk:not(.dc-expanded) #dcSide .dc-lesson:has(:is(.dc-cover,.teaching)) { flex: 1 0 auto; display: flex; flex-direction: column; }
+  #dcSide .dc-cover { flex: 1; display: flex; flex-direction: column; align-items: center; gap: var(--rhythm); padding: calc(1.5 * var(--rhythm)) 5%; }
+  #dcSide .dc-cover-head { width: 100%; font-size: var(--desk-note); }
+  #dcSide .dc-art { margin: auto; max-height: 28dvh; max-width: 96%; min-height: 0; flex: 1 0 88px; height: 0; }
+  #dcSide .dc-cover strong { font-size: clamp(16px,min(1.28vw,2.42dvh),27px); }
+  #dcSide .dc-playcap { margin: 0; padding: .48em 1.18em; font-size: var(--desk-font); }
+  #dcSide .dc-now { padding: 0; font-size: var(--desk-note); }
+  #dcSide .dc-now .spread { gap: 4px; }
+  #dcSide .dc-rate { font-size: inherit; padding: 4px; }
+  #dcSide .dc-branch { margin: 0; padding: 0; }
+  #paperdesk:not(.dc-expanded) #dcSide .dc-more { display: inline-flex; font-size: inherit; color: var(--teal); font-weight: 600; padding: 4px 0; }
+  #dcSide .dc-more:hover { text-decoration: underline; }
+  #dcExtra .sc-mini { margin: 0; padding: calc(.8 * var(--rhythm)); gap: var(--rhythm); }
+  #dcExtra .sc-mini span:first-child { width: 32%; padding: 0; }
+  #dcExtra .sc-mini svg:not(.ico) { display: block; max-height: 9dvh; margin: auto; }
+  #dcExtra .sc-mini b { font-size: var(--desk-font); margin-top: 2px; }
+  #dcExtra .sc-mini small, #dcExtra .hp-entry { font-size: var(--desk-note); }
+  #dcExtra .hp-entry { padding: calc(.75 * var(--rhythm)); margin: var(--rhythm) 0 0; }
+  #dcExtra .dc-subtitles { margin: 6px 0 12px; }
+  #dcExtra details { margin: 0 0 6px; padding: 6px 10px; font-size: var(--desk-font); }
+  #dcExtra summary, .dc-review summary { cursor: pointer; }
+  #dcExtra .dc-watch, #dcExtra .dc-peers { padding-top: var(--rhythm); margin-top: var(--rhythm); }
+  #dcExtra .dc-peers a { margin-top: 4px; }
+  #dcExtra .dc-watch p, #dcExtra .dc-peers p { line-height: 1.55; }
+  #paperdesk:not(.dc-expanded) #dcSide:not(.dc-more-open) #dcExtra > :is(.dc-watch,.dc-peers),
+  #paperdesk:not(.dc-expanded) #dcSide:not(.dc-more-open):not(:has(.dc-cover)) #dcExtra,
+  #paperdesk:not(.dc-expanded) #dcSide:not(:has(.dc-cover)) .dc-branch,
+  #paperdesk:not(.dc-expanded) #dcSide.dc-more-open :is(.dc-lesson,.dc-branch) { display: none; }
+  #paperdesk:not(.dc-expanded) #dcSide.dc-more-open .dc-now { position: sticky; top: calc(-1 * var(--rhythm)); background: white; z-index: 1; padding-block: 4px; }
+  #paperdesk:not(.dc-expanded) .dc-lesson .teaching {
+    display: flex; flex-direction: column; flex: 1; min-height: min-content; overflow: visible;
+  }
+  #paperdesk:not(.dc-expanded) .dc-lesson .board {
+    flex: 1; display: flex; flex-direction: column; justify-content: center; border-radius: 12px;
+    padding: var(--rhythm) 3%;
+  }
+  #paperdesk:not(.dc-expanded) #graph { position: relative; flex: 1 0 clamp(104px,17dvh,235px); }
+  #paperdesk:not(.dc-expanded) #graph svg.stage { position: absolute; inset: 0; margin: auto; width: 100%; height: 100%; max-height: none!important; }
+  #paperdesk:not(.dc-expanded) .boardtop { font-size: var(--desk-note); line-height: 1.4; }
+  #paperdesk:not(.dc-expanded) .boardtop b { font-size: var(--desk-font); }
+  #paperdesk:not(.dc-expanded) .dc-lesson .equation { font-size: clamp(17px,min(1.3vw,2.4dvh),28px); margin: 2px 0; line-height: 1.28; }
+  #paperdesk:not(.dc-expanded) .dc-lesson .lab { margin: 4px auto 0; width: 100%; }
+  #paperdesk:not(.dc-expanded) .dc-lesson .vis { padding: var(--rhythm) 0 0; }
+  #paperdesk:not(.dc-expanded) .dc-lesson .caption { font-size: var(--desk-font); min-height: 0; line-height: 1.55; margin-bottom: 4px; }
+  #paperdesk:not(.dc-expanded) .dc-lesson .controls { display: flex; justify-content: space-between; gap: 3px; flex-wrap: wrap; }
+  #paperdesk:not(.dc-expanded) .dc-lesson .controls .track { flex: 1 1 74px; order: 0; }
+  #paperdesk:not(.dc-expanded) .controls :is(.btn,.round) { font-size: var(--desk-note); padding: 4px 6px; min-height: var(--desk-btn); height: auto; gap: 4px; }
+  #paperdesk:not(.dc-expanded) .controls .round { width: clamp(28px,2.45vw,52px); }
+  #paperdesk:not(.dc-expanded) .dc-lesson :is(.lessoncta,.reasonline) { font-size: var(--desk-note); padding: 3px 0; justify-content: space-between; flex-wrap: nowrap; gap: 5px; line-height: 1.5; }
+  #paperdesk:not(.dc-expanded) .lessoncta :is(.small,.sub) { font-size: inherit; }
+  #paperdesk:not(.dc-expanded) .dc-lesson :is(.lessoncta,.reasonline,#explainzone,#breakpoint) .btn { white-space: nowrap; min-height: 30px; padding: 4px 6px; font-size: var(--desk-note); }
+  #paperdesk:not(.dc-expanded) #dcSide:has(#breakpoint:not(:empty)) :is(.reasonline,.caption,.dc-now),
+  #paperdesk:not(.dc-expanded) #dcSide:has(.dc-practice[open]) :is(.reasonline,.board,.vis,.dc-now) { display: none; }
+  #paperdesk:not(.dc-expanded) #breakpoint .trybox { padding: 6px 0 0; }
+  #paperdesk:not(.dc-expanded) #breakpoint h3 { font-size: var(--desk-font); margin: 4px 0; }
+  #paperdesk:not(.dc-expanded) #checknote .feedback { padding: 6px; font-size: var(--desk-note); line-height: 1.5; margin: 4px 0 0; }
+  #paperdesk:not(.dc-expanded) #checknote .feedback div { margin-top: 3px; }
+  #paperdesk:not(.dc-expanded) #breakpoint:has(.feedback) .trybox > .tag { display: none; }
+  #paperdesk #liveLab { padding-block: var(--rhythm) 0; }
+  #paperdesk .dc-lab-foot { padding-block: var(--rhythm); }
+  #paperdesk .dc-lab-foot .btn { padding-block: 4px; min-height: var(--desk-btn); }
+}
+@media screen and (min-width:1000px) and (max-width:1250px) {
+  #paperdesk .dc-shortcuts > span:nth-of-type(n+3):not(.dc-save) { display: none; }
+  #paperdesk .dc-maintabs .ico, #dcSide .dc-now span .ico { display: none; }
+  #paperdesk .dc-tabs button { font-size: 14px; }
+  #paperdesk .dc-side-tabs { padding-inline: 10px; }
+  #dcAnswer .dc-slot { gap: 3px; }
+  #dcAnswer .dc-slot button { padding-inline: 4px; }
+  #dcAnswer .dc-buttons { gap: 2px; }
+  #dcAnswer .dc-buttons .btn { padding-inline: 5px; }
+  #dcAnswer .dc-buttons .primary { padding-inline: 12px; }
+}
+@media screen and (min-width:1000px) and (max-height:740px) {
+  #paperdesk .dc-nav { padding-block: 10px; }
+  #paperdesk .dc-nav-h, #paperdesk .dc-progress, #paperdesk .dc-group h3 { line-height: 1.4; }
+  #paperdesk .dc-numbers { gap: 4px; }
+  #paperdesk .dc-shortcuts { height: 26px; }
+  #dcWorkspace .dc-problem .rp-sheet { line-height: 1.52; }
+  #dcAnswer .dc-slot button { padding-block: 2px; }
+  #dcAnswer .dc-choices { gap: 6px; }
+  #dcSide .dc-cover { padding-block: 9px; }
+  #paperdesk:not(.dc-expanded) .dc-lesson .lab button { min-width: 28px; width: 28px; height: 28px; }
+}
+
+
+.dc-brief { display: none; }
+@media screen and (min-width: 1000px) {
+  #dcWorkspace { container: desk / size; }
+  #dcWorkspace:has(.dc-gt-jump) { --rhythm: clamp(4px, 1.35dvh - 4px, 17px); }
+  #dcWorkspace .dc-brief { font-size: clamp(16px,1.25vw,20px); line-height: 1.54; }
+  #dcWorkspace .dc-review { padding-inline: var(--pad); }
+  #dcWorkspace .dc-review summary { color: var(--teal); cursor: pointer; font-weight: 600; padding-block: 8px; border-top: 1px dashed #d2e1d6; }
+  #dcWorkspace .dc-review .aside { padding: 0 0 var(--rhythm); }
+  #dcWorkspace .dc-review h2 { display: none; }
+  #dcWorkspace .dc-review .step:after { display: none; }
+  #dcWorkspace .dc-review .step { display: flex; gap: 6px; flex: 1; padding: 5px; }
+  #dcWorkspace .dc-review .step strong { font-size: var(--desk-font); }
+  #dcWorkspace .dc-review .badge { width: 25px; height: 25px; margin: 0; }
+  #dcWorkspace .cols { min-height: 100%; grid-template-rows: 1fr auto; }
+  #dcWorkspace .exercise { align-self: center; padding: var(--rhythm) var(--pad); }
+  #dcWorkspace .exercise h2 { font-size: clamp(17px,1.28vw,28px); max-width: none; line-height: 1.55; margin: var(--rhythm) 0; }
+  #dcWorkspace .exercise .choices { grid-template-columns: repeat(2,minmax(0,1fr)); gap: var(--rhythm); }
+  #dcWorkspace .exercise .ans { padding: 5px 9px; gap: 7px; font-size: var(--desk-font); line-height: 1.44; min-height: calc(1.2 * var(--desk-btn)); }
+  #dcWorkspace .exercise input[type=text] { padding-block: 4px; }
+  #dcWorkspace .exercise .btn { min-height: var(--desk-btn); padding-block: 4px; font-size: var(--desk-font); }
+  #dcWorkspace .exercise :is(.topspace,.feedback,.note) { margin-top: var(--rhythm); }
+  #dcWorkspace .exercise :is(.feedback,.note) { padding: 7px 12px; line-height: 1.48; font-size: var(--desk-font); }
+  #dcWorkspace .exercise .note { margin-bottom: var(--rhythm); }
+  #dcWorkspace .exercise .feedback p { max-width: none; }
+  @container desk (height < 520px) or (width < 575px) {
+    #dcWorkspace .dc-brief { display: block; }
+    #dcWorkspace .rp-q4 .rp-check { font-size: 13px; margin-top: 4px; }
+    #dcWorkspace .rp-q4 .rp-opts { grid-template-columns: repeat(4,auto); gap: 4px; }
+    #dcWorkspace .rp-q4 .rp-opt { gap: 4px; }
+    #dcWorkspace .dc-problem :is(.rp-q25,.rp-q26,.rp-q27) > .rp-line { display: none; }
+    #dcWorkspace .dc-problem .rp-sheet { font-size: clamp(16px,1.26vw,18px); line-height: 1.5; }
+    #dcWorkspace :is(.dc-problem,.dc-answer):has(.dc-gt-jump), #dcWorkspace .dc-problem:has(+ .dc-answer .dc-gt-jump) { padding-block: 5px; }
+    #dcAnswer:has(.dc-gt-jump) .dc-choices label { min-height: 38px; }
+    #dcAnswer .dc-buttons small { font-size: 12px; }
+    #dcAnswer .dc-gt-jump span { font-size: 13px; }
+    #dcAnswer .dc-gt-jump .ico { height: 16px; }
+    #dcAnswer .dc-slot button { line-height: 1.45; }
+  }
+  @container desk (height < 460px) {
+    #dcWorkspace .dc-answer .dc-choices label { min-height: 36px; padding-block: 4px; }
+    #dcWorkspace .rp-area { max-height: 118px; }
+    #dcWorkspace .rp-opts { gap: 6px 10px; }
+    #dcWorkspace .dc-lab-foot { padding-block: 4px; }
+    #liveLab .labx-root { padding-block: 6px; }
+    #liveLab .labx-svg { max-height: 145px; }
+    #liveLab .ml-root { padding-block: 7px; }
+    #liveLab .ml-view { max-height: 146px; }
+    #liveLab .ml-panel { margin-bottom: 4px; }
+    #liveLab .ml-summary { padding-top: 5px; }
+  }
+  @container desk (width < 560px) {
+    #dcWorkspace .dc-answer .dc-slot button { font-size: 12px; }
+    #dcWorkspace .dc-answer .dc-buttons .btn { padding-inline: 4px; gap: 3px; }
+    #dcWorkspace .dc-answer .dc-buttons .primary { padding-inline: 8px; }
+    #dcWorkspace .dc-answer .dc-buttons .flat .ico { display: none; }
+    #dcWorkspace .dc-answer .dc-choices label { padding-inline: 5px; gap: 4px; font-size: 15px; }
+    #dcWorkspace .dc-answer .dc-choices b { width: 20px; height: 20px; }
+    #dcWorkspace .dc-answer .dc-clue { padding: 4px 7px; }
+    #dcWorkspace .dc-answer .dc-ask { font-size: 14px; }
+    #dcWorkspace .dc-review .step { display: block; }
+  }
+  @container desk (height < 424px) {
+    #dcWorkspace #dcAnswer .dc-gt-jump { padding-top: 1px; margin-top: 2px; }
+    #dcWorkspace .rp-area { max-height: 106px; }
+    #dcWorkspace .rp-layout .rp-sub { margin-top: 2px; }
+    #dcWorkspace .rp-q17 .rp-sticks { height: 51px; }
+    #dcWorkspace .dc-problem:has(.rp-q4) .rp-check { margin-top: 3px; }
+    #dcWorkspace .dc-answer:has(.dc-good) .dc-ask { margin-top: 3px; }
+    #dcWorkspace .dc-answer .dc-good { padding-block: 3px; }
+    #dcWorkspace .dc-answer .dc-good > div b { font-size: 16px; }
+  }
+}
+
+
+@media screen and (min-width:1000px) and (max-height:660px) {
+  #paperdesk:not(.dc-expanded) #dcSide { padding-block: 5px; gap: 4px; }
+  #paperdesk:not(.dc-expanded) #graph { flex-basis: 98px; }
+  #paperdesk:not(.dc-expanded) #breakpoint .trybox .btn { min-height: 27px; padding: 2px 6px; }
+  #paperdesk:not(.dc-expanded) #breakpoint .trybox h3 { line-height: 1.35; }
+  #paperdesk:not(.dc-expanded) #breakpoint .feedback .btn { margin-top: 1px; }
+  #paperdesk:not(.dc-expanded) .dc-lesson .reasonline { padding-block: 0; }
+}

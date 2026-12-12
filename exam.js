@@ -916,7 +916,9 @@ const practiceExam=(()=>{
     if(!list?.length)return;
     const last=list.at(-1);
     errors+=list.filter(x=>!x.ok).length;
-    if(!last.ok)unresolved++;
+    // Keep the original miss in the count without calling it an open task
+    // or treating a successful correction as an unaided first answer.
+    if(!last.ok){if(!last.corrected)unresolved++}
     else if(last.help||last.hint)help++;
     else passed++
    }
@@ -928,19 +930,21 @@ const practiceExam=(()=>{
    if(reel?.checks&&handTopics[i])series(reel.checks.map(t=>({ok:hpClass(i,t).every(Boolean)})));
    series(listFor(i));series((state.mixes||[]).flat().filter(a=>a.id===i));
    series(related(i).reverse().map(a=>({ok:a.links[i]==='hit'})));
-   const old=errors,tests=[];let rechecked=false,assisted=false;
+   const old=errors,tests=[];let rechecked=false,fixed=false,assisted=false;
    for(const p of saved){
     const marks=p.rows.flatMap(([id],j)=>id===i?[!p.missed.includes(j)]:[]);
     if(marks.length){
      assisted=p.helped?.some(j=>p.rows[j][0]===i)||false;
      tests.push(marks.every(Boolean));errors+=marks.filter(v=>!v).length;
-     const missed=p.missed.filter(j=>p.rows[j][0]===i);
-     rechecked=missed.length>0&&missed.every(j=>reviewStatus(p,j)==='first')
+     const statuses=p.missed.filter(j=>p.rows[j][0]===i).map(j=>reviewStatus(p,j));
+     rechecked=statuses.length>0&&statuses.every(s=>s==='first'||s==='fixed');
+     fixed=rechecked&&statuses.includes('fixed')
     }
    }
    const paperMiss=tests.at(-1)===false,corrected=tests.at(-1)===true;
-   const priority=paperMiss&&!rechecked?500:assisted?420:unresolved?400:old&&!corrected?300:help&&!corrected?200:errors?120:spread.includes(i)?(passed||corrected?35:90):0;
-   const reason=paperMiss&&!rechecked?'纸卷有错':assisted?'纸卷用过提示':unresolved?('待订正 · 错 '+errors+' 次'):rechecked?'换题首答正确':old&&!corrected?'订正后复测':help&&!corrected?'用过提示':corrected?'纸卷已对':errors?'曾错 '+errors+' 次':passed?'已有练习':i===26?'空白待核':spread.includes(i)?'月考圈题':i===27?'仅自选':'可加练';
+   const retest=fixed||!!old&&!corrected;
+   const priority=paperMiss&&!rechecked?500:assisted?420:unresolved?400:retest?300:help&&!corrected?200:errors?120:spread.includes(i)?(passed||corrected?35:90):0;
+   const reason=paperMiss&&!rechecked?'纸卷有错':assisted?'纸卷用过提示':unresolved?('待订正 · 错 '+errors+' 次'):rechecked&&!fixed?'换题首答正确':retest?'订正后复测':help&&!corrected?'用过提示':corrected?'纸卷已对':errors?'曾错 '+errors+' 次':passed?'已有练习':i===26?'空白待核':spread.includes(i)?'月考圈题':i===27?'仅自选':'可加练';
    return {i,weight:priority+Math.min(70,errors*6),reason,hot:priority>=200,errors}
   }).sort((a,b)=>b.weight-a.weight||spread.indexOf(a.i)-spread.indexOf(b.i)||a.i-b.i)
  }
@@ -1268,13 +1272,20 @@ const practiceExam=(()=>{
   let draft=null,summaryDoc=null;
   function editParts(){
    if(!doc||!isGuided(doc))return;
-   const marks=partInitial(doc),t=marks.indexOf(null);
-   draft={marks,j:t<0?0:Math.floor(t/3),taken:doc.partDraft?.taken||(doc.missed?taken(doc):day()),
+   const field=view==='grade'?modal.querySelector('[data-taken]'):null;
+   if(field&&!field.reportValidity())return;
+   // A mode switch may precede saving the whole-paper grade. Only transfer
+   // explicitly identified steps. Do not count the draft as a graded paper.
+   const original=partInitial(doc),date=doc.partDraft?.taken||(doc.missed?taken(doc):day());
+   const initial=field?partInitial({...doc,missed:[...marks],helped:[...helped],focus:focusDraft}):original;
+   const t=initial.indexOf(null);
+   draft={marks:initial,j:t<0?0:Math.floor(t/3),taken:field?.value||date,
     note:doc.partDraft?'已恢复上次暂存的批改。':'自动暂存到本机，保存后计入复测。'};
+   if(field&&(draft.taken!==date||initial.some((k,n)=>k!==original[n])))keepDraft(field);
+   if(field&&initial.filter(Boolean).length<marks.size+helped.size)draft.note+=' 没选步骤的题请逐问核对。';
    view='parts';draw()
   }
-  function keepDraft(){
-   const field=modal.querySelector('[data-parts-date]');
+  function keepDraft(field=modal.querySelector('[data-parts-date]')){
    if(!field.reportValidity())return false;
    draft.taken=field.value;
    doc={...doc,partDraft:{marks:[...draft.marks],taken:draft.taken}};

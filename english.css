@@ -214,3 +214,21 @@
 }
 .en-a4 .en-print-id{font-size:9.8pt;white-space:nowrap}
 .en-a4 .en-rule{height:9mm}
+
+@media screen{
+ .en-lines button.en-evidence{background:#f9efd6;box-shadow:inset 0 0 0 1px #d8b067}
+ .en-lines button.en-evidence.speaking{background:#dfefe4;box-shadow:inset 0 0 0 2px #30806b}
+ .en-problem mark{color:#005d4d;background:#daf3e4;padding:0 .15em}
+ .en-exercise:has(.en-bad,.en-hint,.en-solution) .en-instruct:not(:has(.en-lookup)){margin-block:.55em .3em}
+ .en-exercise:has(.en-bad,.en-hint,.en-solution) .en-foot{margin-top:.75em}
+ .en-exercise:has(.en-bad,.en-hint) form{margin-top:.55em}
+ .en-bad+*{min-width:0}
+}
+@media screen and (max-height:760px){
+ .en-exercise .en-hint{padding:7px 12px;margin-top:8px}
+ .en-exercise .en-built{min-height:3.8em;margin-bottom:.8em}
+ .en-exercise .en-choices{gap:8px}
+ .en-read .en-exercise:has(.en-bad) .en-instruct{display:none}
+ .en-read .en-exercise:has(.en-bad) .en-problem{margin-top:.3em;min-height:0}
+ .en-exercise .en-feedback p{margin-top:.28em}
+}

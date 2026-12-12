@@ -27,17 +27,40 @@ const englishDesk=(()=>{
   check(o.help==null||obj(o.help));for(const [k,x] of Object.entries(o.help||{}))check(validKeys.has(k)&&x===true)
  }
  const textOf=t=>t.replaceAll('/',' ');
- const norm=s=>s.normalize('NFKC').trim().replace(/[’‘]/g,"'").toLowerCase().replace(/[.!?。！？]+$/,'').replace(/\s+/g,' ');
+ const clean=s=>s.normalize('NFKC').trim().replace(/[’‘]/g,"'").replace(/[.!?。！？]+$/,'').replace(/\s+/g,' ');
+ const norm=s=>clean(s).toLowerCase();
+ const initial=s=>s.slice(0,1).toUpperCase()+s.slice(1);
+ // Keep punctuation on the sentence, not on the tile that happened to end the example.
+ const chunks=q=>q.raw[0].split('/').map(t=>clean(t).replace(/^(My|Our|We|They|She|He|Does|Do|What|Where|Who|Why|How|When|Are|Is|There)\b/,w=>w.toLowerCase()));
+ const ending=q=>q.answer.slice(-1);
+ function arrange(q,steps){
+  const bits=chunks(q);
+  return steps.map((k,i)=>(i?bits[k]:initial(bits[k]))+(i===bits.length-1?ending(q):''))
+ }
+ function validOrder(q,v){
+  const parts=chunks(q),last=parts.at(-1),head=parts.slice(0,-1);
+  const ok=a=>norm(a.join(' '))===v.replace(/,/g,'');
+  if(ok(parts))return true;
+  if(/^(every day|after lunch|after school|after the game|before the game|now|in the garden|in the kitchen|on the plate|in the bowl)$/i.test(last)&&ok([last,...head]))return true;
+  if(last==='every day'&&head.at(-1)==='at eight'){
+   const start=head.slice(0,-1);
+   return ok([...start,last,'at eight'])||ok(['at eight',last,...start])||ok([last,'at eight',...start])||ok(['at eight',...start,last])
+  }
+  return false
+ }
+ // American and British spellings follow the same rule in both a word and a phrase.
+ const spelling=s=>norm(s).replace(/\bfavorite\b/g,'favourite');
+ function caseHint(q,value){
+  const text=clean(value);
+  const weekday=q.answer.match(/\b(?:Friday|Saturday)\b/)?.[0];
+  if(weekday&&!text.split(' ').some(t=>t===weekday))return '星期名称的首字母要大写，其余字母小写。';
+  if(q.mode==='cloze'&&/^[A-Z]/.test(q.answer)&&!(/^[A-Z]/.test(text)))return '这个空在句首，第一个字母要大写。';
+  return ''
+ }
  const answerOK=(q,answer)=>{
   const v=norm(answer);if(!v)return false;
-  if(q.mode==='word'&&q.answer==='favourite'&&v==='favorite')return true;
-  if(q.mode==='order'){
-   const chunks=q.raw[0].split('/'),end=chunks.at(-1).replace(/[.?!]$/,'');
-   if(/^(every day|after lunch|after school|after the game|before the game|now|in the garden|in the kitchen|on the plate|in the bowl)$/i.test(end)){
-    if(norm(end+' '+chunks.slice(0,-1).join(' '))===v.replace(/,/g,''))return true
-   }
-  }
-  return norm(q.answer)===v
+  if(q.mode==='order')return validOrder(q,v);
+  return spelling(q.answer)===spelling(answer)&&!caseHint(q,answer)
  };
  function summary(key){
   const a=hist(key);let stage=0,due='',date='',variant=0;
@@ -51,7 +74,8 @@ const englishDesk=(()=>{
    variant=r.variant;
   }
   const last=a.at(-1),wrong=!!last&&!last.ok,ready=!!due&&due<=day();
-  return {key,stage,due,date,last,wrong,ready,variant:ready?1-variant:variant,
+  // Clear an unanswered mistake on the original prompt before switching contexts.
+  return {key,stage,due,date,last,wrong,ready,variant:ready&&!wrong?1-variant:variant,
    label:!last?'待练':wrong?'待订正':ready?'到期复习':stage===3?'隔周通过':stage===0?'待独立再做':stage===1?'独立答对':'隔日通过'}
  }
  const needs=(ids=all)=>ids.map(summary).filter(r=>r.wrong||r.ready).sort((a,b)=>Number(b.wrong)-Number(a.wrong)||a.due.localeCompare(b.due)||b.last.at-a.last.at);
@@ -74,28 +98,28 @@ const englishDesk=(()=>{
   ],[
    ['Amy has two _ and some fruit for lunch. There _ some water in her bag. How _ bottles does she have? Just one.',
     ['sandwiches','sandwich','two 后用复数。sandwich 以 ch 结尾，加 es。'],['is','be','water 在这里不可数，搭配 is。'],['many','many 或 much','数的是 bottles，瓶子可以逐个数。']],
-   ['I have three _ and some tea. How _ tea do you want? There _ two cups on the desk.',
-    ['oranges','orange','three 后用复数 oranges。'],['much','many 或 much','问茶的总量用 much。'],['are','be','two cups 作主语，用 are。']],
+   ['I have three _ and some tea. There _ two cups on the desk. How _ tea do you want?',
+    ['oranges','orange','three 后用复数 oranges。'],['are','be','two cups 作主语，用 are。'],['much','many 或 much','问茶的总量用 much。']],
    ['What does Amy have with her fruit?','Two sandwiches.','Three oranges.','Some cake.','第 1 句中 two sandwiches 和 some fruit 由 and 连接。'],
    ['How many bottles does she have?','One.','Two.','Three.','末句 Just one 表示只有一瓶。']
   ],[
    ['Our class plays tennis on Tuesdays. _ teaches us? Miss Li does. _ do we need? A racket and a tennis ball. My friend _ me a racket.',
     ['Who','问人','回答是 Miss Li，问人用 Who。'],['What','问物','回答是球拍和网球，问物用 What。'],['lends','lend','friend 是单数，lend 变为 lends。']],
-   ['Leo likes football. _ does he do on Fridays? He runs. _ runs with him? His sister. They _ by the river.',
-    ['What','问事情','问星期五做什么，使用 What。'],['Who','问人','His sister 是人，用 Who 提问。'],['run','run','They 指两个人，用动词原形。']],
+   ['Leo likes football. _ likes football too? His sister. _ do they do on Fridays? They _ by the river.',
+    ['Who','问人','His sister 是人，用 Who 提问。'],['What','问事情','问星期五做什么，使用 What。'],['run','run','They 指两个人，用动词原形。']],
    ['Who teaches the class?','Miss Li.','A friend.','A parent.','问句后的 Miss Li does 指李老师教大家。'],
    ['When does the class play tennis?','On Tuesdays.','On Fridays.','On Sundays.','第 1 句末尾说每周二打网球。']
   ],[
    ['A cat visits our house. _ does it sleep? Under a tree. _ does it come? At noon. _ does it come here? Because it likes the shade.',
     ['Where','问地点','Under a tree 指地点，用 Where。'],['When','问时间','At noon 指中午，用 When。'],['Why','问原因','Because 引出原因，用 Why 提问。']],
-   ['_ does Ben go to the zoo? On foot. _ does he go? On Sundays. _ does he watch the fish? In the big hall.',
-    ['How','问方式','On foot 是步行，用 How 问方式。'],['When','问时间','On Sundays 表示时间。'],['Where','问地点','In the big hall 给出了地点。']],
+   ['Ben often visits the zoo. _ does he watch the fish? In the big hall. _ does he go? On Sundays. _ does he like the zoo? Because he loves animals.',
+    ['Where','问地点','In the big hall 给出了地点。'],['When','问时间','On Sundays 表示时间。'],['Why','问原因','Because 后面说明了他喜欢动物园的原因，用 Why 提问。']],
    ['Where does the cat sleep?','Under a tree.','On a bed.','In a box.','第一个问句后的 Under a tree 说明地点。'],
    ['Why does the cat visit?','It likes the shade.','It is hungry.','It wants to play.','末句的 Because 后面说明了原因。']
   ],[
-   ['We _ going to Hangzhou on Sunday. My uncle _ going to drive. I am going to _ a picture of the lake for my friend.',
+   ['We _ going to visit Hangzhou on Sunday. My uncle _ going to drive. I am going to _ a picture of the lake for my friend.',
     ['are','be','We 是复数主语，用 are。'],['is','be','My uncle 指一个人，用 is。'],['draw','draw','am going to 后接动词原形。']],
-   ['I _ going to Chengdu in May. My friends _ going to meet me. We are going to _ a park.',
+   ['I _ going to travel to Chengdu in May. My friends _ going to meet me. We are going to _ a park.',
     ['am','be','I 搭配 am。'],['are','be','friends 是复数，搭配 are。'],['visit','visit','are going to 后用动词原形。']],
    ['Who is going to drive?','The uncle.','The writer.','A friend.','第二句的主语 My uncle 是开车的人。'],
    ['What is the writer going to draw?','A lake.','A bridge.','A park.','末句中 a picture of the lake 说明画的内容。']
@@ -109,12 +133,19 @@ const englishDesk=(()=>{
    const previous=hist(id(n,'cloze',next)).at(-1);
    return previous?.ok&&previous.variant===variant?row[1+next][0]:'〔'+(next+1)+'〕'
   });
-  return {n,mode:'cloze',j,variant,key:id(n,'cloze',j),u:units[n-1],title:'短文第 '+(j+1)+' 空',word:v[1],answer:v[0],prompt,why:v[2]}
+  const u=units[n-1];
+  return {n,mode:'cloze',j,variant,key:id(n,'cloze',j),u,title:'短文第 '+(j+1)+' 空',word:v[1],answer:v[0],prompt,why:v[2],tip:u.clozeTips[j]}
  }
  function paperReading(n){
   return texts[n-1].slice(2).map(([prompt,answer,b,c,why],j)=>{
    const a=[answer,b,c],i=(n+j)%3;return {mode:'read',prompt,answer,why,opts:a.slice(i).concat(a.slice(0,i)),key:id(n,'paper',j)}
   })
+ }
+ // A whole word takes priority over a substring (ball is not basketball).
+ // Some lemmas only occur in an inflected form, e.g. start → starts.
+ function wordContext(u,word){
+  const rows=u.text;
+  return rows.find(([s])=>new RegExp('\\b'+word+'\\b','i').test(s))||rows.find(([s])=>new RegExp('\\b'+word,'i').test(s))
  }
  function detail(n,mode,j,variant=0){
   if(mode==='cloze')return cloze(n,j,variant);
@@ -122,27 +153,36 @@ const englishDesk=(()=>{
   const q={key,n,j,u,raw,mode,variant};
   if(mode==='read'||mode==='fill'){
    const [prompt,answer,b,c,why]=raw,opts=[answer,b,c],shift=(n+(mode==='read'?1:0)+j*2+variant)%3;
-   return {...q,prompt,answer,why,opts:opts.slice(shift).concat(opts.slice(0,shift)),title:mode==='read'?'阅读理解 '+(j+1):u.rule+' · '+(j+1),sound:mode==='fill'?prompt.replace('_',answer):null}
+   const [title,tip]=mode==='read'?['阅读理解 '+(j+1),why.split('句')[0]+'句附近找一找。']:u.fillTips[j];
+   return {...q,prompt,answer,why,opts:opts.slice(shift).concat(opts.slice(0,shift)),title,tip,sound:mode==='fill'?prompt.replace('_',answer):null}
   }
   if(mode==='order')return {...q,prompt:raw[1],answer:textOf(raw[0]),sound:textOf(raw[0]),why:raw[2],title:raw[1]};
   if(mode==='phrase'){
    const [answer,prompt,other]=raw,example=u.text[j][0],sentence=variant?other:example.replace(new RegExp(answer,'i'),'_');
-   return {...q,prompt,answer,sentence,sound:answer,title:prompt,why:'把“'+prompt+'”作为一整块记住。试着读完整句，再换一个人或地点说一遍。'}
+   const exampleLine=variant?sentence.replace('_',answer):example;
+   return {...q,prompt,answer,sentence,example:exampleLine,sound:answer,title:prompt,why:u.phraseNotes[j]}
   }
-  const [answer,prompt]=raw,example=u.text.find(([t])=>t.toLowerCase().includes(answer.toLowerCase()))[0];
-  return {...q,example,answer,prompt,sound:answer,title:prompt,why:answer==='favourite'?'本单元使用英式拼写 favourite，美式拼写 favorite 也接受。':answer==='Friday'?'星期名称的首字母要大写。':'把这个词放回句子中，再读一次。'}
+  const [answer,prompt]=raw,example=wordContext(u,answer)[0];
+  return {...q,example,answer,prompt,sound:answer,title:prompt,why:answer==='favourite'?'本单元使用英式拼写 favourite，美式拼写 favorite 也接受。':answer==='Friday'?'星期名称的首字母要大写。':answer==='start'?'单词原形是 start。例句的主语是单数 lesson，所以动词用 starts。':'把这个词放回句子中，再读一次。'}
  }
  function forKey(key){
   const [n,mode,j]=key.split('-');return detail(+n,mode,+j,summary(key).variant)
  }
  const routeFor=key=>{const [n,mode,j]=key.split('-');return hash(n,mode,j)};
  const progress=n=>keys(n).filter(k=>hist(k).at(-1)?.ok).length;
- const wordCount=n=>keys(n).filter(k=>hist(k).length).length;
- const start=()=>routeFor(needs()[0]?.key||db().last||'1-read-0');
  const completed=k=>!!hist(k).at(-1)?.ok;
+ const retryRoute=k=>routeFor(k).replace(/(english\/\d+\/)/,'$1retry-');
+ function resume(){
+  const due=needs()[0];if(due)return retryRoute(due.key);
+  const last=db().last||'1-read-0';
+  if(!completed(last)||db().drafts?.[last])return routeFor(last);
+  const n=Number(last[0]),list=keys(n),next=list.indexOf(last)+1;
+  const target=[...list.slice(next),...list.slice(0,next)].find(k=>!completed(k));
+  return target?routeFor(target):hash(n,'write')
+ }
  function entry(){
   const todo=needs().length,done=all.filter(completed).length;
-  return go(start(),ico('language')+(todo?'英语待复习 '+todo+' 项':done?'继续学英语':'英语学习'),'en-launch')
+  return go(resume(),ico('language')+(todo?'英语待复习 '+todo+' 项':done?'继续学英语':'英语学习'),'en-launch')
  }
  function family(){
   const due=needs(),started=all.filter(k=>hist(k).length),first=started.filter(k=>hist(k)[0].ok&&!hist(k)[0].help);
@@ -150,14 +190,18 @@ const englishDesk=(()=>{
   const intro=started.length?'共练 '+started.length+' 项，首答独立答对 '+first.length+' 项，隔周独立通过 '+started.filter(k=>summary(k).stage===3).length+' 项。':'从课文主题出发，听懂一句话，再把里面的词和句型用到新场景。';
   return `<section class="en-family sheet"><div class="spread"><div><h2>六上英语</h2><p class="small">${intro}</p></div><div class="row">${entry()}${go('english/1/review','复习记录 '+ico('next'),'flat')}</div></div>
    ${started.length?`<div class="en-stats">${Object.keys(count).map(mode=>{const rows=started.filter(k=>k.includes('-'+mode+'-')),own=rows.filter(k=>hist(k)[0].ok&&!hist(k)[0].help).length;return `<div><b>${names[mode]}</b><span>${rows.length?'首答独立 '+own+' / '+rows.length:'未开始'}</span></div>`}).join('')}</div>`:''}
-   ${due.slice(0,3).map(s=>{const q=forKey(s.key);return `<a class="en-frow" href="#${routeFor(s.key)}">Unit ${q.n} · ${names[q.mode]}　${esc(q.title)}<span>${s.label} ${ico('next')}</span></a>`}).join('')}
+    ${due.slice(0,3).map(s=>{const q=forKey(s.key);return `<a class="en-frow" href="#${retryRoute(s.key)}">Unit ${q.n} · ${names[q.mode]}　${esc(q.title)}<span>${s.label} ${ico('next')}</span></a>`}).join('')}
+    ${started.length?`<details><summary>家长核对首答（请在练习后查看）</summary>${started.map(k=>{
+     const first=hist(k)[0],[n,mode,j]=k.split('-'),q=detail(+n,mode,+j,first.variant);
+     return `<p>Unit ${n} · ${names[mode]} · ${esc(q.title)}　${md(first.date)} · ${first.ok?(first.help?'借助提示':'独立答对'):'答错'}　${en(first.value)}</p>`
+    }).join('')}</details>`:''}
    ${writing.map(([u,t,n])=>`<details><summary>Unit ${n} · ${u.cn}　看孩子写的句子</summary><p lang="en">${esc(t)}</p>${go(hash(n,'write'),'回到表达练习','flat')}</details>`).join('')}</section>`
  }
  let sound=null,run=0,busy=null,logSpeed=1;
  function stopAudio(){
   run++;if(sound){sound.onended=sound.onerror=null;sound.pause();sound=null}
   if(busy){busy.classList.remove('speaking');busy.removeAttribute('aria-pressed');busy=null}
-  const b=$('enPlaylist');if(b)b.innerHTML=ico('play')+'听全文'
+  const b=$('enPlaylist');if(b){b.innerHTML=ico('play')+'听全文';delete b.dataset.playing}
  }
  function speak(text,control,after=null){
   const url=source[text];if(!url)return;
@@ -179,7 +223,7 @@ const englishDesk=(()=>{
  const chosen=(b)=>b?'aria-current="page"':'';
  function menu(n){
   return `<aside class="en-units"><div><h2>六上英语</h2><p>沪教版 · 五四学制</p></div>${units.map((u,j)=>{
-    const k=j+1,done=progress(k),to=needs(keys(k))[0]?.key||keys(k).find(t=>!hist(t).length);
+     const k=j+1,done=progress(k);
     return `<a ${chosen(n===k)} href="#english/${k}/read-0"><span>${k}</span><div><b lang="en">${u.name}</b><small>${u.cn}　${done?'已答对 '+done+' / '+total:'未完成'}</small></div></a>`
    }).join('')}<a class="en-guide-link" href="#english/${n}/guide">${ico('book')} 教材与学习方法</a></aside>`
  }
@@ -201,8 +245,8 @@ const englishDesk=(()=>{
  function correction(q,attempt){
   const a=attempt.value,b=q.answer;
   if(q.mode==='word'||q.mode==='phrase'){
-   const f=norm(a),g=norm(b);let j=0;while(j<Math.min(f.length,g.length)&&f[j]===g[j])j++;
-   if(f===g)return '检查开头字母。星期名称的首字母要大写。';
+   const f=spelling(a),g=spelling(b);let j=0;while(j<Math.min(f.length,g.length)&&f[j]===g[j])j++;
+   if(f===g)return caseHint(q,a)||'再对照一下本课的拼写。';
    if(j===g.length)return '前面都对了，看看末尾是不是多写了几个字母。';
    if(j===f.length)return '前面拼对了。还差 '+(g.length-j)+' 个字符，再听一遍末尾的发音。';
    if(f.replaceAll(' ','')===g.replaceAll(' ',''))return '字母都找对了。听一听，这里有几个单词？检查它们之间的空格。';
@@ -210,10 +254,11 @@ const englishDesk=(()=>{
   }
   if(q.mode==='read')return q.raw[4].split('句')[0]+'句里有线索。先圈出问题里的疑问词，再回到文中找。';
   if(q.mode==='order')return q.why;
-  return q.u.why
+  if(q.mode==='cloze'&&norm(a)===norm(b)&&caseHint(q,a))return caseHint(q,a);
+  return q.tip
  }
  function tileOrder(q){
-  const items=q.raw[0].split('/'),offset=1+(q.n+q.j+q.variant)%(items.length-1);
+  const items=chunks(q),offset=1+(q.n+q.j+q.variant)%(items.length-1);
   return items.map((t,i)=>[i,t]).slice(offset).reverse().concat(items.map((t,i)=>[i,t]).slice(0,offset))
  }
  const blank=s=>en(s).replace('_','<span class="en-blank" aria-label="空格"></span>');
@@ -239,7 +284,7 @@ const englishDesk=(()=>{
  ];
  function vocabCard(q){
   const {answer,n,j,mode,u}=q,word=mode==='word';
-  const [sentence,cn]=word?u.text.find(([s])=>new RegExp('\\b'+answer,'i').test(s)):u.text[j];
+  const [sentence,cn]=word?wordContext(u,answer):u.text[j];
   const match=sentence.toLowerCase().indexOf(answer.toLowerCase());
   const line=esc(sentence.slice(0,match))+'<mark>'+esc(sentence.slice(match,match+answer.length))+'</mark>'+esc(sentence.slice(match+answer.length));
   return `<section class="en-flash"><div class="en-actions"><b lang="en">${esc(answer)}</b>${word?`<span class="en-ipa">/${ukIPA[n-1][j]}/</span>`:''}${speakBtn(answer,word?'听单词':'听搭配')}</div>
@@ -248,40 +293,50 @@ const englishDesk=(()=>{
     <div>${button('hidecard','合上，自己写 '+ico('arrow'),'btn primary')}</div></section>`
  }
  function exercise(q,review=false){
-  const {mode,n,j,u,key}=q,last=summary(key),list=hist(key),input=esc(db().drafts?.[key]??'');
+  const {mode,n,j,u,key}=q,last=summary(key);
   let hint=!!db().help?.[key],steps=[],solved=null,finished=false,attempt=last.wrong&&!last.ready?last.last:null;
   const word=mode==='word',phrase=mode==='phrase',sentence=mode==='order',read=mode==='read';
   const opts=q.opts||[],wrap=$('enExercise');
+  const isOldClue=mode==='cloze'&&[3,4,5].includes(n)&&attempt?.variant===1&&attempt?.revision!==2;
+  if(isOldClue)attempt=null;
+  function highlightSource(on){
+   if(!read)return;
+   const lines=q.why.split('句')[0].match(/\d+/g)||[];
+   document.querySelectorAll('.en-lines button').forEach((el,i)=>el.classList.toggle('en-evidence',on&&lines.includes(String(i+1))))
+  }
   function view(){
-   const show=solved?.ok||finished;
+   const show=solved?.ok||finished,current=summary(key),input=esc(db().drafts?.[key]??'');
+   highlightSource(hint||!!show);
    const peek=!show&&(word||phrase)?button('readcard','先认读','btn en-lookup'):'';
    const question=read?en(q.prompt):word?`<span>${q.prompt}</span>${speakBtn(q.sound,'听单词')}`:
-    phrase?blank(q.sentence):sentence?esc(q.prompt):blank(q.prompt);
-   const help=mode==='cloze'?'只填横线处的第 '+(j+1)+' 空。提示词（'+q.word+'）':sentence?'点下面的词块，按顺序组成一句话。':read?'从短文中找到依据。':word?'先听发音，再写出这个单词。':phrase?'填入表示“'+q.prompt+'”的完整搭配。':'选词填空，再说说你的理由。';
+    phrase?blank(q.sentence):sentence?esc(q.prompt):mode==='cloze'&&show?en(q.prompt).replace('_','<mark>'+esc(q.answer)+'</mark>'):blank(q.prompt);
+   const help=mode==='cloze'?'只填横线处的第 '+(j+1)+' 空。提示词（'+q.word+'）':sentence?'点词块排成句子，首字母和句末标点会自动调整。':read?'从短文中找到依据。':word?'先听发音，再写出这个单词。':phrase?'用本课的搭配表示“'+q.prompt+'”。':'选词填空，再说说你的理由。';
    const optionText=opts.map((s,k)=>`<label class="${attempt&&attempt.value===s?'en-retry':''}"><input type="radio" name="v" value="${esc(s)}" required><i>${'ABC'[k]}</i>${en(s)}</label>`).join('');
    const notice=attempt?`<div class="en-feedback en-bad" role="status"><b>刚才写的是 ${en(attempt.value)}</b><p>${esc(correction(q,attempt))}</p></div>`:'';
-   const before=`<div class="en-taskhead"><strong>${names[mode]}　${j+1} / ${count[mode]}</strong><small>${last.ready?'到期复习':last.last?last.label:read?'先读后答':'自己试一试'}</small></div>
+   const before=`<div class="en-taskhead"><strong>${names[mode]}　${j+1} / ${count[mode]}</strong><small>${current.last?current.label:read?'先读后答':'自己试一试'}</small></div>
    <p class="en-instruct">${help} ${peek}</p><h2 class="en-problem">${question}</h2>`;
    const tiles=sentence?`<div id="enBuilt" aria-live="polite" class="en-built"></div><div class="en-bits">${tileOrder(q).map(([k,t])=>button('piece-'+k,en(t),'en-piece')).join('')}</div>`:'';
    const hintText=word||phrase?`<div class="en-hint">${en(q.answer.split(' ').map(x=>x[0]+'·'.repeat(x.length-1)).join('　'))}${phrase?speakBtn(q.answer,'听搭配'):''}</div>`:sentence?`<div class="en-hint">试着从 ${en(q.raw[0].split('/')[0])} 开始。</div>`:
-    `<div class="en-hint">${read?esc(q.raw[4].split('句')[0]+'句附近找一找。'):esc(q.u.why)}</div>`;
+    `<div class="en-hint">${esc(q.tip)}</div>`;
    const answer=`<form id="enTry" autocomplete="off">${opts.length?`<div class="en-choices">${optionText}</div>`:sentence?tiles:`<input lang="en" class="en-input" name="v" type="text" maxlength="90" required spellcheck="false" autocorrect="off" autocapitalize="off" aria-label="${word?'拼写单词':mode==='cloze'?'短文填空':'补全词组'}" placeholder="${word?'输入听到的单词':mode==='cloze'?'在这里填一个词':'填入完整词组'}" value="${attempt?'':input}">`}
-   <div id="enHint">${hint?hintText:''}</div>${notice}
+   <div id="enHint">${hint&&(!attempt||word||phrase||sentence)?hintText:''}</div>${notice}
    <div class="en-foot"><button type="submit" class="btn primary">${attempt?'再核对一次':'核对答案'} ${ico('arrow')}</button>
-    ${hint?'':button('hint',ico('hint')+'提示','btn flat')}${attempt||hint?button('show','看解析','btn flat'):''}${sentence?button('clear','重排','btn flat'):''}</div></form>`;
-   const current=summary(key),reason=word?q.example:phrase?q.sentence.replace('_',q.answer):mode==='cloze'?q.prompt.replace('_',q.answer):null;
+    ${hint||attempt&&(mode==='fill'||mode==='cloze')?'':button('hint',ico('hint')+(read?'找线索':'提示'),'btn flat')}${attempt||hint?button('show','看解析','btn flat'):''}${sentence?button('clear','重排','btn flat'):''}</div></form>`;
+   const alternate=sentence&&solved?.ok&&solved.value!==q.answer;
+   const reason=word||phrase?q.example:null;
    const success=`<div class="en-feedback ${solved?.ok?'':'en-bad'}" role="status">
-    <b>${!solved?.ok?'对照答案，再合上试一次':solved.help?'借助提示答对了，明天再独立试一次':current.stage===3?'隔周独立答对':'答对了'}</b>
+    <b>${!solved?.ok?'对照答案，再合上试一次':solved.help?'借助提示答对了，明天再独立试一次':!current.stage?'这次答对了，明天再独立试一次':current.stage===3?'隔周独立答对':'答对了'}</b>
+    ${alternate?`<p>你的排法也正确　${en(solved.value)}</p><small>再听另一种排法</small>`:''}
     <div class="en-solution">${en(q.answer)}${q.sound?speakBtn(q.sound):''}</div>
     <p>${esc(q.why)}</p>${reason?`<p class="en-example">${en(reason)}${source[reason]?speakBtn(reason):''}</p>`:''}
-    ${['fill','order','cloze'].includes(mode)?`<details class="en-reason"><summary>再看一遍规律</summary><p>${esc(q.u.why)}</p></details>`:''}
+    ${['fill','order','cloze'].includes(mode)?`<details class="en-reason"><summary>再想想怎样判断</summary><p>${esc(q.tip||q.u.why)}</p></details>`:''}
     ${solved?.ok&&current.due?`<small>下次复习　${md(current.due)}</small>`:''}</div>
     <div class="en-foot">${button('next',(!solved?.ok?'合上重做':review?'继续复习':j+1<count[mode]?'下一题':kinds[Object.keys(kinds)[Object.keys(kinds).indexOf(mode)+1]])+ico('arrow'),'btn primary')}${solved?.ok?button('again','再做一次','btn flat'):''}</div>`;
    wrap.classList.toggle('en-context',mode==='cloze');wrap.innerHTML=before+(show?success:answer);
    function rebuild(){
     if(!sentence||show)return;
-    const pool=q.raw[0].split('/');
-    $('enBuilt').innerHTML=steps.map((k,p)=>button('remove-'+p,en(pool[k]),'en-piece','aria-label="移除 '+esc(pool[k])+'"')).join('')||'<small>先选第一个词块</small>';
+    const pool=chunks(q);
+    $('enBuilt').innerHTML=arrange(q,steps).map((t,p)=>button('remove-'+p,en(t),'en-piece','aria-label="移除 '+esc(t)+'"')).join('')||'<small>先选第一个词块</small>';
     wrap.querySelectorAll('.en-bits button').forEach(b=>b.disabled=steps.includes(Number(b.dataset.en.split('-')[1])));
     wrap.querySelector('[type=submit]').disabled=steps.length!==pool.length;
     (edit().drafts??={})[key]=steps.join('-');save()
@@ -303,7 +358,7 @@ const englishDesk=(()=>{
     if(op==='piece'){steps.push(+i);rebuild();return}
     if(op==='remove'){steps.splice(+i,1);rebuild();return}
     if(op==='clear'){steps=[];rebuild();return}
-    if(op==='hint'){markHelp();$('enHint').innerHTML=hintText;b.remove();return}
+    if(op==='hint'){markHelp();highlightSource(true);if(!read||!attempt)$('enHint').innerHTML=hintText;b.remove();return}
     if(op==='show'){markHelp();finished=true;view();return}
     if(op==='next'){move();return}
     if(op==='again'){solved=null;finished=false;attempt=null;steps=[];view()}
@@ -315,20 +370,27 @@ const englishDesk=(()=>{
    if(sentence)rebuild();
    form.onsubmit=e=>{
     e.preventDefault();
-    const value=sentence?steps.map(p=>q.raw[0].split('/')[p]).join(' '):String(new FormData(form).get('v')||'').trim();
+    const value=sentence?arrange(q,steps).join(' '):String(new FormData(form).get('v')||'').trim();
     if(!value||/[<>]/.test(value)||/^(?:javascript|data|vbscript):/i.test(value)){
      if(field){field.setCustomValidity('请填写英文单词或词组。');field.reportValidity()}return
     }
-    const ok=answerOK(q,value)&&!(word&&q.answer==='Friday'&&value[0]!=='F');
+    readOtherStudyTab();
+    if(summary(key).variant!==q.variant){
+     if(db().drafts)delete db().drafts[key];
+     save();render();
+     $('enError').textContent='已到复习时间，题目已更新。刚才的作答没有计分，请看新题再试。';
+     return
+    }
+    const ok=answerOK(q,value);
     const help=hint||!!attempt||!!db().help?.[key]||(read&&!!document.querySelector('.en-lines small:not([hidden])'));
-    const row={date:day(),at:Date.now(),value,variant:q.variant,ok,help};
+    const row={date:day(),at:Date.now(),value,variant:q.variant,ok,help,...(mode==='cloze'?{revision:2}:{})};
     const rows=edit().log??={};(rows[key]??=[]).push(row);
     if(db().drafts)delete db().drafts[key];
     if(db().help)delete db().help[key];
     if(ok)solved=row;else attempt=row;
     save();steps=[];view();
     const box=$('enTasks');if(box)box.innerHTML=practiceList(n,mode,j);
-    updateHeader(n);
+    updateHeader(n);document.querySelector('.en-tabs').outerHTML=tabs(n,mode);
     const focus=wrap.querySelector('button[data-en=next],input[type=text],.en-bits button:not(:disabled),input[type=radio]');
     if(focus)focus.focus({preventScroll:true});
     wrap.querySelector('.en-foot')?.scrollIntoView({block:'nearest'})
@@ -349,8 +411,8 @@ const englishDesk=(()=>{
  function records(n){
   const due=needs(),done=all.map(summary).filter(s=>s.last&&!s.ready&&!s.wrong).sort((a,b)=>(a.due||'z').localeCompare(b.due||'z'));
   const row=(s,review)=>{
-   const q=forKey(s.key),first=hist(s.key)[0],to=review?'english/'+q.n+'/retry-'+q.mode+'-'+q.j:routeFor(s.key);
-   return `<div class="en-record"><span>Unit ${q.n} · ${names[q.mode]}</span><div><b>${esc(q.title)}</b><small>首答　${en(first.value)}　·　${first.ok?(first.help?'借助提示':'独立答对'):'答错'}　·　共 ${hist(s.key).length} 次</small></div><span>${s.label}${!review&&s.due?' · '+md(s.due):''}</span>${go(to,review?'练这一项':'再练','flat')}</div>`
+    const q=forKey(s.key),first=hist(s.key)[0],to=review?retryRoute(s.key):routeFor(s.key);
+    return `<div class="en-record"><span>Unit ${q.n} · ${names[q.mode]}</span><div><b>${esc(q.title)}</b><small>${md(first.date)} 首答　${first.ok?(first.help?'借助提示':'独立答对'):'答错'}　·　共 ${hist(s.key).length} 次</small></div><span>${s.label}${!review&&s.due?' · '+md(s.due):''}</span>${go(to,review?'练这一项':'再练','flat')}</div>`
   };
   return `<section class="en-records"><div class="spread"><h2>六个单元的复习记录</h2>${go(hash(n),'回到单元','flat')}</div>
    <p>答错的先订正，借助提示后答对的隔天再做。独立答对后隔 2 天、再隔 7 天换题复习。同一天多答几次，进度仍按一次算。</p>
@@ -388,22 +450,22 @@ const englishDesk=(()=>{
    ${p===0&&!answers?`<p lang="en" class="en-passage">${esc(passage)}</p>`:''}
    ${items.map(q=>{
     const options=q.opts?'　'+q.opts.map((v,i)=>'ABC'[i]+'. '+v).join('　  '):'';
-    const stem=q.mode==='word'?q.prompt+'　'+q.answer[0]+'____________':q.mode==='phrase'?q.sentence.replace('_','________________')+'（'+q.prompt+'）':q.mode==='order'?tileOrder(q).map(x=>x[1]).join(' / '):q.prompt.replace('_','________')+options;
+    const stem=q.mode==='word'?q.prompt+'　'+q.answer[0]+'____________':q.mode==='phrase'?q.sentence.replace('_','________________')+'（'+q.prompt+'）':q.mode==='order'?tileOrder(q).map(x=>x[1]).join(' / ')+(ending(q)==='?'?'（问句）':'（陈述句）'):q.prompt.replace('_','________')+options;
     const key=(q.opts?'ABC'[q.opts.indexOf(q.answer)]+'. ':'')+q.answer;
-    return `<p><b>${++no}. </b>${answers?`<strong>${esc(key)}</strong>　${esc(q.mode==='word'?q.prompt+' · '+q.example:q.mode==='phrase'?q.sentence.replace('_',q.answer):q.why)}`:esc(stem)+(q.mode==='order'?'<span class="en-rule"></span>':'')}</p>`
+    return `<p><b>${++no}. </b>${answers?`<strong>${esc(key)}</strong>　${esc(q.mode==='word'?q.prompt+' · '+q.example:q.mode==='phrase'?q.example:q.why)}`:esc(stem)+(q.mode==='order'?'<span class="en-rule"></span>':'')}</p>`
    }).join('')}</section>`).join('');
    return `<article class="en-a4"><div class="en-print-id">知新　·　六年级第一学期　英语　　Unit ${n} / ${u.cn}　卷号 ${code}　　　${answers?'家长用':'姓名 ______________　日期 ____________'}</div>
     <h2>${u.name}　${answers?'参考答案与讲解':'单元巩固练习'}</h2>${form}
-    <section><h3>六、用自己的话写两句。</h3><p>${esc(u.activity)}</p>${answers?`<p>示例　${esc(u.model)}</p><p>允许不同表达。请一起核对句意、主语与动词、大小写及标点。</p>`:'<span class="en-rule"></span><span class="en-rule"></span>'}</section></article>`
+    <section><h3>六、${n===4||n===5?'写两个问句，再口头回答。':'用自己的话写两句。'}</h3><p>${esc(u.activity)}</p>${answers?`<p>示例　${esc(u.model)}</p><p>连词成句和表达题允许其他合理写法。请核对句意、主谓搭配、大小写及标点。</p>`:'<span class="en-rule"></span><span class="en-rule"></span>'}</section></article>`
   };
   const draw=()=>dialog.innerHTML=`<div class="en-printbar">${button('toggle',answers?'看学生卷':'看答案解析','btn')}${button('printNow',ico('print')+(answers?'打印答案':'打印学生卷'),'btn primary')}${button('close','关闭','btn flat')}</div>${html()}`;
   dialog.onclick=e=>{const k=e.target.closest('button')?.dataset.en;if(k==='toggle'){answers=!answers;draw();dialog.scrollTop=0}else if(k==='printNow')window.print();else if(k==='close')dialog.close()};
   dialog.onclose=()=>dialog.remove();draw();document.body.append(dialog);dialog.showModal()
  }
  function page(f,part){
-  const initial=validKeys.has(db().last)||/^[1-6]-write-0$/.test(db().last)?db().last:'1-read-0';
-  const n=Number(f)>=1&&Number(f)<=6&&Number.isInteger(+f)?+f:!f?+initial[0]:1,u=units[n-1];
-  const value=part||(!f?initial.slice(2):'read-0'),review=value.startsWith('retry-');
+  if(!f)[,f,part]=resume().split('/');
+  const n=Number(f)>=1&&Number(f)<=6&&Number.isInteger(+f)?+f:1,u=units[n-1];
+  const value=part||'read-0',review=value.startsWith('retry-');
   const [requested,num]=value.replace(/^retry-/,'').split('-');
   const mode=Object.hasOwn(kinds,requested)||['review','guide'].includes(requested)?requested:'read';
   const j=Number.isInteger(+num)&&+num>=0&&+num<count[mode]?+num:0;
@@ -430,7 +492,7 @@ const englishDesk=(()=>{
   function sentence(i,chain){
    const btn=root.querySelector('[data-en="line-'+i+'"]');
    if(!btn){stopAudio();return}
-   if(chain){$('enPlaylist').innerHTML=ico('pause')+'停止';btn.scrollIntoView({block:'nearest'})}
+    if(chain){$('enPlaylist').dataset.playing='true';$('enPlaylist').innerHTML=ico('pause')+'停止';btn.scrollIntoView({block:'nearest'})}
    speak(u.text[i][0],btn,chain?()=>sentence(i+1,true):null)
   }
   root.onclick=e=>{
@@ -438,7 +500,7 @@ const englishDesk=(()=>{
    const [op,i]=b.dataset.en.split('-');
    if(op==='sound'){if(b===busy){stopAudio();return}stopAudio();speak(b.dataset.enText,b)}
    else if(op==='line'){if(b===busy){stopAudio();return}stopAudio();sentence(+i,false)}
-   else if(op==='play'){if(sound){stopAudio();return}sentence(0,true)}
+   else if(op==='play'){const playing=b.dataset.playing==='true';stopAudio();if(!playing)sentence(0,true)}
    else if(op==='translate'){
     const show=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(show));b.textContent=show?'收译文':'看译文';
     root.querySelectorAll('.en-lines small').forEach(k=>k.hidden=!show);

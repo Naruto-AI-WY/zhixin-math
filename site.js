@@ -332,7 +332,7 @@ const guide = {
     answer: '按照片暂读示范，不作确定评分。① 若为 D(2,3) 和 D(−3,4)，结果是 1/2 和 1/9。② 按可辨选项应选 C。③ 若为 12²÷D(−1/3,4)×D(−1/2,5)−D(−1/3,6)＋3³，结果为 −182。',
     steps: [
       '先把圈次写成连除。3 个 2 相除是 2÷2÷2＝1/2。4 个 −3 相除是 1÷(−3)÷(−3)＝1/9。',
-      '再检查说法。非零数自除为 1，1 连除仍是 1，负数每多除一次就变一次号。若 C 为 D(3,4)＝D(4,3)，左边是 1/9，右边是 1/4，所以错。',
+      '先排除。A 中非零数自除为 1。B 中 1 连除仍是 1。D 中第一个数为负，以后每除一次负数变一次号，奇数个为负，偶数个为正。若 C 为 D(3,4)＝D(4,3)，左边是 1/9，右边是 1/4，所以错。',
       '若第三问圈次依次为 4、5、6，先展开算出 9、−8、81。普通平方和立方照常计算，144÷9×(−8)−81＋27＝−182。'
     ],
     trap: '圈内的数是参与相除的数的个数。4 个数中间只有 3 个除号，必须从左到右依次算。',
@@ -677,9 +677,89 @@ paths.language='M3 5h12M8 3v2M5 8c1 4 4 7 8 8M12 5c-1 5-4 10-9 12M12 21l5-12 5 1
 const routes=[['paper','file','试卷精讲'],['story','play','动画课堂'],['films','screen','讲解视频'],['english','language','英语学习'],['learn','book','今日学习'],['plan','plan','期末安排'],['log','plus','学习档案'],['report','chart','家长报告']];
 const key='zhixin.math.public.v2',until='2027-01-22',origin='2026-12-12',core=[17,6,1,24,18,16,15,26,12,21,10,25], marked=[...core,27],nums=Array.from({length:27},(_,i)=>i+1);
 const fresh=()=>({v:2,attempts:[],thinking:{},reasons:{},extra:[],viewed:{},pending:{},exam:'',proof:{},mistakes:{},initial:{}});let state=fresh(),localOK=true,readError=false;
-try{let raw=localStorage.getItem(key);if(raw){let parsed=JSON.parse(raw);if(parsed.v!==2)throw 0;state={...state,...parsed}}}catch{localOK=false;readError=true}
-function storageLabel(){$('storage').textContent=localOK?'记录仅保存在当前浏览器 · 换设备前请在学习档案中导出备份':'暂时无法保存，离开前请到学习档案导出备份';document.querySelector('.user').innerHTML='<i class="dot"></i>'+(localOK?'本机保存':'<b class="warn">临时模式</b>')+'<span>· 上海预初</span>'}
-function save(){try{if(readError)throw 0;localStorage.setItem(key,JSON.stringify(state));localOK=true}catch{localOK=false}storageLabel();return localOK}
+// Keep the last read version, so a second tab can't silently roll back a different subject.
+let savedText=null,saveConflict=false;
+try{
+ savedText=localStorage.getItem(key);
+ if(savedText!==null){const data=JSON.parse(savedText);if(data?.v!==2)throw Error();state={...state,...data}}
+}catch{localOK=false;readError=true}
+function storageLabel(){
+ $('storage').textContent=localOK?'记录仅保存在当前浏览器 · 换设备前请在学习档案中导出备份':'暂时无法保存，离开前请导出备份';
+ document.querySelector('.user').innerHTML='<i class="dot"></i>'+(localOK?'本机保存':'<b class="warn">尚未保存</b>')+'<span>· 上海预初</span>';
+ if(localOK){$('saveAlert')?.remove();return}
+ if($('saveAlert'))return;
+ const alert=document.createElement('aside');alert.id='saveAlert';alert.setAttribute('role','alert');
+ alert.innerHTML='<div><b>本页的新进度尚未保存</b><p></p></div><button type="button" class="btn">导出本页备份</button><button type="button" class="btn flat">重新载入</button>';
+ alert.querySelector('p').textContent=saveConflict?'其他标签页已有不同记录。请先备份本页，再载入最新进度。':'请先备份本页，检查浏览器的存储权限及剩余空间。';
+ const [backup,reload]=alert.querySelectorAll('button');
+ backup.onclick=()=>downloadStudyData(alert);
+ reload.onclick=()=>{if(confirm('重新载入会丢弃本页未保存的改动。已备份并确认继续吗？')){window.removeEventListener('beforeunload',warnStudyLoss);location.reload()}};
+ document.body.append(alert)
+}
+function downloadStudyData(container){
+ const link=document.createElement('a'),url=URL.createObjectURL(new Blob([JSON.stringify(state,null,2)],{type:'application/json'}));
+ link.href=url;link.download='知新学习备份-'+day()+'.json';container.append(link);link.click();link.remove();
+ setTimeout(()=>URL.revokeObjectURL(url),30000)
+}
+function warnStudyLoss(e){if(!localOK&&$('saveAlert')){e.preventDefault();e.returnValue=true}}
+// A section edited on just one side can be preserved. Don't infer an answer order
+// if both tabs edited the same history, or resurrect data replaced by a restore.
+function reconcileStudy(oldText,newText){
+ const conflict=()=>{saveConflict=true;throw Error('Concurrent edits')};
+ if(!newText)conflict();
+ const base={...fresh(),...JSON.parse(oldText||'{}')},incoming=JSON.parse(newText);
+ if(incoming?.v!==2||incoming.restoredAt!==base.restoredAt)conflict();
+ const eq=(x,y)=>x===y||JSON.stringify(x)===JSON.stringify(y);
+ function combine(base,ours,theirs,level){
+  const result={...ours};
+  for(const k of new Set([...Object.keys(base),...Object.keys(theirs)])){
+   if(['__proto__','constructor','prototype'].includes(k))conflict();
+   const a=base[k],b=ours[k],c=theirs[k];
+   if(eq(a,c)||eq(b,c))continue;
+   if(eq(a,b)){if(c===undefined)delete result[k];else result[k]=c;continue}
+   if(level==='english'&&['last','speed'].includes(k))continue;
+   if((level==='root'&&k==='english'||level==='english'&&['log','drafts','writing','help'].includes(k))&&b&&c)
+    result[k]=combine(a||{},b,c,k);
+   else conflict()
+  }
+  return result
+ }
+ return combine(base,state,{...fresh(),...incoming},'root')
+}
+function applyStudyUpdate(next){
+ if(next===state)return;
+ // Older lesson controls keep the original history object.
+ if(state.thinking!==next.thinking){
+  for(const k of Object.keys(state.thinking))delete state.thinking[k];
+  Object.assign(state.thinking,next.thinking);next.thinking=state.thinking
+ }
+ for(const k of Object.keys(state))if(!Object.hasOwn(next,k))delete state[k];
+ Object.assign(state,next)
+}
+function save(){
+ try{
+  if(readError||saveConflict)throw Error();
+  const raw=localStorage.getItem(key),next=raw===savedText?state:reconcileStudy(savedText,raw),out=JSON.stringify(next);
+  if(out!==raw)localStorage.setItem(key,out);
+  savedText=out;applyStudyUpdate(next);localOK=true;
+  window.removeEventListener('beforeunload',warnStudyLoss)
+ }catch{localOK=false;window.addEventListener('beforeunload',warnStudyLoss)}
+ storageLabel();return localOK
+}
+function readOtherStudyTab(){
+ if(!localOK||saveConflict)return;
+ try{
+  const raw=localStorage.getItem(key);if(raw===savedText)return;
+  const next=reconcileStudy(savedText,raw);
+  applyStudyUpdate(next);savedText=raw
+ }catch{localOK=false;storageLabel()}
+}
+window.addEventListener('storage',e=>{
+ if(e.key!==null&&e.key!==key)return;
+ if(document.querySelector('dialog[open]'))return;
+ if(['#report','#learn','#plan'].includes(location.hash)&&!document.querySelector('main input:focus,main textarea:focus,main select:focus'))render()
+});
+
 const day=(d=new Date())=>[d.getFullYear(),('0'+(d.getMonth()+1)).slice(-2),('0'+d.getDate()).slice(-2)].join('-'),addDays=(date,n)=>{let d=new Date(date+'T12:00:00');d.setDate(d.getDate()+n);return day(d)},diff=(a,b)=>Math.round((Date.parse(a)-Date.parse(b))/86400000),md=x=>x?Number(x.slice(5,7))+'月'+Number(x.slice(-2))+'日':'';
 const tag=(x,t=false)=>`<span class="tag ${t?'wait':''}">${x}</span>`, lead=(a,b,c='')=>`<div class="lead"><div><h1>${a}</h1><p class="sub">${b}</p></div>${c}</div>`;
 const nameOf=i=>({6:'缺两人的分组',12:'乘方中的配对',15:'两段距离的和为零',17:'数小棒，找规律',18:'两段距离之和',21:'分项计算与负号',24:'阴影面积与代入',25:'连续涨跌',26:'位置与路程',27:'读懂新运算'}[i]||guide[i].name);
@@ -2140,14 +2220,7 @@ function archive(f, id) {
     if (root.isConnected) location.hash = 'log';
   }
   function exportData() {
-    const blob = new Blob([JSON.stringify(state,null,2)],{type:'application/json'});
-    const link = document.createElement('a');
-    link.href = URL.createObjectURL(blob);
-    link.download = '知新学习备份-'+day()+'.json';
-    root.append(link);
-    link.click();
-    link.remove();
-    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    readOtherStudyTab();downloadStudyData(root);
     notice('已请求下载全部科目的记录和练习进度。请确认下载成功，照片和 PDF 须另存原件。');
   }
   function checkBackup(raw) {
@@ -2175,7 +2248,16 @@ function archive(f, id) {
     }
     const {extra,dec26,gaps,reel,english,...other} = parsed;englishDesk.validate(english,check,obj,validDate);validateReel(reel,check,nat,obj,validDate);validateGap(gaps,check,nat,obj,validDate);validateDesk(dec26,check,nat,obj,validDate);validateBasics(parsed.basics,check,obj,validDate);
     check(parsed.papers==null||Array.isArray(parsed.papers)&&parsed.papers.every(p=>practiceExam.valid(p,true)&&validDate(p.date)));
-    safeTree(other);
+    const {thinking,...general}=other;
+    safeTree(general);
+    for(const [k,h] of Object.entries(thinking)){
+      check(obj(h)&&Array.isArray(h.choices));
+      safeTree({[k]:{...h,choices:h.choices.map(c=>{
+        check(obj(c)&&(c.own==null||typeof c.own==='string'&&c.own.length<=100));
+        return {...c,own:''}
+      })}})
+    }
+    check(parsed.restoredAt==null||nat(parsed.restoredAt));
     const stage = a=>nat(a.phase) && a.phase<=2 && nat(a.seed);
     function attempt(a,mixed=false) {
       check(obj(a) && topics.includes(a.id) && nat(a.seed) && validDate(a.date) && nat(a.time));
@@ -2238,7 +2320,9 @@ function archive(f, id) {
     if (!root.isConnected) return;
     if (!confirm(`将恢复 ${backup.extra.length} 条学习记录、${backup.attempts.length} 次数学专项作答及 ${Object.keys(backup.english?.log||{}).length} 项英语练习进度。这会覆盖当前进度和记录，照片及 PDF 原件不在备份中。确认恢复吗？`)) return;
     try {
+      backup.restoredAt=Date.now();
       localStorage.setItem(key,JSON.stringify(backup));
+      window.removeEventListener('beforeunload',warnStudyLoss);
       location.reload();
     } catch { notice('浏览器无法写入备份，请检查本地存储空间和权限。当前记录未改变。',true); }
   }
@@ -3700,7 +3784,7 @@ const gotPart=(i,j)=>recFor(i).parts[j]?.tries?.at(-1)?.ok===true;
 function redoDone(i){let required=focusIndices(i);return required.length>0&&required.every(j=>gotPart(i,j))}
 function redoStatus(i){
  const rec=recFor(i),p=Object.values(rec.parts),focus=focusIndices(i);
- if(p.some(a=>a.tries?.at(-1)?.ok===false))return '再试一次';
+ if((focus.length?focus.map(j=>rec.parts[j]):p).some(a=>a?.tries?.at(-1)?.ok===false))return '再试一次';
  if(redoDone(i))return focus.every(j=>rec.parts[j].tries[0].ok&&!rec.parts[j].tries[0].help)?'首答正确':'已订正';
  if(p.some(a=>a.tries?.length))return !focus.length&&rqs(i).every((_,j)=>gotPart(i,j))?'核对完成':'已做部分';
  return '未重做'
@@ -3793,6 +3877,22 @@ function pauseForHelp(i=pageNo){
  rqs(i).forEach((q,k)=>{const p=partOf(i,k);if(!p.tries.length)p.help=true});
  save()
 }
+// Q23 asks for collected terms. Q17 and Q24 also allow an unsimplified expression.
+function collected23(value){
+ const source=drillNormalize(value).replace(/\s/g,'').replace(/[×·⋅]/g,'*').replace(/\[/g,'(').replace(/\]/g,')');
+ // After checking equivalence, require three terms with one integer coefficient each.
+ // Count the integers before dropping redundant brackets, so 2(2a) cannot pass as 22a.
+ if((source.match(/\d+/g)||[]).length!==3)return false;
+ let text=source;
+ while(true){
+  const next=text.replace(/\(([+-]?(?:\d+\*?[abc]?|[abc](?:\*[+-]?\d+)?))\)/g,'$1');
+  if(next===text)break;
+  text=next;
+ }
+ while(text.startsWith('(')&&text.endsWith(')'))text=text.slice(1,-1);
+ const term='(?:\\d+\\*?[abc]|[abc]\\*[+-]?\\d+)';
+ return new RegExp('^[+-]?'+term+'(?:[+-][+-]?'+term+'){2}$').test(text)
+}
 function drawAnswer(){
  paperReader.close();
  const i=pageNo,qs=rqs(i),q=qs[subPart],part=partOf(i,subPart),last=part.repeat?undefined:part.tries.at(-1),ok=last?.ok,first=part.tries[0],at=[...focusIndices(i),...qs.map((_,j)=>j)].find(j=>!gotPart(i,j)&&(!qs[j].optional||i===27)&&j!==subPart)??-1;
@@ -3805,11 +3905,13 @@ function drawAnswer(){
  `<input type="text" autocomplete="off" name="response" maxlength="32" value="${esc(part.draft)}" placeholder="${q.answer.includes('/')?'分数用 / 输入，整数后可加空格':'在这里填写答案'}" aria-label="填写第 ${i} 题答案" required>`;
  const next=deskLink(1);
  const focusDone=redoDone(i);
+ const optionalStep=[18,25].includes(i)&&focusDone?qs.findIndex((q,j)=>j!==subPart&&q.optional&&!gotPart(i,j)):-1;
+ const continueOwn=optionalStep<0?dcBtn('aid-note','记下原因','btn flat'):dcBtn('part-'+optionalStep,'选做 · '+(i===18?'不等式':optionalStep===1?'卖出价':'净收益'),'btn flat');
  const nextStep=at>=0&&!focusDone?dcBtn('part-'+at,'接着做 '+esc(qs[at].label)+ico('arrow'),'btn primary'):marked.includes(i)?dcBtn('tab-similar','换题试试 '+ico('arrow'),'btn primary'):next?go('paper/'+next,'下一题 '+ico('arrow'),'primary'):go('overview','看诊断','primary');
  let label=ok?part.tries.length>1?(first.ok?'重做正确':'订正正确'):first.help?'看过提示后做对了':'首次重做正确':last?'先想想这一步':'我的作答';
  sheetMath.set($('dcAnswer'),`<div class="spread"><h3>${label}</h3>${switcher}</div>
  ${full?'':`<p class="dc-ask"${i>=25?` data-rd="${[6,5,4][i-25]}"`:''}>${esc(writing?({14:'写出这个两位数的代数式。',17:'如果摆 n 格，一共需要多少根小棒？请用含 n 的式子表示。',23:'先去括号，合并同类项，写出化简的结果。',24:'用含 x 的代数式表示阴影部分的面积。'})[i]:q.q)}</p>`}
- ${ok?`<div class="dc-good"><div>${ico('check')} <b>${esc(writing?last.value:q.answer)}</b>${first.ok?'':'<small>首答　'+esc(sheetMath.answer(first.value))+'</small>'}</div><p>${esc(q.why)}</p></div><div class="dc-buttons">${nextStep}${dcBtn('retry','再做一次','btn flat')}${dcBtn('aid-note','记下原因','btn flat')}</div>`:
+ ${ok?`<div class="dc-good"><div>${ico('check')} <b>${esc(writing?sheetMath.normalize(last.value).replace(/\*/g,'×'):q.answer)}</b>${first.ok?'':'<small>首答　'+esc(sheetMath.answer(first.value))+'</small>'}</div><p>${esc(q.why)}</p></div><div class="dc-buttons">${nextStep}${dcBtn('retry','再做一次','btn flat')}${continueOwn}</div>`:
  `<form id="dcForm">${control}
  <div id="dcClue" aria-live="polite">${last||part.hint?`<div class="dc-clue">${last?'<b>上次填了 '+esc(sheetMath.answer(last.value))+'。</b> ':''}${esc(deskHint(i,last,q))}</div>`:''}</div>
  <div class="dc-buttons"><button class="btn primary" type="submit">${last?'再核对一次':'核对答案'}${ico('arrow')}</button>${dcBtn('hint',ico('hint')+(part.hint?'再给个提示':'给我提示'),'btn flat')}
@@ -3831,7 +3933,7 @@ function drawAnswer(){
     if(i===10&&exactNumber(val,q.answer)&&!parsed.lowest)error=sheetMath.reduceTip(parsed);
     if(error){if(error.includes('数值正确')){part.help=true;save()}input.setCustomValidity(error);input.reportValidity();return}
    }
-   const right=writing?linearMatch(val,originalAnswer):q.choices?val===q.answer:exactNumber(val,q.answer);
+   const right=writing?linearMatch(val,originalAnswer)&&(i!==23||collected23(val)):q.choices?val===q.answer:exactNumber(val,q.answer);
    part.tries.push({value:val,ok:right,help:part.help||part.tries.length>0,date:day()});part.draft='';part.repeat=false;save();drawAnswer();drawNav();
    if(!$('basicPane')&&aidTab==='video'&&part.tries.length===1&&((i===17&&subPart===1)||(i===18&&subPart===0))){stop();inGate=false;drawCoach()}
    $('dcAnswer').scrollIntoView({block:'nearest'})
@@ -3843,6 +3945,7 @@ function deskHint(i,last,q){
  const j=i===17&&subPart===1?findExpr(last.value):q.choices?.indexOf(last.value);
  if(i===17&&subPart===1)return ['只摆一格试试。4＋3×1 等于 7，比第一格多出来的三根，放在哪里？','摆两个正方形，靠在一起的那条边，会不会被算了两次？','', '每一个都只算三根，第一格靠左的那一根怎么办？'][j]||q.hint;
  if(i===18&&subPart===0)return ['把小球放在 0。左边 4 格、右边 1 格，加起来符合条件吗？','把点放在 −4，那两段分别有多长？','把点放在 −5。往右走到两个端点，最左一格经过了几次？'][j]||q.hint;
+ if(i===23&&subPart===0&&linearMatch(last.value,'4a-6b+3c'))return '式子的值相同，化简还没完成。先去括号，再合并同类项，让 a、b、c 各只出现一次，算出每一项的系数。';
  const tailor=paperClue(i,subPart,j,last.value);if(tailor)return tailor;
  if(i===21&&subPart===0&&num(last.value)<0)return '平方只作用在 4 上。前一个括号是负数，后面乘的 −16 也是负数，积应该是什么符号？';
  if(i===24&&subPart===0&&linearMatch(last.value,'36-6*(6-x)'))return '底乘高算出的是一个长方形的面积。空白三角形只占这个长方形的几分之几？';
@@ -4027,7 +4130,12 @@ function redoSummary(){
  const next=wrong[0]||core.find(i=>!redoDone(i)&&!blocked(i));
  const notes=nums.filter(i=>{const q=recFor(i);return q.notes||q.cause||q.say||Object.values(q.parts).some(v=>v.tries?.length)});
  return `<section class="dc-digest"><div class="spread"><h2>12 月月考 · 原题重做</h2>${go('paper/'+(next||dd().cursor),next?'继续第 '+next+' 题 '+ico('arrow'):'回试卷 '+ico('arrow'),'primary')}</div>
- <p class="sub">12 道重点题中已做对 ${total} 道，首次无辅助答对 ${clean} 道，${wrong.length} 道待重试。第 27 题自选。以下只统计本次重做，原卷不估分。</p>
+ <p class="sub">12 道题中有 ${total} 道已做对重点步骤，首次无辅助答对 ${clean} 道，${wrong.length} 道待重试。第 27 题自选。只统计重做情况，不估算原卷分数。</p>
+ <p class="sub">第 18 题先判位置，第 25 题先看周四价格。完成重点步骤后可继续原卷的选做部分。</p>
+ <div class="row wrap">${[18,25].map(i=>{
+   const j=rqs(i).findIndex((q,k)=>q.optional&&!gotPart(i,k));
+   return go('paper/'+i+'/part-'+(j<0?1:j),'第 '+i+' 题 · '+(i===18?'不等式写法':'周五价格与净收益')+(j<0?' ✓':'')+ico('next'),'flat')
+ }).join('')}</div>
  <div class="dc-bands">${blocks.map(([name,ids,s])=>`<section><div class="spread"><b>${name}</b><span>${ids.filter(redoDone).length} / ${ids.length}</span></div><p>${s}</p><div>${ids.map(n=>`<a href="#paper/${n}" class="${redoDone(n)?'ready':redoStatus(n)==='再试一次'?'again':''}" title="${nameOf(n)} · ${redoStatus(n)}">${n}</a>`).join('')}</div></section>`).join('')}</div>
  ${notes.length?`<details class="dc-listlog"><summary>逐题查看首答、订正和陪练笔记（${notes.length} 题）</summary>${notes.map(n=>{const r=recFor(n);return `<article><a href="#paper/${n}">第 ${n} 题 · ${nameOf(n)} ${ico('next')}</a><b>${redoStatus(n)}</b>
  ${rqs(n).map((q,j)=>{const t=r.parts[j]?.tries;return !t?.length?'':`<p>${q.label}　${md(t[0].date)} 首答 ${esc(t[0].value)} ${t[0].ok?'✓':'✕'}${t[0].help?'（已看辅助内容）':''}${t.length>1?'　最近 '+esc(t.at(-1).value)+(t.at(-1).ok?' ✓':' ✕'):''}</p>`}).join('')}
@@ -4153,7 +4261,7 @@ function mountMoreLab(el,i){
     for(const [k,v,goal,key,c,d] of [[0,x,1,'x',green,a],[1,y,-3,'y',warm,b]]){
       const py=k?124:43,A=X(goal),B=X(v);
       g+=text(26,py+6,key,c,23)+line(58,py,503,py,faint,2);
-      g+=rep(10,j=>line(X(j-5),py-5,X(j-5),py+4,ink,1.5)+text(X(j-5),py+27,num(j-5),j===goal?c:ink,17,j===goal?700:400));
+      g+=rep(10,j=>line(X(j-5),py-5,X(j-5),py+4,ink,1.5)+text(X(j-5),py+27,num(j-5),j-5===goal?c:ink,17,j-5===goal?700:400));
       g+=text(151,py-22,k?'|y ＋ 3| ＝ '+d:'|x − 1| ＝ '+d,c,18);
       g+=text(398,py-22,'目标 '+num(goal),c,17);
       g+=line(A,py,B,py,c,5)+rect(A-7,py-7,14,14,'white',c,2)+knob(B,py,c);
@@ -6050,7 +6158,7 @@ function familyView(){
  const show=app.querySelector('.call');show.innerHTML=recommendation(path);
  const allBasics=Object.keys(basicsBank),completed=allBasics.filter(id=>[0,1,2].every(k=>basicPass(id,k))).length;
  const steps=[
-  ['overview','原题重做',core.filter(i=>redoDone(i)).length,core.length,'圈记重点已答对'],
+  ['overview','原题重做',core.filter(i=>redoDone(i)).length,core.length,'重点步骤已答对'],
   ['overview/basics','补基础',completed,allBasics.length,'三步都答对'],
   ['gaps','查缺补漏',core.filter(i=>gapSummary(i).done===4).length,core.length,'四步都答对'],
   ['plan','专项复测',core.filter(i=>status(i).done).length,core.length,'隔周独立通过']
@@ -6149,7 +6257,7 @@ function mixHistory(i){
 
 let pageNo=0;
 function render(){
- englishDesk.stop();paperReader.close();
+ readOtherStudyTab();englishDesk.stop();paperReader.close();
  if(['#exam','#exam/sample','#exam/short','#exam/second','#exam/guided','#exam/transfer','#exam/plan','#exam/shelf'].includes(location.hash)){
   const sample=location.hash.split('/')[1];
   history.replaceState(null,'','#paper');render();practiceExam.open(sample);return

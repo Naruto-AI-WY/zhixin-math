@@ -204,6 +204,32 @@ const englishCourse={units:[
     "to",
     "星期几前用 on。"
    ]
+  ],
+  "phraseNotes": [
+   "every 表示“每一个”。说每天早晨，用 every morning，前面不再加 in。",
+   "favourite 放在 subject 前面，说明最喜欢的是哪门学科。美式拼写 favorite subject 也可以。",
+   "after 表示“在……之后”。把 lunch 换成 school，after school 就是放学后。",
+   "take turns 表示轮流。后面接 to 和动词原形，说明轮流做什么。",
+   "back 表示“回去”，to class 说明回到哪里。hurry back to class 就是赶回去上课。"
+  ],
+  "fillTips": [
+   [
+    "主语和动词",
+    "先看是谁走路上学。一个人和几位朋友作主语时，动词的结尾一样吗？"
+   ],
+   [
+    "问句中的动词",
+    "问句里已经有 do 或 does 了，后面的实义动词还需要变化吗？"
+   ],
+   [
+    "时间介词",
+    "看空格后面是几点，还是星期几。比较 at seven 和 on Friday。"
+   ]
+  ],
+  "clozeTips": [
+   "先找谁去学校，看主语是一个人还是几个人，再决定动词的形式。",
+   "找出等候或开门的是谁。主语换成一个人的名字，动词通常怎样变？",
+   "先看空格后面是谁或什么，再决定问句开头用 do 还是 does。"
   ]
  },
  {
@@ -411,6 +437,32 @@ const englishCourse={units:[
     "sit",
     "sit 变成 sitting 时，先双写 t，再加 ing。"
    ]
+  ],
+  "phraseNotes": [
+   "this evening 指今天晚上。this 已经限定了时间，前面不用 in。",
+   "in 表示“在……里面”。在家里说这间厨房时，kitchen 前要加 the。",
+   "living room 合在一起表示客厅。living 放在 room 前面，两个词之间留空格。",
+   "set the table 是摆放餐具。说正在做时，把 set 的 t 再写一次，然后加 ing。",
+   "get ready for 后面接要准备的事情。这里已经有 be 动词，要把 get 变成 getting。"
+  ],
+  "fillTips": [
+   [
+    "眼前的动作",
+    "Look 提醒我们观察现在。主语是一个人还是几个人？哪组词能同时说清谁在做、正在做？"
+   ],
+   [
+    "主语和 be 动词",
+    "先看是“我”还是“我们”，再选能和这个主语搭配的 be 动词。"
+   ],
+   [
+    "动作词的变化",
+    "前面有 is。正在做的动作需要哪种词形？如果原词是 sit，想想 t 要写几次。"
+   ]
+  ],
+  "clozeTips": [
+   "making 或 having 已经说明动作。看是谁正在做，补上合适的 be 动词。",
+   "先看空格前的 be 动词。“正在做”的动作词，结尾需要怎样变化？",
+   "看空格前的主语是 I 还是复数名词。它和哪个 be 动词搭配？"
   ]
  },
  {
@@ -618,6 +670,32 @@ const englishCourse={units:[
     "milk",
     "three 后直接接可数名词复数 eggs。"
    ]
+  ],
+  "phraseNotes": [
+   "make breakfast 是做早餐，have breakfast 是吃早餐。这里要说给别人准备早餐。",
+   "先说容器 a bowl，再用 of 接碗里的东西。换成两碗时要说 two bowls of。",
+   "a little 表示有一点，后面接不能按个数的东西，比如 milk。少了 a，little 常表示几乎没有。",
+   "cut ... into pieces 表示把东西切成几块。pieces 指切好后的多块，所以要有 s。",
+   "smile 在这里指一次微笑。a 表示一个，big 放在 smile 前面，说明笑得特别开心。"
+  ],
+  "fillTips": [
+   [
+    "问多少",
+    "看空格后面直接接的词。问面包的量，和问有几片面包，数的东西一样吗？"
+   ],
+   [
+    "There be 句型",
+    "留意 be 后面说的是牛奶本身，还是装牛奶的几只杯子。"
+   ],
+   [
+    "数字后面的名词",
+    "数字后面要接可以一个个数的东西。先找出数的是什么，再看需不需要复数。"
+   ]
+  ],
+  "clozeTips": [
+   "two 或 three 后面数的是多个东西。先写名词，再看复数结尾加 s 还是 es。",
+   "从空格后面的名词判断。说的是水的总量，还是几个杯子？",
+   "问数量时，看紧跟在空格后的词。它能一个个数吗？"
   ]
  },
  {
@@ -825,6 +903,32 @@ const englishCourse={units:[
     "practising",
     "can 后面的动词保持原形。"
    ]
+  ],
+  "phraseNotes": [
+   "这里表示在操场上活动，本课用 in the playground。the 指大家知道的那个操场。",
+   "运动前的热身用 warm up。warm 是变暖，up 表示让身体活动起来。",
+   "be good at 是擅长。前面已有 be 动词，填 good at，后面的动作词用 -ing 形式。",
+   "pass the ball 是把球传出去。接上 to 和人名，就说明传给谁。",
+   "work 表示做事，together 表示一起。合起来就是大家共同完成一件事。"
+  ],
+  "fillTips": [
+   [
+    "问谁或什么",
+    "先读句子后面的回答。回答是人名，还是运动项目？"
+   ],
+   [
+    "谁在做动作",
+    "先找问句中有没有 does。已经有 does 和 Who 自己作主语时，后面的动作词有什么不同？"
+   ],
+   [
+    "搭配后的动词",
+    "空格前是介词 at 还是情态动词 can？比较 good at dancing 和 can dance。"
+   ]
+  ],
+  "clozeTips": [
+   "先看答句。老师的名字或家人的称呼指的是人，应该怎样提问？",
+   "看后面的回答。这里要问的是所需物品或所做的事，还是人？",
+   "找出动作是谁做的。my friend 和 they 所指的人数相同吗？"
   ]
  },
  {
@@ -1032,6 +1136,32 @@ const englishCourse={units:[
     "are",
     "主语是 she，提问用 does，get 保持原形。"
    ]
+  ],
+  "phraseNotes": [
+   "说乘坐交通工具，可以用 by 加交通工具名称。by bus 中间不用加 a 或 the。",
+   "near 表示在附近。near the pond 说的是位置，换成 near the school 就是在学校附近。",
+   "feed 表示喂食。feed 后面直接接喂养的对象，例如 feed the ducks。",
+   "keep 在这里表示保持，后面用形容词 quiet，表示保持安静。",
+   "before 表示“在……之前”。后面接 we leave，就说明是在我们离开之前。"
+  ],
+  "fillTips": [
+   [
+    "从回答找线索",
+    "先看回答说的是怎样到达，还是在哪里。选能问出这个信息的词。"
+   ],
+   [
+    "时间和原因",
+    "回答说的是几点，还是为什么？找一找时间词或表示原因的词。"
+   ],
+   [
+    "问句里的 do 或 does",
+    "找到问句中的主语。几只鸭子和一个人搭配的助动词相同吗？"
+   ]
+  ],
+  "clozeTips": [
+   "紧接着的回答指出了位置。想一想，问地点用哪个词？",
+   "紧接着的回答指出了时间。现在要问的是什么时候。",
+   "看到 Because，想一想后面是在解释什么。要怎样提问才能得到这个回答？"
   ]
  },
  {
@@ -1239,6 +1369,32 @@ const englishCourse={units:[
     "Is",
     "You are going to 提问时，把 Are 放在最前。"
    ]
+  ],
+  "phraseNotes": [
+   "next week 是下周。next 已说明是哪一周，前面不加 in。",
+   "by 加交通工具名称表示出行方式。by train 中间不用加 the。",
+   "泛指早晨用 in the morning。说具体某天的早晨时用 on，星期名称 Saturday 要大写。",
+   "buy 表示购买。这里说的是这趟行程要用的票，用 the 指明这些票，tickets 要用复数。",
+   "take photos 表示拍照。拍一张说 take a photo，拍多张用复数 photos。"
+  ],
+  "fillTips": [
+   [
+    "选择 be 动词",
+    "先读 going to 前面是谁的计划。主语换成 I 或 They 时，be 动词要跟着变。"
+   ],
+   [
+    "计划做什么",
+    "going to 已经表达了计划。后面要接哪种形式的动作词？"
+   ],
+   [
+    "问别人的计划",
+    "先想一想陈述句中主语搭配哪个 be 动词。改成一般疑问句时，把它移到句首。"
+   ]
+  ],
+  "clozeTips": [
+   "找到 going to 前面的主语。是谁计划出行？选能和它搭配的 be 动词。",
+   "开车或接人的有几个人？根据人数选择 be 动词。",
+   "计划做的动作跟在 going to 后面。这里需要在动词后加 s 或 ing 吗？"
   ]
  }
 ],audio:{

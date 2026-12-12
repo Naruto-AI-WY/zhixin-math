@@ -1907,3 +1907,10 @@ body.ex-open{overflow:hidden}
  .gt-lesson .gt-body h2{margin-block:10px}
  .gt-lesson .gt-options label:has(span:nth-child(3)){min-height:43px;padding-block:6px}
 }
+
+@media screen{
+ #saveAlert{position:fixed;inset:auto 1rem 1rem auto;z-index:9999;display:flex;gap:1rem;align-items:center;max-width:calc(100% - 2rem);border:1px solid #d3aa72;background:#fff8e9;padding:12px 18px;color:#603608;box-shadow:0 5px 20px #1633351f;border-radius:10px}
+ #saveAlert p{margin:3px 0 0;font-size:14px}
+ #saveAlert .btn{white-space:nowrap}
+}
+@media print{#saveAlert{display:none!important}}

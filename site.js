@@ -2173,7 +2173,7 @@ function archive(f, id) {
       }
     }
     const {extra,dec26,gaps,reel,...other} = parsed;validateReel(reel,check,nat,obj,validDate);validateGap(gaps,check,nat,obj,validDate);validateDesk(dec26,check,nat,obj,validDate);validateBasics(parsed.basics,check,obj,validDate);
-    check(parsed.papers==null||Array.isArray(parsed.papers)&&parsed.papers.every(p=>practiceExam.valid(p)&&validDate(p.date)));
+    check(parsed.papers==null||Array.isArray(parsed.papers)&&parsed.papers.every(p=>practiceExam.valid(p,true)&&validDate(p.date)));
     safeTree(other);
     const stage = a=>nat(a.phase) && a.phase<=2 && nat(a.seed);
     function attempt(a,mixed=false) {
@@ -3402,11 +3402,11 @@ function stopBasicFilm(restore=false){
  bcSession=null;old.release();
  if(restore&&$('basicPane'))$('basicPane').querySelector('[data-bc-open]')?.focus({preventScroll:true})
 }
-function playBasicFilm(run=true){
+function playBasicFilm(run=true,pane=$('basicPane'),id=basicKey(pageNo,subPart),onQuiz=null){
  paperReader.pause();
- const pane=$('basicPane');if(!pane)return;
+ if(!pane)return;
  stopBasicFilm();if(playing||preAudio)stop(false);
- const id=basicKey(pageNo,subPart),story=bcStories[id],[duration,beats]=bcAudio[id],step=+pane.dataset.step;
+ const story=bcStories[id],[duration,beats]=bcAudio[id],step=+pane.dataset.step||0;
  const root=document.createElement('section');
  root.className='bc-film';root.id='bcRoot';root.setAttribute('aria-label',story[0]+'，动画和语音讲解');
  root.innerHTML=`<div class="bc-heading"><span>举例</span><b>${esc(story[0])}</b><button type="button" data-bc="close">${ico('close')}收起</button></div>
@@ -3420,6 +3420,7 @@ function playBasicFilm(run=true){
  <button type="button" data-bc="mute"></button>${ratePick()}</div>
  <small class="bc-alert" role="status"></small>
  <div class="bc-tail"><span>${esc(basicsBank[id][0])}</span><button type="button" data-bc="quiz">${basicLabels[step]} ${ico('arrow')}</button></div></div>`;
+ if(onQuiz)root.querySelector('[data-bc=close]').remove();
  pane.classList.add('bc-live');pane.append(root);pane.scrollTop=0;
  const get=q=>root.querySelector(q),key=n=>get('[data-bc="'+n+'"]'),r=get('input'),art=get('.bc-art'),caption=get('.bc-subtitle');
  const a=new Audio(),reduce=matchMedia('(prefers-reduced-motion: reduce)');
@@ -3440,7 +3441,7 @@ function playBasicFilm(run=true){
   const note=get('.bc-reflect');
   if(finished&&note.hidden)reflect(false);
   note.hidden=!finished;caption.hidden=finished;
-  key('quiz').innerHTML=(finished?'现在试一试':'回到练习')+ico('arrow')
+  key('quiz').innerHTML=(onQuiz?'换题自测':finished?'现在试一试':'回到练习')+ico('arrow')
  }
  function paint(time,force=false){
   at=Math.max(0,Math.min(time,duration));
@@ -3504,6 +3505,7 @@ function playBasicFilm(run=true){
  root.onclick=e=>{
   const cmd=e.target.closest('[data-bc]')?.dataset.bc;
   if(!cmd)return;
+  if(cmd==='quiz'&&onQuiz){onQuiz();return}
   if(cmd==='close'||cmd==='quiz'){
    stopBasicFilm(true);
    if(cmd==='quiz')pane.querySelector('#basicForm input,.bs-options button:not(:disabled),.bs-actions .primary')?.focus({preventScroll:true});
@@ -3518,7 +3520,7 @@ function playBasicFilm(run=true){
   }
  };
  r.oninput=()=>seek(r.value===r.max?duration:+r.value);
- root.onchange=e=>{if(e.target.matches('select')){a.playbackRate=+e.target.value;startClock()}};
+ root.onchange=e=>{if(e.target.matches('select')){if(onQuiz)deskSpeed=+e.target.value;a.playbackRate=+e.target.value;startClock()}};
  bcSession={root,release,pause};
  a.onloadedmetadata=()=>{if(pending!==null){a.currentTime=pending;pending=null}a.playbackRate=deskSpeed};
  a.onended=()=>{if(live()&&!silent)end()};a.onerror=fallback;
@@ -5951,8 +5953,8 @@ function filmLibrary(key){
 let pageNo=0;
 function render(){
  paperReader.close();
- if(location.hash==='#exam'||location.hash==='#exam/sample'){
-  const sample=location.hash==='#exam/sample';
+ if(['#exam','#exam/sample','#exam/short'].includes(location.hash)){
+  const sample=location.hash.split('/')[1];
   history.replaceState(null,'','#paper');render();practiceExam.open(sample);return
  }
  stopBasicFilm();stopScene();stopGapVoice();if(onDesk()&&deskFull)expandDesk(false);stop();const [r,f,id]=(location.hash.slice(1)||'paper').split('/');pick=-1;inGate=false;step=0;pageNo=marked.includes(+f)?+f: r==='story'&&marked.includes(state.dec26?.cursor)?state.dec26.cursor:17;

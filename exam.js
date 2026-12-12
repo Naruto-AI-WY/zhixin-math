@@ -779,7 +779,7 @@ const practiceExam=(()=>{
   const open=r=>['miss','new'].includes(r.status);
   const matches=r=>r.keys.some(k=>w.steps.includes(k));
   const r=candidates.find(r=>open(r)&&matches(r))||candidates.find(open)||candidates.find(matches)||candidates[0];
-  if(r)Object.assign(w,{j:r.j,code:r.code,review:r.status})
+  if(r)Object.assign(w,{j:r.j,t:r.t,code:r.code,review:r.status})
  }
  function revisionPlan(papers=history(),today=day()){
   const work=new Map();
@@ -801,12 +801,32 @@ const practiceExam=(()=>{
     attempts.forEach(k=>w.seen.add(k));
     if(miss.length||help.length){
      const focus=miss.concat(help);
-     const current=focus.map(j=>({code:p.code,j,status:reviewStatus(p,j),keys:stepsAt(p,j),date}));
-     const prior=w.stage===3?[]:(w.groups||[]).flat();
-     const groups=stepGroups(i,prior.concat(current.flatMap(a=>a.keys)));
+     // Keep a source per sub-question. A later grade for the same step
+     // replaces only that step, never an unrelated task from the earlier row.
      const keepMiss=w.last===date&&w.kind==='wrong';
-     const previous=w.stage===0?(w.sources||[]).filter(a=>keepMiss||a.keys.some(k=>!current.some(c=>c.keys.includes(k)))):[];
-     const sources=keepMiss&&!miss.length?previous.concat(current):current.concat(previous);
+     const past=w.stage===0?w.sources||[]:[];
+     const freshPass=new Set();
+     if(p.helped&&w.due<=date&&w.last!==date)for(const j of novel){
+      if(p.partMarks){
+       for(let t=3*j;t<3*j+3;t++)if(p.partMarks[t]==='pass')freshPass.add(partKey(p,t))
+      }else if(!focus.includes(j))for(const key of focusOptions(p.rows[j]))freshPass.add(key)
+     }
+     const prior=w.stage===3?[]:(w.groups||[]).flat();
+     const current=focus.flatMap(j=>tasksAt(p,j).map(t=>{
+      const key=taskKey(p,t);
+      return {code:p.code,j,t,status:taskStatus(p,t),keys:key?[key]:[],scope:focusOptions(p.rows[j]),date}
+     }));
+     const candidates=keepMiss&&!miss.length?past.concat(current):current.concat(past);
+     const sources=[];
+     for(const src of candidates){
+      const inferred=!src.keys.length&&src.scope.length>0;
+      const keys=inferred?src.scope:src.keys;
+      if(past.includes(src)&&keys.length&&keys.every(k=>freshPass.has(k)))continue;
+      if(keys.length&&sources.some(a=>a.code!==src.code&&keys.every(k=>a.keys.includes(k))))continue;
+      sources.push({...src,keys,inferred:inferred||src.inferred})
+     }
+     const groups=stepGroups(i,prior.concat(sources.flatMap(a=>a.keys)));
+     w.inferred=sources.some(a=>a.inferred)||(w.stage<3&&!!w.inferred);
      const kind=miss.length||keepMiss?'wrong':'help';
      Object.assign(w,{stage:0,groups,waiting:groups,sources,kind,due:addDays(date,1),last:date});
      pointToNext(w);
@@ -834,7 +854,7 @@ const practiceExam=(()=>{
    w.label=w.kind==='new'?'还没有纸卷记录':w.kind==='legacy'?'旧卷未记录是否提示':
     w.kind==='wrong'||w.kind==='help'?(w.kind==='wrong'?'做错':'提示后对')+(['fixed','first'].includes(w.review)?' · 已自测':' · 可听讲解'):
     w.stage===1?'独立做对 · 隔两天测':w.stage===2?'换题通过 · 隔周测':'隔周复测通过';
-   if(w.focus)w.label=w.steps.map(k=>focusSteps[k][0]).join('、')+' · '+(w.stage===0?(w.kind==='wrong'?'做错':'提示后对'):w.stage===3?'已通过':'独立对 '+w.stage+' 次')
+   if(w.focus)w.label=(w.inferred?'按题面复测 · ':'')+w.steps.map(k=>focusSteps[k][0]).join('、')+(w.inferred&&w.stage===0?'':' · '+(w.stage===0?(w.kind==='wrong'?'做错':'提示后对'):w.stage===3?'已通过':'独立对 '+w.stage+' 次'))
    if(w.groups?.length>1&&w.stage<3){
     const completed=w.groups.length-w.waiting.length;
     w.label='本轮已测 '+completed+' / '+w.groups.length+' 组 · 接着测'+w.steps.map(k=>focusSteps[k][0]).join('、')
@@ -1583,7 +1603,7 @@ const practiceExam=(()=>{
    if(a.startsWith('explain')){
     const w=plan.items.find(w=>w.i===+a.slice(7)),saved=history().find(p=>p.code===w?.code);
     if(!saved||!reviewItems(saved).includes(w.j))return;
-    const matches=tasksAt(saved,w.j);
+    const matches=tasksAt(saved,w.j).filter(t=>w.t==null||w.t===t);
     fromPlan=true;focusItem=matches.find(t=>['miss','new'].includes(taskStatus(saved,t)))??matches[0];planDraft=doc;doc=saved;view='review';draw();return
    }
    if(a.startsWith('jump')){jump(+a.slice(4));return}

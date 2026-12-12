@@ -717,8 +717,8 @@ function reconcileStudy(oldText,newText){
    const a=base[k],b=ours[k],c=theirs[k];
    if(eq(a,c)||eq(b,c))continue;
    if(eq(a,b)){if(c===undefined)delete result[k];else result[k]=c;continue}
-   if(level==='english'&&['last','speed'].includes(k))continue;
-   if((level==='root'&&k==='english'||level==='english'&&['log','drafts','writing','help','sheets'].includes(k))&&b&&c)
+   if(level==='english'&&['last','speed','reviewRound'].includes(k))continue;
+   if((level==='root'&&k==='english'||level==='english'&&['log','drafts','writing','help','sheets','pendingVariant'].includes(k))&&b&&c)
     result[k]=combine(a||{},b,c,k);
    else conflict()
   }
@@ -1903,7 +1903,12 @@ function reflect(c,rec,fee,revisit=false){
   const amend=$('amend');
   if(!c.choices)rec.marks.forEach((ok,j)=>{if(ok)amend.elements['v'+j].value=rec.values[j]});
   $('readsolution').onclick=()=>show();
-  amend.onsubmit=e=>{e.preventDefault();let answer=markAnswer(e.target,c);if(!answer)return;rec.corrected=answer.ok;save();show(answer);el.scrollIntoView({block:'nearest'})}
+  amend.onsubmit=e=>{e.preventDefault();let answer=markAnswer(e.target,c);if(!answer)return;rec.corrected=answer.ok;save();
+    if(revisit&&rec.corrected){
+     const tag=el.closest('.exercise')?.querySelector('.tag');
+     if(tag){tag.textContent='已订正';tag.classList.remove('wait')}
+    }
+    show(answer);el.scrollIntoView({block:'nearest'})}
  }
  el.scrollIntoView({block:'nearest'})
 }
@@ -1939,7 +1944,7 @@ function markAnswer(form,c,key='v'){
  return {values,marks,ok:marks.every(Boolean)}
 }
 function detailsOf(c,a){
- return `<div class="feedback ${a.ok?'':'help'}"><b>${a.ok?(a.hint?'借助提示做对了':'首答正确'):'先看看第一处不同'}</b><p>${c.fields.map((f,j)=>`${esc(f)}　你填了 ${esc(a.values[j])}　${a.marks[j]?'✓':'参考 '+esc(c.answers[j])}`).join('<br>')}</p><p>${esc(c.why)}</p></div>`
+ return `<div class="feedback ${a.ok?'':'help'}"><b>${a.ok?(a.hint?'借助提示做对了':'首答正确'):a.corrected?'已订正，回看首答':'先看看第一处不同'}</b><p>${c.fields.map((f,j)=>`${esc(f)}　${a.corrected?'首答填了':'你填了'} ${esc(a.values[j])}　${a.marks[j]?'✓':'参考 '+esc(c.answers[j])}`).join('<br>')}</p><p>${esc(c.why)}</p></div>`
 }
 function showTraining(i,fee=false,host=app){
  let s=status(i),rec=listFor(i).at(-1),wait=s.done||s.due>day();
@@ -2081,7 +2086,7 @@ const sources=[
  ['上海市教委 · 2026 学年校历','https://edu.sh.gov.cn/xxgk2_zdgz_jcjy_05/20260605/19ca2cb2e10a47fe86047bcc0bfdd0e8.html','核对学期结束时间与学校安排权限。'],
  ['浦东新区教育发展研究院 · 2026 年 11 月六年级教研','https://jfy.pudong-edu.sh.cn/Web/pdjfy/4560004-4560000018954.htm?Page=36','对照六上简单的代数式、数轴上的距离与绝对值等教学内容。'],
  ['上海市教委 · 2026 年秋季教学用书通知','https://edu.sh.gov.cn/xxgk2_zdgz_jcjy_04/20260810/339e915d906842caaf98736d562df96a.html','核对上海秋季教学用书背景，不能据此确定学校周进度。'],
- ['教育部 · 义务教育课程方案和课程标准（2022 年版）','https://www.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html','国家课程方案和标准的发布依据。'],
+ ['教育部 · 义务教育课程方案和课程标准（2022 年版）','https://hudong.moe.gov.cn/srcsite/A26/s8001/202204/t20220420_619921.html','数学课标见附件 5，英语课标见附件 6。若 PDF 直链无法打开，可从这里查看。'],
  ['教育部 · 义务教育数学课程标准（2022 年版）','https://www.moe.gov.cn/srcsite/A26/s8001/202204/W020220510531636118932.pdf','对照五四学制学段衔接、数与代数的内容要求。'],
  ['数学课标 · 2022 年版 2025 年修订文本','https://tiesto-math.com/standard-2025.pdf','公开副本，非教育部托管。用于对照学段衔接及数与代数的学业要求。'],
  ['教育部 · 中小学日常考试管理通知','https://hudong.moe.gov.cn/srcsite/A06/s3321/202512/t20251216_1423634.html','命题要依据课标和实际教学进度，允许考查应用和探究。'],
@@ -6350,7 +6355,7 @@ function studyPath(){
    const p=papers.find(q=>q.code===source.code);if(!p)continue;
   for(const t of practiceExam.reviewTasks(p)){
    const j=practiceExam.partNo(p,t);
-   if(j!==source.j||p.rows[j][0]!==w.i||!['new','miss'].includes(practiceExam.taskStatus(p,t)))continue;
+   if(j!==source.j||(source.t!=null&&source.t!==t)||p.rows[j][0]!==w.i||!['new','miss'].includes(practiceExam.taskStatus(p,t)))continue;
    const step=practiceExam.focusSteps[practiceExam.taskKey(p,t)],help=practiceExam.taskHelp(p,t);
    put(w.i,source.date,'纸卷第 '+practiceExam.taskLabel(p,t)+' 题 · '+(help?'提示后答对':'待订正'),
      step?.[0]||nameOf(w.i),step?.[2]||oral[w.i],'换题自测','',{code:p.code,task:t,help})

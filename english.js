@@ -26,6 +26,49 @@ const englishDesk=(()=>{
    for(const [k,s] of Object.entries(o[name]||{}))check((name==='writing'?/^[1-6]$/.test(k):validKeys.has(k))&&typeof s==='string'&&s.length<=size)
   }
   check(o.help==null||obj(o.help));for(const [k,x] of Object.entries(o.help||{}))check(validKeys.has(k)&&x===true)
+  check(o.pendingVariant==null||obj(o.pendingVariant));
+  for(const [k,v] of Object.entries(o.pendingVariant||{}))check(validKeys.has(k)&&[0,1].includes(v));
+  check(o.reviewRound==null||obj(o.reviewRound)&&validRound(o.reviewRound))
+ }
+ function clearPending(key){
+  const data=db();
+  for(const name of ['drafts','help','pendingVariant'])if(data[name])delete data[name][key]
+ }
+ // Preserve legacy drafts unless an already answered prompt has changed for a spaced review.
+ function syncPending(q){
+  const data=db(),k=q.key,v=data.pendingVariant?.[k];
+  if(v===q.variant||v==null&&data.drafts?.[k]==null&&!data.help?.[k])return;
+  const previous=summary(k);
+  if(v!=null||previous.last?.variant!==q.variant&&previous.ready)clearPending(k);
+  else (data.pendingVariant??={})[k]=q.variant
+ }
+ function samePrompt(q,notify=true){
+  readOtherStudyTab();
+  if(summary(q.key).variant===q.variant){syncPending(q);return true}
+  if(notify){
+   render();
+   $('enError').textContent='已到复习时间，题目已更新。刚才的作答没有计分，请看新题再试。'
+  }
+  return false
+ }
+ function writeDraft(q,text){
+  if(!samePrompt(q,false))return;
+  const data=edit(),k=q.key;
+  if(text){
+   (data.drafts??={})[k]=text;
+   (data.pendingVariant??={})[k]=q.variant
+  }else if(data.drafts?.[k]!=null){
+   delete data.drafts[k];
+   if(!data.help?.[k]&&data.pendingVariant)delete data.pendingVariant[k]
+  }else return;
+  save()
+ }
+ function noteHelp(q){
+  if(!samePrompt(q))return false;
+  const data=edit();
+  (data.help??={})[q.key]=true;
+  (data.pendingVariant??={})[q.key]=q.variant;
+  save();return true
  }
  const textOf=t=>t.replaceAll('/',' ');
  const clean=s=>s.normalize('NFKC').trim().replace(/[’‘]/g,"'").replace(/[.!?。！？]+$/,'').replace(/\s+/g,' ');
@@ -174,7 +217,12 @@ const englishDesk=(()=>{
  const completed=k=>!!hist(k).at(-1)?.ok;
  const retryRoute=k=>routeFor(k).replace(/(english\/\d+\/)/,'$1retry-');
  function resume(){
-  const due=needs()[0];if(due)return retryRoute(due.key);
+  const todo=needs(),r=db().reviewRound;
+  if(validRound(r)){
+   const k=r.items.slice(r.at).find(k=>todo.some(s=>s.key===k));
+   if(k)return roundRoute(r.items,r.unit,r.filter,k)
+  }
+  if(todo.length)return retryRoute(todo[0].key);
   const last=db().last||'1-read-0';
   if(!completed(last)||db().drafts?.[last])return routeFor(last);
   const n=Number(last[0]),list=keys(n),next=list.indexOf(last)+1;
@@ -358,36 +406,36 @@ const englishDesk=(()=>{
     <div class="en-foot">${button('next',(!solved?.ok?'合上重做':sheetTask?sheetTask.action:round?round.action:j+1<count[mode]?'下一题':kinds[Object.keys(kinds)[Object.keys(kinds).indexOf(mode)+1]])+ico('arrow'),'btn primary')}${solved?.ok?button('again','再做一次','btn flat'):''}${miss?button('compare','对比错答','btn flat','aria-controls="enCompare" aria-expanded="false"'):''}</div>
     ${miss?`<div class="en-compare" id="enCompare" hidden>${miss.text}</div>`:''}`;
    wrap.classList.toggle('en-context',mode==='cloze');wrap.innerHTML=before+(show?success:answer);
-   function rebuild(){
+   function rebuild(write=true){
     if(!sentence||show)return;
     const pool=chunks(q);
     $('enBuilt').innerHTML=arrange(q,steps).map((t,p)=>button('remove-'+p,en(t),'en-piece','aria-label="移除 '+esc(t)+'"')).join('')||'<small>先选第一个词块</small>';
     wrap.querySelectorAll('.en-bits button').forEach(b=>b.disabled=steps.includes(Number(b.dataset.en.split('-')[1])));
     wrap.querySelector('[type=submit]').disabled=steps.length!==pool.length;
-    (edit().drafts??={})[key]=steps.join('-');save()
+    if(write)writeDraft(q,steps.join('-'))
    }
    function move(){
-    if(!solved?.ok){finished=false;attempt=null;steps=[];if(db().drafts)delete db().drafts[key];view();answerFocus();return}
+    if(!solved?.ok){finished=false;attempt=null;steps=[];writeDraft(q,'');view();answerFocus();return}
     if(sheetTask){location.hash=sheetTask.next;return}
     if(round){location.hash=round.next;return}
     if(j+1<count[mode])location.hash=hash(n,mode,j+1);
     else location.hash=hash(n,Object.keys(kinds)[Object.keys(kinds).indexOf(mode)+1])
    }
-   const markHelp=()=>{hint=true;(edit().help??={})[key]=true;save()};
+   const markHelp=()=>{if(!noteHelp(q))return false;hint=true;return true};
    wrap.onclick=e=>{
     const b=e.target.closest('[data-en]');if(!b)return;
     const [op,i]=b.dataset.en.split('-');
     if(op==='readcard'){
-     stopAudio();markHelp();wrap.innerHTML=before+vocabCard(q);wrap.querySelector('.en-lookup')?.remove();const b=wrap.querySelector('[data-en="sound"]');speak(q.answer,b);wrap.querySelector('[data-en=hidecard]')?.focus({preventScroll:true});return
+     stopAudio();if(!markHelp())return;wrap.innerHTML=before+vocabCard(q);wrap.querySelector('.en-lookup')?.remove();const b=wrap.querySelector('[data-en="sound"]');speak(q.answer,b);wrap.querySelector('[data-en=hidecard]')?.focus({preventScroll:true});return
     }
     if(op==='hidecard'){stopAudio();view();wrap.querySelector('input')?.focus();return}
     if(op==='piece'){steps.push(+i);rebuild();if(e.detail===0)answerFocus();return}
     if(op==='remove'){steps.splice(+i,1);rebuild();if(e.detail===0)answerFocus();return}
     if(op==='clear'){steps=[];rebuild();if(e.detail===0)answerFocus();return}
-    if(op==='hint'){markHelp();highlightSource(true);if(!read||!attempt)$('enHint').innerHTML=hintText;
+    if(op==='hint'){if(!markHelp())return;highlightSource(true);if(!read||!attempt)$('enHint').innerHTML=hintText;
      if(wrap.querySelector('[data-en=show]'))b.remove();else b.outerHTML=button('show','看解析','btn flat');
      answerFocus();return}
-    if(op==='show'){markHelp();finished=true;view();answerFocus();return}
+    if(op==='show'){if(!markHelp())return;finished=true;view();answerFocus();return}
     if(op==='next'){move();return}
     if(op==='compare'){
      const box=$('enCompare');box.hidden=!box.hidden;
@@ -399,27 +447,21 @@ const englishDesk=(()=>{
    if(show)return;
    const form=$('enTry'),field=form.querySelector('input[type=text]');
    if(field&&db().drafts?.[key])field.value=db().drafts[key];
-   if(field)field.oninput=()=>{field.setCustomValidity('');(edit().drafts??={})[key]=field.value;save()};
-   if(sentence)rebuild();
+   if(field)field.oninput=()=>{field.setCustomValidity('');writeDraft(q,field.value)};
+   if(sentence)rebuild(false);
    form.onsubmit=e=>{
     e.preventDefault();
     const value=sentence?arrange(q,steps).join(' '):String(new FormData(form).get('v')||'').trim();
     if(!value||/[<>]/.test(value)||/^(?:javascript|data|vbscript):/i.test(value)){
      if(field){field.setCustomValidity('请填写英文单词或词组。');field.reportValidity()}return
     }
-    readOtherStudyTab();
-    if(summary(key).variant!==q.variant){
-     if(db().drafts)delete db().drafts[key];
-     save();render();
-     $('enError').textContent='已到复习时间，题目已更新。刚才的作答没有计分，请看新题再试。';
-     return
-    }
+    if(!samePrompt(q))return;
     const ok=answerOK(q,value);
     const help=hint||!!attempt||!!db().help?.[key]||(read&&!!document.querySelector('.en-lines small:not([hidden])'));
     const row={date:day(),at:Date.now(),value,variant:q.variant,ok,help,...(mode==='cloze'?{revision:2}:{})};
     const rows=edit().log??={};(rows[key]??=[]).push(row);
-    if(db().drafts)delete db().drafts[key];
-    if(db().help)delete db().help[key];
+    clearPending(key);
+    if(ok)advanceRound(key);
     if(ok){solved=row;rememberAnswer(row)}else attempt=row;
     save();steps=[];view();
     const box=$('enTasks');if(box)box.innerHTML=practiceList(n,mode,j);
@@ -446,6 +488,19 @@ const englishDesk=(()=>{
   const code=list.map(k=>all.indexOf(k)).join('.');
   return retryRoute(here)+'/round/'+n+'/'+filter+'/'+code
  }
+ function validRound(r){
+  return !!r&&Number.isInteger(r.unit)&&r.unit>=1&&r.unit<=units.length&&
+   typeof r.filter==='string'&&filterPattern.test(r.filter)&&Array.isArray(r.items)&&
+   r.items.length>0&&r.items.length<=roundSize&&new Set(r.items).size===r.items.length&&
+   r.items.every(k=>validKeys.has(k))&&Number.isInteger(r.at)&&r.at>=0&&r.at<r.items.length
+ }
+ function advanceRound(key){
+  const r=db().reviewRound;
+  if(!validRound(r)||r.items[r.at]!==key)return;
+  const at=r.items.findIndex((k,i)=>i>r.at&&needs([k]).length);
+  if(at<0)delete edit().reviewRound;
+  else edit().reviewRound={...r,at}
+ }
  function roundContext(q){
   const [flag,n,filter,items]=location.hash.split('/').slice(3);
   const todo=needs().map(s=>s.key);
@@ -461,6 +516,8 @@ const englishDesk=(()=>{
    return roundContext(q)
   }
   const at=list.indexOf(q.key),next=list.slice(at+1).find(k=>todo.includes(k)),back='english/'+n+'/review/'+filter;
+  // Revisiting a solved result via Back must not replace the unfinished round.
+  if(todo.includes(q.key))edit().reviewRound={unit:+n,filter,items:list,at};
   return {back,place:'本轮 '+(at+1)+' / '+list.length,next:next?roundRoute(list,n,filter,next):back,action:next?'下一项':'本轮完成，回记录'}
  }
  function latestMiss(key){
@@ -731,6 +788,7 @@ const englishDesk=(()=>{
   const round=q&&review?roundContext(q):null,sheetTask=!round&&sheetContext(q),selectedDate=location.hash.split('/')[3];
   const backDate=mode==='sheet'&&/^\d{4}-\d{2}-\d{2}$/.test(selectedDate)&&!db().sheets?.[sheet]?.draft&&db().sheets?.[sheet]?.grades?.[selectedDate]?selectedDate:'';
   logSpeed=db().speed||1;
+  if(q)syncPending(q);
   if(scored||mode==='write'){edit().last=id(n,mode,j);save()}
   app.innerHTML=`<div class="en-page">${menu(n)}<div class="en-main">
   <div class="en-head"><div><h1 lang="en">Unit ${n}　${u.name}</h1><p>${u.cn}　·　配合课本 <span lang="en">${u.ref}</span>　·　${u.rule}</p></div>
@@ -765,7 +823,7 @@ const englishDesk=(()=>{
    else if(op==='translate'){
     const show=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(show));b.textContent=show?'收译文':'看译文';
     root.querySelectorAll('.en-lines small').forEach(k=>k.hidden=!show);
-    if(show&&$('enTry')){(edit().help??={})[q.key]=true;save()}
+    if(show&&$('enTry'))noteHelp(q)
    }else if(op==='print'){stopAudio();printView(n)}
    else if(op==='reopen'){stopAudio();printView(+b.dataset.code[0],b.dataset.code)}
   }

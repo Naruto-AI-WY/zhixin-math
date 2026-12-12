@@ -1503,7 +1503,7 @@ function home(){
  let coming=core.map(status).filter(s=>s.due>day()).sort((a,b)=>a.due.localeCompare(b.due))[0];
  let tomorrow=active&&(active.phase>0||active.again||active.active||listFor(i).length);
  const mixed=w>=3&&w<=4&&nToday===0&&!pool.some(s=>s.phase>0||s.again);
- app.innerHTML=`<div class="lead"><div><div class="cap">上海预初　/　六年级上学期　/　数学</div><h1>今天，学透一道题</h1></div>${go('plan',ico('time')+(countdown>=0?'距'+(state.exam?'校考':'学期结束')+' '+countdown+' 天':'查看复习安排')+ico('next'),'flat')}</div>
+ app.innerHTML=`<div class="lead"><div><div class="cap">上海预初　/　六年级上学期　/　数学</div><h1>今天，学透一道题</h1></div><div class="row wrap">${practiceExam.paperPlanLink()}${go('plan',ico('time')+(countdown>=0?'距'+(state.exam?'校考':'学期结束')+' '+countdown+' 天':'查看复习安排')+ico('next'),'flat')}</div></div>
  <div class="desk"><section class="feature"><div class="featurecopy"><div class="cap">${active&&!mixed?'12 月月考　·　第 '+i+' 题　 /　 '+(tomorrow?active.txt:group(i)):'期末复习　/　前两章'}</div>
  <h2>${mixed?'换个问法，\n还能做出来吗？':!active?coming?'今天的练习已完成':'先歇一歇，回顾进步':tomorrow?'独立试一试\n'+nameOf(i):brief(i)}</h2>
  <p>${mixed?'抽三道新题，先自己做，再对照步骤。':!active?coming?'下一次在 '+md(coming.due)+'，练习'+nameOf(coming.i)+'。':'已有记录可以回顾，空白题也可以单独核对。':tomorrow?(active.again?'新记录中又遇到了这类错题，今天用一道新题找一找卡住的步骤。':'先不看原题和提示，写出你想到的第一步。'):i===17?'先摆好第一个正方形，再数后来添了几次。':i===18?'移动数轴上的点，看看两段距离怎样变化。':'边看图边听讲解，再把方法讲给家长听。'}</p>
@@ -1904,7 +1904,7 @@ function report(){
  let pool=priority(),next=pool[0],due=core.map(status).filter(s=>s.due>day()).sort((a,b)=>a.due.localeCompare(b.due))[0],mix=(state.mixes||[]).flat();
  let a=next||due,i=a?.i;
  app.innerHTML=lead('家长报告','判断依据来自原卷圈记、首次作答、隔期练习和家长录入的后续表现。',go('log/new',ico('plus')+'记录新表现'))+`<div class="call"><div><h2>${a?(next?'建议先看':'下次 '+md(a.due)+' 再看')+'第 '+i+' 题 · '+nameOf(i):'前两章的练习已告一段落'}</h2><p>${a?oral[i]:'检查空白题原因，记录学校同类题的实际表现。'}</p></div>${a?go(next&&(next.again||listFor(i).length)?'train/'+i:'lesson/'+i,next?'一起看看':'回看讲解'):go('paper','核对原卷')}</div>
- <div class="sheet meters">${[['已练题型',total+' / 12'],['第一道独立答对',total?first.filter(x=>x.ind).length+' / '+total:'待练习'],['隔周独立通过',passed+' / 12'],['小测做对',mix.length?mix.filter(x=>x.ok).length+' / '+mix.length:'未小测']].map(([t,n])=>`<div><small>${t}</small><h2>${n}</h2></div>`).join('')}</div>
+ <div class="xp-report">${practiceExam.paperPlanLink()}<span>纸卷按实际作答日单独安排，下方统计来自线上练习。</span></div><div class="sheet meters">${[['已练题型',total+' / 12'],['第一道独立答对',total?first.filter(x=>x.ind).length+' / '+total:'待练习'],['隔周独立通过',passed+' / 12'],['小测做对',mix.length?mix.filter(x=>x.ok).length+' / '+mix.length:'未小测']].map(([t,n])=>`<div><small>${t}</small><h2>${n}</h2></div>`).join('')}</div>
  <p class="small topspace">12 类含待确认的第 26 题。第 25 题费用练习和第 27 题单列。先学讲解后第一次无提示答对，只说明当次会做。学校能否独立运用，要用后续记录验证。</p>
  <div class="topline2 spread"><h2>按题型追踪</h2><a href="#paper">核对原卷 ${ico('next')}</a></div>
  <div class="sheet list checks">${marked.map(n=>{
@@ -5953,7 +5953,7 @@ function filmLibrary(key){
 let pageNo=0;
 function render(){
  paperReader.close();
- if(['#exam','#exam/sample','#exam/short'].includes(location.hash)){
+ if(['#exam','#exam/sample','#exam/short','#exam/second','#exam/plan'].includes(location.hash)){
   const sample=location.hash.split('/')[1];
   history.replaceState(null,'','#paper');render();practiceExam.open(sample);return
  }

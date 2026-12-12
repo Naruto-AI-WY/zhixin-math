@@ -1397,13 +1397,17 @@ function board(id,s,t) {
           g+=note('同样的距离，方向相反');
         }
       }else{
-        const p=s===3?1:phase(.03,.51),q=s===3?1:phase(.38,.85);
+        // Count the twelfths at the ticks rather than leaving dots between positions on pause.
+        const count=(start,end,n)=>s===3?n:Math.floor(Math.min(1,Math.max(0,(t-start)/(end-start)))*n);
+        const a=count(.01,.46,8),b=count(.46,.96,9),left=432-32*a,right=432-32*b;
         g+=arrow(27,461,112,ink,2.5)+repeat(13,i=>seg(48+i*32,104,48+i*32,120,ink,2));
         g+=T(48,146,'−5',ink,22)+T(432,146,'−4',ink,22);
-        g+=arrow(432,432-256*p,76,green)+arrow(432,432-288*q,164,amber);
-        g+=seg(176,76,176,112,green,2,dash)+seg(144,112,144,164,amber,2,dash);
-        g+=dot(432-256*p,112,8,green)+dot(432-288*q,112,8,amber);
-        g+=T(252,44,'−4又2/3　左移 8 格',green,22)+T(240,202,'−4又3/4　左移 9 格',och,22);
+        g+=arrow(432,left,76,green)+arrow(432,right,164,amber);
+        g+=(a?seg(left,76,left,112,green,2,dash):'')+(b?seg(right,112,right,164,amber,2,dash):'');
+        g+=dot(left,112,8,green)+dot(right,112,left===right?4:8,amber);
+        const heading=(n,total,label)=>n===total?label+'　左移 '+n+' 格':n?'已经左移 '+n+' 格':'从 −4 出发';
+        g+=T(240,40,heading(a,8,'−4又2/3'),green,22)+T(240,208,heading(b,9,'−4又3/4'),och,22);
+        g+=T(69,72,'每格 1/12',ink,16);
         if(s===3)g+=arrow(144,144+32*f,134,green,3)+tick(397,41,later);
       }
       break;
@@ -1555,14 +1559,18 @@ function board(id,s,t) {
         const c=s===2?och:green;
         g+=T(135,31,'看大小',ink,18)+T(355,31,'看正负号',ink,18);
         g+=box(65,48,141,141,soft,green,0,2);
-        const W=s===1?141*f:s===2?141-94*f:47,H=s===3?141-94*f:141;
-        g+=box(65,48,W,H,s===2?peach:mint,'none',0);
-        g+=box(65,48,W,H,'none',c,0,2);
-        for(let i=1;i<3;i++){
-          if(s>=2)g+=seg(65+47*i,48,65+47*i,48+141*(s===2?f:1),green,1.8);
-          if(s===3)g+=seg(65,48+47*i,65+141*f,48+47*i,green,1.8);
+        // Draw complete, fixed-size parts so a paused frame never shows a false fraction.
+        const W=s===1?141:47,H=s===3?47:141;
+        if(s>1){
+          g+=fade(.55*(1-f),box(65,48,s===2?141:47,141,s===2?mint:peach,'none',0));
+          for(let i=1;i<3;i++){
+            g+=seg(65+47*i,48,65+47*i,189,green,1.8);
+            if(s===3)g+=seg(65,48+47*i,206,48+47*i,green,1.8);
+          }
         }
-        g+=T(355,85,s===2?'正 ÷ 负':'负 ÷ 负',ink,23)+fade(later,chip(355,140,130,s===2?'负数':'正数',c,s===2?peach:mint,21));
+        g+=fade(.25+.75*f,box(65,48,W,H,s===2?peach:mint,c,0,2));
+        g+=T(355,81,s===2?'正 ÷ 负':'负 ÷ 负',ink,23);
+        g+=fade(phase(.17,.6),T(355,143,['','1','−1/3','1/9'][s],c,27));
         g+=note(['','同一个非零数相除，得到 1','取 3 份中的 1 份，添上负号','取 9 份中的 1 份，结果为正'][s],c);
       }
       break;
@@ -3991,15 +3999,15 @@ function drawAnswer(){
   }
  }
 }
-function deskHint(i,last,q){
+function deskHint(i,last,q,partIndex=subPart){
  if(!last)return q.hint;
- const j=i===17&&subPart===1?findExpr(last.value):q.choices?.indexOf(last.value);
- if(i===17&&subPart===1)return ['只摆一格试试。4＋3×1 等于 7，比第一格多出来的三根，放在哪里？','摆两个正方形，靠在一起的那条边，会不会被算了两次？','', '每一个都只算三根，第一格靠左的那一根怎么办？'][j]||q.hint;
- if(i===18&&subPart===0)return ['把小球放在 0。左边 4 格、右边 1 格，加起来符合条件吗？','把点放在 −4，那两段分别有多长？','把点放在 −5。往右走到两个端点，最左一格经过了几次？'][j]||q.hint;
- if(i===23&&subPart===0&&linearMatch(last.value,'4a-6b+3c'))return '式子的值相同，化简还没完成。先去括号，再合并同类项，让 a、b、c 各只出现一次，算出每一项的系数。';
- const tailor=paperClue(i,subPart,j,last.value);if(tailor)return tailor;
- if(i===21&&subPart===0&&num(last.value)<0)return '平方只作用在 4 上。前一个括号是负数，后面乘的 −16 也是负数，积应该是什么符号？';
- if(i===24&&subPart===0&&linearMatch(last.value,'36-6*(6-x)'))return '底乘高算出的是一个长方形的面积。空白三角形只占这个长方形的几分之几？';
+ const j=i===17&&partIndex===1?findExpr(last.value):q.choices?.indexOf(last.value);
+ if(i===17&&partIndex===1)return ['只摆一格试试。4＋3×1 等于 7，比第一格多出来的三根，放在哪里？','摆两个正方形，靠在一起的那条边，会不会被算了两次？','', '每一个都只算三根，第一格靠左的那一根怎么办？'][j]||q.hint;
+ if(i===18&&partIndex===0)return ['把小球放在 0。左边 4 格、右边 1 格，加起来符合条件吗？','把点放在 −4，那两段分别有多长？','把点放在 −5。往右走到两个端点，最左一格经过了几次？'][j]||q.hint;
+ if(i===23&&partIndex===0&&linearMatch(last.value,'4a-6b+3c'))return '式子的值相同，化简还没完成。先去括号，再合并同类项，让 a、b、c 各只出现一次，算出每一项的系数。';
+ const tailor=paperClue(i,partIndex,j,last.value);if(tailor)return tailor;
+ if(i===21&&partIndex===0&&num(last.value)<0)return '平方只作用在 4 上。前一个括号是负数，后面乘的 −16 也是负数，积应该是什么符号？';
+ if(i===24&&partIndex===0&&linearMatch(last.value,'36-6*(6-x)'))return '底乘高算出的是一个长方形的面积。空白三角形只占这个长方形的几分之几？';
  return q.hint
 }
 function findExpr(s){return rqs(17)[1].choices.findIndex(v=>linearMatch(s,v)===true)}
@@ -5443,7 +5451,10 @@ function storyShape(i,t,stage=0){
      v(p,`<rect x="${x}" y="${y-29}" width="110" height="58" fill="${k===4?'#ffe3b1':'#d8f3e8'}" rx="14" stroke="#17463f" stroke-width="2"/>`+txt(x+55,y+8,values[k]+' 元',22))
     }).join('')+v(e(.74,.85),txt(380,335,'＋4.5 再减 2.5，合起来是 ＋2 元',23,'#007665'))
   }
-  case 27:return t<.35?mix(0,e(0,.32)):t<.54?mix(1,e(.35,.5)):t<.79?mix(2,e(.54,.76)):mix(3,e(.79,.965));
+  case 27:{
+    const [,,a,b,c]=scClips.t27[1].map(v=>v[0]);
+    return t<a?mix(0,e(0,a)):t<b?mix(1,e(a,b)):t<c?mix(2,e(b,c)):mix(3,e(c,.98));
+  }
  }
  return ''
 }
@@ -5906,6 +5917,30 @@ function scGuide(i,k){
 let scStopper=null;
 function stopScene(){if(scStopper)scStopper();scStopper=null}
 window.addEventListener('pagehide',stopScene);
+const scBefore={
+  1:'每个选项都读一遍。哪个在说两边相等？',
+  6:'给最后一组补上两个空位，组数会变吗？',
+  10:'钟面一圈是 60 分钟。25 分钟占这一圈的几分之几？',
+  12:'把一个 0.125 和一个 −8 配成一对，能配几对？',
+  15:'两段距离加起来是 0，每一段可能大于 0 吗？',
+  16:'绝对值外还有一个负号。两个数都在 0 的哪一边？',
+  17:'第一个正方形摆好了，还要再摆几个？',
+  18:'点刚好在端点时，两段距离加起来还是 5 吗？',
+  21:'指数 2 紧跟着谁？前面的负号也一起平方吗？',
+  24:'沿着右边从上往下看，空白三角形的高有多长？',
+  25:'要算到周四收盘，表格里哪一天的变化可以先遮住？',
+  26:'经过 A 点后还要回公司，最后一段有多远？',
+  27:'四个相同的数排成一行，中间能放几个除号？'
+};
+function storyMistake(i){
+ const parts=recFor(i).parts,order=focusIndices(i);
+ const ids=[...order,...rqs(i).map((_,j)=>j).filter(j=>!order.includes(j))];
+ const misses=ids.flatMap(j=>{
+  const tries=parts[j]?.tries,miss=tries?.findLast(t=>!t.ok);
+  return miss?[{j,miss,solved:!!tries.at(-1).ok}]:[]
+ });
+ return misses.find(v=>!v.solved)||misses[0]
+}
 function scLesson(i,k){
  const c=storyGuide[i],q=scData(i),id=(k?'t':'g')+i,[duration,cues]=scClips[id],stage=k?'原题点拨':'生活动画',jump=!k&&handTopics[i]?3:k+1,next=go(scTo(i,jump),scNames[jump]+' '+ico('arrow'),'primary'),last=q.pick.at(-1),clock=x=>'0:'+String(Math.floor(x+1e-6)).padStart(2,'0');
  let playRequest=0,playFailed=false,unveiled=false,audio=null,raf=0,gone=false,atGate=false,passed=!!last,rate=deskSpeed,ratio=0,lastTime=-1,subtitle=-1,quiet=false;
@@ -5925,16 +5960,16 @@ function scLesson(i,k){
  function right(){
   const rec=scData(i),answer=rec.pick.at(-1)?.k,has=answer!==undefined,correct=answer===c.answer;
   if(k){
-   const part=recFor(i).parts[i===17?1:i===12?2:0],tries=part?.tries||[],oops=tries.find(x=>!x.ok),pick=rec.pick[0];
+   const prev=storyMistake(i),oops=prev?.miss,pick=rec.pick.at(-1);
    if(!unveiled){
-    sheetMath.set(side,`<div class="sc-eyebrow">${ico('hint')} 带着问题看动画</div><h2>${gapBank[i].ask}</h2><div class="sc-orig">${i===27?'练习规则　四个相同的非零数从左向右依次相除。这里只验证规则，不猜测照片上模糊的上标。':i===25?'上周五每股 20 元。周一至周五的涨跌依次为 ＋4、−2、＋4.5、−2.5、−3 元。求周四收盘价。':originalPrint(i)}</div><div class="sc-bottom">${scBtn('open','揭开原题方法 '+ico('next'),'btn primary')}${go(scTo(i,2),'先试新题','flat')}</div>`);
+    sheetMath.set(side,`<div class="sc-eyebrow">${ico('hint')} 带着问题看动画</div><h2>${scBefore[i]}</h2><div class="sc-orig">${i===27?'练习规则　四个相同的非零数从左向右依次相除。这里只验证规则，不猜测照片上模糊的上标。':i===25?'上周五每股 20 元。周一至周五的涨跌依次为 ＋4、−2、＋4.5、−2.5、−3 元。求周四收盘价。':originalPrint(i)}</div><div class="sc-bottom">${scBtn('open','揭开原题方法 '+ico('next'),'btn primary')}${go(scTo(i,2),'先试新题','flat')}</div>`);
     return
    }
    sheetMath.set(side,`<div class="sc-eyebrow">${ico('hint')} 从例子到原题</div>
    <h2>${c.title}</h2><p>${c.connect}</p>
    <div class="sc-math">${c.method}</div>
-   ${oops?`<div class="sc-note"><b>重做时曾填　${esc(sheetMath.answer(oops.value))}</b><p>${esc(gapBank[i].ask)}</p></div>`:pick&&pick.k!==c.answer?`<div class="sc-note"><b>刚才猜了「${esc(c.options[pick.k])}」</b><p>${esc(c.explain[pick.k])}</p></div>`:`<div class="sc-note"><b>讲给家长听</b><p>${gapBank[i].ask}</p></div>`}
-   <div class="sc-bottom">${next}${go('paper/'+i,'重做原题','flat')}</div>`);
+   ${oops?`<div class="sc-note"><b>${prev.solved?'已经订正':'再看这一步'} · ${esc(rqs(i)[prev.j].label)}</b><p>当时填了 ${esc(sheetMath.answer(oops.value))}。${esc(deskHint(i,oops,rqs(i)[prev.j],prev.j))}</p></div>`:pick&&pick.k!==c.answer?`<div class="sc-note"><b>刚才猜了「${esc(c.options[pick.k])}」</b><p>${esc(c.explain[pick.k])}</p></div>`:`<div class="sc-note"><b>讲给家长听</b><p>${gapBank[i].ask}</p></div>`}
+   <div class="sc-bottom">${next}${prev?go('paper/'+i+'/part-'+prev.j,prev.solved?'回看订正':'订正这一步','flat'):go('paper/'+i,'重做原题','flat')}</div>`);
    return
   }
   sheetMath.set(side,`<div class="sc-eyebrow">${ico('hint')} ${atGate?'停一停，轮到你想了':has?'先猜，再验证':'先猜一猜'}</div><h2>${c.ask}</h2>

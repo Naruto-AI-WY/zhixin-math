@@ -754,9 +754,27 @@ function readOtherStudyTab(){
   applyStudyUpdate(next);savedText=raw
  }catch{localOK=false;storageLabel()}
 }
+let reportRefreshTimer;
 window.addEventListener('storage',e=>{
  if(e.key!==null&&e.key!==key)return;
  if(document.querySelector('dialog[open]'))return;
+ if(['#report/english','#report/school'].includes(location.hash)){
+  const panel=location.hash;
+  clearTimeout(reportRefreshTimer);
+  reportRefreshTimer=setTimeout(()=>{
+   if(location.hash!==panel||document.querySelector('dialog[open]'))return;
+   const y=scrollY,select=$('frSubject'),subject=select?.value,focused=select&&document.activeElement===select;
+   const marks=new Set([...app.querySelectorAll('details[open]>summary')].map(s=>s.textContent));
+   render();
+   const after=$('frSubject');
+   if(subject&&after&&[...after.options].some(o=>o.value===subject)){
+    after.value=subject;after.dispatchEvent(new Event('change'));if(focused)after.focus({preventScroll:true})
+   }
+   for(const el of app.querySelectorAll('details>summary'))if(marks.has(el.textContent))el.parentElement.open=true;
+   window.scrollTo(0,y)
+  },400);
+  return
+ }
  if(['#report','#report/english','#report/school','#learn','#plan'].includes(location.hash)&&!document.querySelector('main input:focus,main textarea:focus,main select:focus'))render()
 });
 
@@ -2016,6 +2034,14 @@ function report(){
  }).join('')}</div><div class="note">家庭复习采用两次间隔检查。同类题独立做对 2 天后换情境，再独立做对 7 天后复测。答错或看提示后，隔天换一道同类题。后续学校记录若标明“又错”，会重新进入优先队列。小测独立统计。${state.supplement?.length?'第 25 题自选费用练习已做 '+state.supplement.length+' 次。':''}</div>`
 }
 
+function englishArchive(){
+ const list=Object.entries(state.english?.sheets||{}),draft=list.find(([key,row])=>/^[1-6]-[0-9A-Z]{10}$/.test(key)&&row.draft);
+ const graded=list.filter(([,row])=>Object.keys(row.grades||{}).length).length;
+ const summary=list.length?'已保存 '+list.length+' 套，已批改 '+graded+' 套'+(draft?'。卷号 '+esc(draft[0])+' 有暂存的批改。':'。'):'按单元出卷，输入卷号可重开学生卷与家长解析。';
+ return `<div class="paper-line ar-en-sheets"><div><h3>英语单元卷</h3><p class="small">${summary}</p></div><div class="row wrap">
+  ${draft?go('english/'+draft[0][0]+'/sheet-'+draft[0],'继续批改'):go('report/english','查看英语复习','flat')}
+  ${go('english/1/sheets',ico('book')+'英语纸卷')}</div></div>`
+}
 function archive(f, id) {
   const subjects = ['数学','语文','英语','科学','历史','地理','道德与法治','体育与健康','音乐','美术','信息科技','劳动','其他'];
   const kinds = ['考试','作业','日常'];
@@ -2067,7 +2093,7 @@ function archive(f, id) {
   }
   function index() {
     root.innerHTML = lead('学习档案','按科目记录考试、作业和日常学习。','<div class="row wrap">'+englishDesk.entry()+go('log/new',ico('plus')+'新增记录','primary')+'</div>') + banner +
-      `<section class="study-papers sheet archive-papers">${paperLine(practiceExam.history())}</section><div class="cols"><section><div class="spread ar-filter">
+      `<section class="study-papers sheet archive-papers">${paperLine(practiceExam.history())}${englishArchive()}</section><div class="cols"><section><div class="spread ar-filter">
         <h2>学习记录 <span class="small" id="ar-count"></span></h2>
         <select aria-label="按科目筛选" data-log="filter">${options(['全部科目',...subjects],selected)}</select>
       </div><div id="ar-rows"></div></section>
@@ -2075,9 +2101,10 @@ function archive(f, id) {
         <h2>家庭备份</h2>
         <p>记录保存在当前浏览器。换设备或清理浏览器前，请先导出备份。</p>
         ${buttons('backup','导出全部记录','primary')}
-        ${buttons('restore','恢复备份')}
+        <div class="ar-data-row">${buttons('verify','检查备份')}${buttons('restore','恢复备份')}</div>
+        <input type="file" data-log="inspect" hidden accept=".json,application/json">
         <input type="file" data-log="json" hidden accept=".json,application/json">
-        <p class="small">JSON 包含练习进度、答题记录和所有科目的档案。照片和 PDF 请另存原件。</p>
+        <p class="small">选“检查备份”可对照本机和文件里的记录数。照片和 PDF 请另存原件。</p>
         <hr class="cut">
         <h3>新试卷里还有同类题吗？</h3><p>记录数学学习时，按 12 月卷的题型勾选结果。再次做错的题型会影响复习顺序。</p>
         ${go('report/school','查看各科成绩 '+ico('next'),'flat')} ${go('report','查看家长报告 '+ico('next'),'flat')}
@@ -2342,25 +2369,78 @@ function archive(f, id) {
     });
     return parsed;
   }
-  async function restore(file) {
-    if (!file) return;
+  function backupCounts(data){
+    const values=obj=>Object.values(obj||{}),num=list=>Array.isArray(list)?list.length:0;
+    const total=(list,fn)=>values(list).reduce((n,item)=>n+fn(item),0);
+    const extra=data.extra||[],eng=data.english||{},sheets=values(eng.sheets);
+    return [
+      ['自行登记的学习记录',num(extra)],
+      ['数学原题作答',total(data.dec26?.data,r=>total(r?.parts,p=>num(p?.tries)))],
+      ['数学基础练习作答',total(data.basics,g=>total(g,num))],
+      ['数学专项作答',num(data.attempts)],
+      ['数学纸卷',num(data.papers)],
+      ['数学纸卷批改',values(data.papers).filter(p=>Array.isArray(p?.missed)).length],
+      ['英语线上作答',total(eng.log,num)],
+      ['英语表达练习',values(eng.writing).filter(s=>s?.trim()).length],
+      ['英语纸卷',sheets.length],
+      ['英语纸卷批改',total(sheets,s=>values(s?.grades).length)],
+      ['附件信息（不含原件）',total(extra,r=>num(r.attachments))]
+    ]
+  }
+  function inspectBackup(backup,name,stamp){
+    const local=backupCounts(state),incoming=backupCounts(backup);
+    const dialog=document.createElement('dialog');
+    dialog.className='ar-preview';dialog.setAttribute('aria-labelledby','ar-preview-name');
+    const smaller=incoming.some((r,j)=>r[1]<local[j][1]);
+    dialog.innerHTML=`<h2 id="ar-preview-name">检查学习备份</h2>
+     <p class="ar-file">${esc(name)}</p>
+     <table><thead><tr><th scope="col">主要记录</th><th scope="col">本机</th><th scope="col">备份文件</th></tr></thead>
+     <tbody>${local.map(([title,n],j)=>`<tr><th scope="row">${title}</th><td>${n}</td><td class="${incoming[j][1]<n?'ar-fewer':''}">${incoming[j][1]}</td></tr>`).join('')}</tbody></table>
+     <p class="ar-preview-note">文件格式检查通过，当前记录未改变。${smaller?'有些记录比本机少，请先核对。':''}恢复会替换本机全部学习记录，照片和 PDF 需另存原件。</p>
+     <div class="row"><button class="btn flat" type="button" data-verify="use">恢复这份备份</button><button class="btn primary" type="button" data-verify="close" autofocus>检查完毕</button></div>`;
+    root.append(dialog);
+    dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+    dialog.querySelector('[data-verify=close]').onclick=()=>dialog.close();
+    dialog.querySelector('[data-verify=use]').onclick=()=>{dialog.close();applyBackup(backup,stamp)};
+    dialog.showModal()
+  }
+  async function restore(file,previewOnly=false) {
+    if(!file)return;
+    readOtherStudyTab();
+    let stamp;
+    try{stamp=localStorage.getItem(key)}catch{stamp=undefined}
     let backup;
-    try { backup = checkBackup(await file.text()); }
-    catch { return notice('这份文件不是有效的知新备份，当前记录未改变。请使用本站导出的 JSON 文件。',true); }
-    if (!root.isConnected) return;
-    if (!confirm(`将恢复 ${backup.extra.length} 条学习记录、${backup.attempts.length} 次数学专项作答及 ${Object.keys(backup.english?.log||{}).length} 项英语练习进度。这会覆盖当前进度和记录，照片及 PDF 原件不在备份中。确认恢复吗？`)) return;
-    try {
+    try { backup=checkBackup(await file.text()) }
+    catch {return notice('这份文件不是有效的知新备份，当前记录未改变。请使用本站导出的 JSON 文件。',true)}
+    if(!root.isConnected)return;
+    if(previewOnly)inspectBackup(backup,file.name,stamp);
+    else applyBackup(backup,stamp)
+  }
+  function applyBackup(backup,stamp){
+    const summary=data=>{
+      const rows=backupCounts(data);
+      return `${rows[0][1]} 条学习记录，${rows[4][1]} 套数学卷，${rows[8][1]} 套英语卷，${rows[6][1]} 次英语作答`
+    };
+    const before=backupCounts(state),smaller=backupCounts(backup).some((r,i)=>r[1]<before[i][1]);
+    try{
+      const current=()=>localStorage.getItem(key);
+      const outdated=()=>notice('检查期间其他页面更新了记录。请重新核对备份，当前记录未改变。',true);
+      if(current()!==stamp||saveConflict)return outdated();
+      if(!confirm(`本机有 ${summary(state)}。\n备份有 ${summary(backup)}。\n\n${smaller?'备份中的部分记录比本机少。':''}恢复会覆盖当前全部进度和记录，照片及 PDF 原件不在备份中。确认恢复吗？`))return;
+      if(current()!==stamp)return outdated();
       backup.restoredAt=Date.now();
       localStorage.setItem(key,JSON.stringify(backup));
       window.removeEventListener('beforeunload',warnStudyLoss);
-      location.reload();
-    } catch { notice('浏览器无法写入备份，请检查本地存储空间和权限。当前记录未改变。',true); }
+      location.reload()
+    }catch{notice('浏览器无法写入备份，请检查本地存储空间和权限。当前记录未改变。',true)}
   }
+
+
   if (adding || editing) formPage(); else index();
   root.addEventListener('change',e=>{
     const action=e.target.dataset.log;
     if (action==='filter') { archive.filter=e.target.value; list(); }
-    if (action==='json') { restore(e.target.files[0]); e.target.value=''; }
+    if (action==='json'||action==='inspect') { restore(e.target.files[0],action==='inspect'); e.target.value=''; }
     if (action==='subject'||e.target.matches('.ar-choices input')) updateTopicPanel();
   });
   root.addEventListener('submit',async e=>{
@@ -2379,6 +2459,7 @@ function archive(f, id) {
     if (!button) return;
     const {log,record,n}=button.dataset;
     if (log==='backup') exportData();
+    if (log==='verify') find('[data-log="inspect"]').click();
     if (log==='restore') find('[data-log="json"]').click();
     if (!record) return;
     const r=state.extra.find(row=>row.id===record);
@@ -6253,9 +6334,9 @@ function studyButton(a,label=a.cta,style='primary'){
 const paperShelf=(code='',label='我的试卷')=>`<button type="button" class="btn shelf-link" data-papers-open="${code}">${ico('book')}${label}</button>`;
 function paperLine(papers){
  const toCheck=papers.find(practiceExam.paperDateToCheck);
- if(toCheck)return `<div class="paper-line"><div><h3>家庭练习卷</h3><p class="small">卷号 ${toCheck.code} · 作答日期待核对，原批改已保留。</p></div><div class="row wrap">${practiceExam.launch()}${paperShelf(toCheck.code,'核对日期')}</div></div>`;
+ if(toCheck)return `<div class="paper-line"><div><h3>数学家庭卷</h3><p class="small">卷号 ${toCheck.code} · 作答日期待核对，原批改已保留。</p></div><div class="row wrap">${practiceExam.launch()}${paperShelf(toCheck.code,'核对日期')}</div></div>`;
  const draft=papers.slice().reverse().find(p=>p.partDraft),toDo=papers.filter(p=>p.missed===null).length;
- return `<div class="paper-line"><div><h3>家庭练习卷</h3><p class="small">${draft?'卷号 '+draft.code+' · '+practiceExam.paperResult(draft):papers.length?'已保存 '+papers.length+' 套，'+(toDo?toDo+' 套待批改':'均已批改'):'按月考圈题或近期错题出卷，学生卷和答案可分开打印。'}</p></div><div class="row wrap">${practiceExam.launch()}${paperShelf(draft?.code,draft?'继续批改':'我的试卷')}</div></div>`
+ return `<div class="paper-line"><div><h3>数学家庭卷</h3><p class="small">${draft?'卷号 '+draft.code+' · '+practiceExam.paperResult(draft):papers.length?'已保存 '+papers.length+' 套，'+(toDo?toDo+' 套待批改':'均已批改'):'按月考圈题或近期错题出卷，学生卷和答案可分开打印。'}</p></div><div class="row wrap">${practiceExam.launch()}${paperShelf(draft?.code,draft?'继续批改':'我的试卷')}</div></div>`
 }
 function recommendation(path){
  const a=path.todo[0],soon=path.soon;

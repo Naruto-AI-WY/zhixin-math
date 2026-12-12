@@ -1444,7 +1444,7 @@ const practiceExam=(()=>{
   }
   function options(){
    const ids=selected(),set=new Set(ids.slice(0,size)),urgent=data.filter(a=>a.hot).length;
-   const explanation=mode==='auto'?(urgent?'优先练纸卷错题、待订正和反复出错的考点，再用月考重点补足。':'暂无待订正记录，先按月考圈题安排练习。'):mode==='marked'?'根据月考的 12 个重点考点出新题，第 27 题仅供自选。':'按原题号选择考点。题量多于考点时，同一考点会换问法。';
+   const explanation=mode==='auto'?(urgent?'优先练纸卷错题、待订正和反复出错的考点，再用月考重点补足。':'暂无待订正记录，先按月考圈题安排练习。'):mode==='marked'?'根据月考的 12 个重点考点出新题，第 27 题仅供自选。':'可先清空，再按原题号勾选。考点少于题量时，同一考点会换问法。';
    const order=mode==='manual'?choices:data.filter(z=>set.has(z.i)).map(z=>z.i);
    return `<div class="ex-panel">
    <div class="ex-label">选题依据</div>

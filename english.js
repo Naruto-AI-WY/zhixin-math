@@ -437,7 +437,7 @@ const englishDesk=(()=>{
    <details><summary>看一个例子</summary><p lang="en">${esc(u.model)}</p>${speakBtn(u.model,'听范例')}</details><small>这段表达由家长陪练，不计入自动判分。</small></aside>`
  }
  function updateHeader(n){
-  const sel=document.querySelector('.en-units a[aria-current] small');if(sel)sel.textContent=units[n-1].cn+'　答对 '+progress(n)+'/'+total;
+  const sel=document.querySelector('.en-units a[aria-current] small');if(sel){const done=progress(n);sel.textContent=units[n-1].cn+'　'+(done?'答对 '+done+'/'+total:'未完成')}
   if($('enReviewCount'))$('enReviewCount').textContent='复习记录'+(needs().length?' · '+needs().length:'')
  }
  const roundSize=5;

@@ -1,0 +1,11 @@
+*.json
+*.pdf
+*.jpg
+*.jpeg
+*.png
+*.zip
+*.wav
+.env*
+node_modules/
+Thumbs.db
+.DS_Store

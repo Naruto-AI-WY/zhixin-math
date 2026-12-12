@@ -158,7 +158,7 @@ const practiceExam=(()=>{
    case 4:return ask(`每段丝带长 ${h}又1/${k} 米。把总长度写成 ax 米，x 是段数。系数 a 等于几？`,`${h*k+1}/${k}`,'把每一整米都拆成分母那么多小份。',`整米有 ${h} × ${k} 份，再加 1 份，系数是 ${h*k+1}/${k}。`);
    case 5:return ask(`${k} 箱饮料，每箱 ${k} 排，每排 ${k} 瓶。一共多少瓶？`,k**3,'找出箱数、排数和每排瓶数这三个因数。',`${k} × ${k} × ${k} = ${k}³ = ${k**3}。`);
    case 6:{
-    const rem=mode===1,room=k+2,x=h-1,m=room*n+(rem?x:-x);
+    const rem=mode===1,room=k+2,x=Math.min(h-1,room-1),m=room*n+(rem?x:-x);
     return ask(rem?`有 ${m} 枚邮票，每页贴 ${room} 枚，最后剩下 ${x} 枚没贴。贴满了几页？`:`有 ${m} 枚邮票，每页贴 ${room} 枚。只有最后一页还空着 ${x} 格。用了几页？`,n,
      rem?'先把没有贴上去的邮票拿开，再数满页。':'假装把空格补满，页数会变吗？',
      `${rem?'只算贴好的邮票':'补齐空格后，每页一样多'}，(${m} ${rem?'−':'+'} ${x}) ÷ ${room} = ${n}（页）。`)
@@ -278,7 +278,7 @@ const practiceExam=(()=>{
    return '绝对值较大的那个数离零更远。两个数都在零的左边，离零远的在左边还是右边？'
   }
   if(id===6){
-   const empty=s%3!==1,m=(k+2)*n+(empty?1-h:h-1);
+   const empty=s%3!==1,gap=Math.min(h-1,k+1),m=(k+2)*n+(empty?-gap:gap);
    if(is(m+'/'+(k+2)))return empty?'你直接除以每页的格数了。最后一页虽然没贴满，也占了一页。':'你把没贴的邮票也算进去了。先把它们扣掉，再除以每页的枚数。';
    if(is(n-1)&&empty)return '你可能只算了贴满的页数。最后一页已经贴了邮票，要不要也算一页？'
   }

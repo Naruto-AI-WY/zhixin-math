@@ -1214,7 +1214,8 @@ const practiceExam=(()=>{
  }
 
 
- function open(sample='',reviewCode=''){
+ function open(sample='',reviewCode='',reviewTask=null){
+  const originRoute=location.hash,trigger=document.activeElement;
   if(document.querySelector('.ex-dialog[open]'))return;
   paperReader.pause();bcSession?.pause();stop(false);stopGapVoice();
   const modal=document.createElement('dialog'),stack=document.createElement('div');
@@ -1565,11 +1566,19 @@ const practiceExam=(()=>{
    release?.();observer.disconnect();window.removeEventListener('beforeprint',rememberPrint);window.removeEventListener('hashchange',close);
    modal.remove();stack.remove();document.body.classList.remove('ex-open');
 
-   if(['#report','#overview','#log','#learn'].includes(location.hash))render()
+   if(originRoute===location.hash&&/^#(report|overview|learn|plan|log)$/.test(originRoute)){
+    const top=window.scrollY,expanded=Array.from(app.querySelectorAll('details'),d=>d.open);
+    const focusKey=['papersOpen','exOpen','planOpen','partCode','reviewCode'].find(k=>trigger?.dataset?.[k]!==undefined);
+    render();
+    app.querySelectorAll('details').forEach((d,j)=>{if(expanded[j])d.open=true});
+    const target=focusKey&&Array.from(app.querySelectorAll('button')).find(b=>b.dataset[focusKey]===trigger.dataset[focusKey]);
+    (target||app).focus({preventScroll:true});window.scrollTo(0,top)
+   }
   };
 
-  const saved=history().find(p=>p.code===reviewCode&&(sample==='result'?p.partMarks:reviewItems(p).length));
-  if(saved){view=sample==='result'?'partResult':'review';doc=saved}
+  const saved=sample!=='shelf'&&history().find(p=>p.code===reviewCode&&(sample==='result'?p.partMarks:reviewItems(p).length));
+  if(saved){view=sample==='result'?'partResult':'review';doc=saved;if(reviewTask!==null&&reviewTasks(saved).includes(reviewTask))focusItem=reviewTask}
+  else if(sample==='shelf'){view='shelf';doc=history().find(p=>p.code===reviewCode)||history().at(-1)||null}
   else if(sample==='plan')loadPlan();
   else if(sample)fixedSet(sample);
   else choose();
@@ -1591,6 +1600,6 @@ const practiceExam=(()=>{
   window.addEventListener('beforeprint',rememberPrint);window.addEventListener('hashchange',close);draw()
  }
  const launch=()=>`<button class="btn ex-launch" data-ex-open type="button">${ico('print')}易错题出卷</button>`;
- document.addEventListener('click',e=>{const b=e.target.closest('[data-review-code]'),part=e.target.closest('[data-part-code]');if(part)open('result',part.dataset.partCode);else if(b)open('',b.dataset.reviewCode);else if(e.target.closest('[data-plan-open]'))open('plan');else if(e.target.closest('[data-ex-open]'))open()});
- return {open,launch,reportLine,revisionPlan,makeRevision,paperPlanLink,valid,history,profile,question,create,paperHTML,recommend,points,probe,verdict,reviewStatus,filmsFor,focusOptions,focusProbe,focusFilms,focusSteps,reviewTasks,taskStatus,partSummary,compareParts,finishParts}
+ document.addEventListener('click',e=>{const b=e.target.closest('[data-review-code]'),part=e.target.closest('[data-part-code]');if(part)open('result',part.dataset.partCode);else if(b)open('',b.dataset.reviewCode,b.hasAttribute('data-review-task')?Number(b.dataset.reviewTask):null);else if(e.target.closest('[data-papers-open]'))open('shelf',e.target.closest('[data-papers-open]').dataset.papersOpen);else if(e.target.closest('[data-plan-open]'))open('plan');else if(e.target.closest('[data-ex-open]'))open()});
+ return {open,launch,reportLine,revisionPlan,makeRevision,paperPlanLink,valid,history,profile,question,create,paperHTML,recommend,points,probe,verdict,reviewStatus,filmsFor,focusOptions,focusProbe,focusFilms,focusSteps,reviewTasks,taskStatus,taskKey,taskHelp,partNo,taskLabel,paperResult,partSummary,compareParts,finishParts}
 })();

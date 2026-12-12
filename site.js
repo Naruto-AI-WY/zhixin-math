@@ -784,7 +784,7 @@ const nameOf=i=>({6:'缺两人的分组',12:'乘方中的配对',15:'两段距�
 const brief=i=>({1:'只有一个数，也可以是代数式吗？',6:'只差两个人，为什么还要加二？',10:'25 分钟，为什么不能写成 0.25 小时？',12:'十六个因数，怎样配对更好算？',15:'两段距离能互相抵消吗？',16:'两个负数，谁在数轴的右边？',17:'第一格摆好了，\n还要再添几次？',18:'小球在哪里，\n两段路加起来都是 5？',21:'负号在平方里面，还是外面？',24:'右上角的小三角形有多高？',25:'每天有涨有跌，怎样算到周四？',26:'回到原点，走过的路也变成零吗？',27:'四个数连除，要算几次除法？'}[i]);
 const oral={1:'把等号遮住后，左右两边各是什么？放回去又是什么？',6:'为什么补的是人数？如果是多出两个人还没上车，怎么算？',10:'一刻钟是多少小时？换回分钟核对一下。',12:'不算大数，先说说两个负一相乘得几。换成七对会怎样？',15:'假如第一段距离是 1，另一段要多长才能加起来是 0？这可能吗？',16:'先在数轴上找出竖线里的数。它离 0 多远？竖线外的负号会把结果变成什么数？',17:'只摆 1 格，要添几次？只摆 2 格呢？用自己的式子验一下。',18:'把点放到端点，再往外挪 1 格。总路程为什么多了 2 格？',21:'先指给我看，哪部分被平方了？哪一步开始改成乘倒数？',24:'把右边整条边描出来，哪一段已经给了你？还剩多长？',25:'如果只问周四收盘，表中哪一天的数据不能算进去？',26:'把每一站的坐标写在上面，每一段路长写在下面，哪一行能直接相加？',27:'先用手指着每一个除号，算完一个就划掉一个。'};
 const phases=['同类练习','换个情境','隔周复测'],reasonChoices=['待确认','没来得及','没读懂题意','不会列式','计算卡住','其他原因'];
-const blocked=i=>i===26&&!state.reasons[26], group=i=>[8,10].includes(i)?'复习':[1,4,6,14,17,23,24].includes(i)?'第 2 章':i===27?'拓展':'第 1 章';
+const blocked=i=>i===26&&!state.reasons[26]&&!Object.values(state.dec26?.data?.[26]?.parts||{}).some(p=>p.tries?.length)&&!state.pending[26]&&!state.attempts.some(a=>a.id===26)&&!related(26).length, group=i=>[8,10].includes(i)?'复习':[1,4,6,14,17,23,24].includes(i)?'第 2 章':i===27?'拓展':'第 1 章';
 function scope(i){return ({6:'情境列式',8:'前置复习',10:'前置复习',12:'用乘法交换和结合配对',15:'非负性与代入',17:'规律应用',18:'先画数轴，范围写法看进度',21:'综合运算，先分项',23:'一次式综合',24:'面积与列式',25:'涨跌必练，手续费自选',26:'数轴应用',27:'新定义，自选'}[i]||'基础巩固')}
 const listFor=i=>state.attempts.filter(a=>a.id===i);
 // An edit to one question must not renew every other result in the same entry.
@@ -1606,17 +1606,17 @@ function startLink(s,first=false){
 }
 function home(){
  const today=day(),w=weekNow(),when=state.exam||until,countdown=diff(when,today);
- const {todo,pool,pending,soon}=studyPath(),a=todo[0],i=a?.i||17,monthly=core.filter(n=>listFor(n).length).length;
+ const {todo,pool,pending,soon,mixed}=studyPath(),a=todo[0],i=a?.i||17,monthly=core.filter(n=>listFor(n).length).length;
  const queue=todo.filter((x,j)=>j&&x.i!==i&&todo.findIndex(y=>x.i===y.i)===j).slice(0,3);
  const nToday=new Set(state.attempts.filter(x=>x.date===today&&x.id!==27&&!x.extra).map(x=>x.id)).size;
- const mixed=a?.initial&&w>=3&&w<=4&&nToday===0&&!pool.some(s=>s.phase>0||s.again);
+
  const title=mixed?'换个问法，\n还能做出来吗？':!a?'今天的专项练习已完成':a.initial?brief(i):a.title;
  const explain=mixed?'抽三道新题，先自己做，再对照步骤。':!a?soon?'下一次在 '+md(soon.due)+'，练习'+nameOf(soon.i)+'。':'看看原题上写下的想法，今天可以收笔了。':a.initial?(i===17?'先摆好第一个正方形，再数后来添了几次。':i===18?'移动数轴上的点，看看两段距离怎样变化。':'边看图边听讲解，再把方法讲给家长听。'):a.ask;
  const row=x=>{
   const label=`<span class="qno">${x.i}</span><span><b>${esc(x.title)}</b><small>${esc(x.source)}</small></span>${ico('next')}`;
   return x.to?`<a class="qrow" href="#${x.to}">${label}</a>`:`<button type="button" class="qrow" ${x.paper?'data-plan-open':`data-review-code="${x.code}" data-review-task="${x.task}"`}>${label}</button>`
  };
- app.innerHTML=`<div class="lead"><h1>今天，学透一道题</h1><div class="row wrap">${englishDesk.entry()}${paperShelf()}${practiceExam.paperPlanLink()}${go('plan',ico('time')+(countdown>=0?'距'+(state.exam?'校考':'学期结束')+' '+countdown+' 天':'查看复习安排')+ico('next'),'flat')}</div></div>
+ app.innerHTML=`<div class="lead"><h1>今天，学透一道题</h1><div class="row wrap">${englishDesk.entry()}${paperShelf()}${practiceExam.paperPlanLink()}${go('plan',ico('time')+(countdown===0?(state.exam?'今天校考':'今天学期结束'):countdown>0?'距'+(state.exam?'校考':'学期结束')+' '+countdown+' 天':'查看复习安排')+ico('next'),'flat')}</div></div>
  <div class="desk"><section class="feature"><div class="featurecopy"><div class="cap">${a&&!mixed?(a.initial?'12 月月考第 '+i+' 题　/　'+dotLabel(i):'月考第 '+i+' 题　/　'+esc(a.source)):'期末复习　/　前两章'}</div>
  <h2>${esc(title)}</h2><p>${esc(explain)}</p>
  <div class="row wrap">${mixed?go('mix','开始三题练习','primary'):a?studyButton(a):go('report','看学习记录','primary')}${go('gaps','查缺补漏','flat')}${go(a&&!mixed?'paper/'+i:'paper','回看原题 '+ico('arrow'),'flat')}</div></div>
@@ -1628,7 +1628,7 @@ function home(){
  <div class="legend"><span>圈记</span><span>重做答对</span><span>其余题目</span></div></section>
  <section class="sheet pad"><div class="spread"><h2>${today>until?'学期回顾':'第 '+(w+1)+' 阶段 · '+weeksText[w][0]}</h2><a href="#plan">安排 ${ico('arrow')}</a></div><p class="sub">${weeksText[w][1]}</p>
  <div class="meter">${core.map(n=>'<i class="'+(status(n).done?'proved':listFor(n).length?'done':'')+'"></i>').join('')}</div>
- <div class="spread"><small>专项已练 ${monthly} / 12 类${blocked(26)?'，第 26 题空白待核':''}</small><a href="#mix">三题小测</a></div></section></div>`;
+ <div class="spread"><small>专项已练 ${monthly} / 12 类${blocked(26)?'　<a href="#paper/26">试做第 26 题</a>':''}</small><a href="#mix">三题小测</a></div></section></div>`;
  if(!a)finishMathHome(soon);
 }
 function mystery(i){return `<svg class="stage" viewBox="0 0 480 235" aria-hidden="true"><g transform="translate(120,16) rotate(-6 110 100)"><rect x="14" y="8" width="215" height="190" rx="12" fill="#cfdfd3"/><rect width="215" height="190" rx="12" fill="white" stroke="#91b7ac" stroke-width="2"/>${[60,92,124,156].map((y,k)=>seg(30,y,k===2?113:180,y,'#accdc0',5)).join('')}${T(61,40,'No. '+i,green,20)}<circle cx="185" cy="136" r="48" fill="#fff3d9" stroke="#cb7634" stroke-width="3"/>${T(186,156,'?',amber,58)}</g></svg>`}
@@ -1967,7 +1967,46 @@ function showTraining(i,fee=false,host=app){
 
  }
 }
+function mixedIntro(){
+ return lead('三题小测','先独立作答，三道题一起核对。小测单独记录，不改变纸卷成绩。',go('learn','回今日学习'))
+}
+function mixCheck(i,seed){
+ const c=cardFor(i,seed);
+ return {i,seed,c}
+}
+function mixedFeedback(idx,remember){
+ const rows=state.mixes[idx],qs=rows.map(r=>mixCheck(r.id,r.seed));
+ const header=app.querySelector('.lead');
+ if(header){header.querySelector('h1').textContent='小测讲评';const note=header.querySelector('p,.sub');if(note)note.textContent='先对照自己的答案，找出不同，再回去试一次。'}
+ const form=$('mixed'),first=rows.findIndex(r=>!r.ok&&!r.corrected);
+ const saved=history.state?.mixFeedback;
+ let shown=remember&&saved?.index>=0&&saved?.index<rows.length?saved.index:Math.max(0,first);
+ const status=(r)=>r.ok?'首答正确':r.corrected?'已订正':'待订正';
+ form.classList.add('mx-feedback');
+ form.innerHTML=`<div class="call"><h2>首答正确 ${rows.filter(r=>r.ok).length} / 3 题</h2>
+  <div class="row wrap">${go('report','家长报告')}</div></div>
+  <div class="mx-review"><div class="mx-index" role="group" aria-label="逐题查看小测">
+  ${rows.map((a,j)=>`<button class="btn" type="button" data-mx="${j}" aria-controls="mxExplanation"><span>第 ${j+1} 题</span><b>${status(a)}</b></button>`).join('')}
+  </div><div class="sheet pad" id="mxExplanation"></div></div>`;
+ const tabs=[...form.querySelectorAll('[data-mx]')];
+ function show(j){
+  const a=rows[j],c=qs[j].c;
+  history.replaceState({...history.state,mixFeedback:{idx,time:rows[0].time,index:j}},'');
+  for(const tab of tabs)tab.setAttribute('aria-pressed',String(+tab.dataset.mx===j));
+  const aid=a.ok||a.corrected?'':go('review/'+a.id+'/mix-'+idx,'订正这一题','primary')+gapLink(a.id,'找错因','flat');
+  sheetMath.set($('mxExplanation'),`<div class="mx-given"><strong>第 ${j+1} 题　·　${esc(nameOf(a.id))}</strong><p>${esc(c.q)}</p>${problemDiagram(a.id,a.seed)}</div>
+    <div class="mx-why">${a.ok||a.corrected?'':`<p>${esc(targeted(a.id,c,a))}</p>`}${detailsOf(c,a)}
+     <div class="row wrap">${aid}${go('lesson/'+a.id,'听对应讲解 '+ico('arrow'),'flat')}</div></div>`)
+ }
+ tabs.forEach((tab,j)=>tab.onclick=()=>show(j));show(shown);window.scrollTo(0,0)
+}
 function mixed(){
+ readOtherStudyTab();
+ const previous=history.state?.mixFeedback,rows=state.mixes?.[previous?.idx];
+ if(rows?.length===3&&rows[0].time===previous?.time&&rows.every(a=>a.marks)){
+  app.innerHTML=mixedIntro()+'<form class="studentfix" id="mixed"></form>';mixedFeedback(previous.idx,true);return
+ }
+
  let idx=(state.mixes||[]).length,ids=core.filter(i=>!blocked(i));
  const path=studyPath(),needs=new Set(path.pending.map(a=>a.i));
  const ranking=i=>{let l=listFor(i).at(-1),n=status(i),mix=(state.mixes||[]).flat().filter(x=>x.id===i),prev=mix.at(-1);
@@ -1975,16 +2014,57 @@ function mixed(){
  ids.sort((a,b)=>ranking(a)-ranking(b));
  let chosen=[ids[0],ids.find(n=>group(n)!==group(ids[0])),0];chosen[2]=ids.find(n=>!chosen.includes(n));
  let qs=chosen.map(i=>mixQuestion(i,idx,path.plan.items.find(w=>w.i===i&&w.stage===0)?.steps));
- app.innerHTML=lead('三题小测','从前两章和前置知识中选题，优先回看又错过或需要提示的题型。练习结果单独记录。',go('learn','回今日学习'))+`<form class="studentfix" id="mixed">${qs.map(({i,seed,c},j)=>`<div class="sheet pad exercise bottom">${tag('第 '+(j+1)+' 题')}${exercisePrompt(i,seed,c)}${controlsFor(c,'q'+j)}<div id="mix${j}"></div></div>`).join('')}<button class="btn primary">一起核对</button></form>`;
- const form=$('mixed');form.onsubmit=e=>{e.preventDefault();let rows=[];
- for(let [j,x] of qs.entries()){
-  let r=markAnswer(form,x.c,'q'+j);if(!r)return;
-  rows.push({id:x.i,seed:x.seed,date:day(),time:Date.now(),...r})
+ app.innerHTML=mixedIntro()+`<form class="studentfix" id="mixed">
+  <div class="mx-grid">${qs.map(({i,seed,c},j)=>`<section class="sheet pad exercise">
+   <div class="spread">${tag('第 '+(j+1)+' 题')}<small class="mx-state">待作答</small></div>
+   ${exercisePrompt(i,seed,c)}${controlsFor(c,'q'+j)}
+   <div id="mix${j}"></div></section>`).join('')}</div>
+  <div class="mx-caption"><b role="status" id="mxCount"></b>
+   <span>分子和分母用 / 分开，带分数的整数后留空格，注意负号。</span></div>
+  <button class="btn primary">一起核对 ${ico('arrow')}</button></form>`;
+ const form=$('mixed'),storageKey=key+'.quizDraft',version=state.restoredAt,identity=JSON.stringify([version,day(),idx,qs.map(q=>[q.i,q.seed,q.c.q])]);
+ const inputs=[...form.querySelectorAll('input')],panels=[...form.querySelectorAll('.exercise')];
+ let available=true;
+ function update(changed){
+  let count=0;
+  const data=new FormData(form),values={};
+  for(const [name,value] of data)values[name]=String(value).slice(0,24);
+  panels.forEach((el,j)=>{
+   const fields=qs[j].c.fields;
+   const n=fields.filter((_,i)=>String(data.get('q'+j+i)||'').trim()).length;
+   const ready=n===fields.length;
+   el.querySelector('.mx-state').textContent=ready?'已填写':n?'已填 '+n+' / '+fields.length:'待作答';
+   el.classList.toggle('mx-filled',ready);if(ready)count++
+  });
+  if(changed)try{sessionStorage.setItem(storageKey,JSON.stringify({identity,values}))}catch{available=false}
+  $('mxCount').textContent='已填写 '+count+' / 3 题'+(available?'　当前标签页内暂存':'　无法暂存，请先完成作答')
  }
- (state.mixes||=[]).push(rows);save();
- form.innerHTML=`<div class="call"><h2>做对了 ${rows.filter(r=>r.ok).length} / 3 题</h2>${go('report','家长报告')}</div>`+rows.map((a,j)=>`<section class="sheet pad bottom"><h3>${j+1}. ${esc(qs[j].c.q)}</h3>${problemDiagram(a.id,a.seed)}${a.ok?'':'<p>'+esc(targeted(a.id,qs[j].c,a))+'</p>'}${detailsOf(qs[j].c,a)}${a.ok?'':go('review/'+a.id+'/mix-'+idx,'再做一次','primary')+gapLink(a.id,'找错因','flat')}${go('lesson/'+a.id,'听对应讲解 '+ico('arrow'),'flat')}</section>`).join('')+go('learn','回今日学习','primary');sheetMath.typeset(form);window.scrollTo(0,0)
+ try{
+  const draft=JSON.parse(sessionStorage.getItem(storageKey));
+  if(draft?.identity===identity)for(const el of inputs){
+   const value=draft.values?.[el.name];if(typeof value!=='string')continue;
+   if(el.type==='radio')el.checked=value===el.value;else el.value=value.slice(0,24)
+  }
+ }catch{available=false}
+ update(false);form.oninput=()=>update(true);
+ form.onsubmit=e=>{
+  e.preventDefault();const results=[];
+  for(let [j,x] of qs.entries()){
+   let r=markAnswer(form,x.c,'q'+j);if(!r)return;
+   results.push({id:x.i,seed:x.seed,date:day(),time:Date.now(),...r})
+  }
+  readOtherStudyTab();
+  if((state.mixes||[]).length!==idx||version!==state.restoredAt||saveConflict){
+   $('mxCount').textContent='其他页面已更新记录。这次没有计分，请回今日学习重新打开。';return
+  }
+  (state.mixes||=[]).push(results);const saved=save();
+  if(saved)try{sessionStorage.removeItem(storageKey)}catch{}
+  form.onsubmit=event=>event.preventDefault();form.oninput=null;mixedFeedback(idx,false);
+  form.querySelector('button[aria-pressed=true]')?.focus({preventScroll:true})
  }
 }
+
+
 function resultName(rec){return rec.ind?'独立答对':rec.ok?'提示后答对':rec.hint?'提示后仍需复习':'首答未对'}
 
 function planning(notice=''){
@@ -6324,7 +6404,11 @@ function studyPath(){
   if(todo.some(a=>a.i===i))continue;
   todo.push({i,title:nameOf(i),source:retry?s.txt:'12 月月考 · '+dotLabel(i),ask:oral[i],cta:retry?'独立试一试':'看动画讲解',to:retry?'train/'+i:scTo(i),initial:!retry})
  }
- return {pending,todo,papers,plan,soon,pool}
+ const week=weekNow();
+ const mixed=!!todo[0]?.initial&&week>=3&&week<=4&&!pool.some(s=>s.phase>0||s.again)&&
+   !state.attempts.some(a=>a.date===today&&!a.extra&&a.id!==27)&&
+   !(state.mixes||[]).some(batch=>batch.some(a=>a.date===today));
+ return {pending,todo,papers,plan,soon,pool,mixed}
 }
 function studyButton(a,label=a.cta,style='primary'){
  const content=esc(label)+' '+ico('arrow');
@@ -6339,6 +6423,7 @@ function paperLine(papers){
  return `<div class="paper-line"><div><h3>数学家庭卷</h3><p class="small">${draft?'卷号 '+draft.code+' · '+practiceExam.paperResult(draft):papers.length?'已保存 '+papers.length+' 套，'+(toDo?toDo+' 套待批改':'均已批改'):'按月考圈题或近期错题出卷，学生卷和答案可分开打印。'}</p></div><div class="row wrap">${practiceExam.launch()}${paperShelf(draft?.code,draft?'继续批改':'我的试卷')}</div></div>`
 }
 function recommendation(path){
+ if(path.mixed)return `<div><h2>换个问法，做一次三题小测</h2><p>先独立完成，再看讲解。今天的小测做过一次就够了。</p></div>${go('mix','开始三题练习 '+ico('next'))}`;
  const a=path.todo[0],soon=path.soon;
  const en=englishDesk.needs()[0];
  if(!a&&en){
